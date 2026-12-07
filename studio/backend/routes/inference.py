@@ -33105,7 +33105,7 @@ async def _proxy_to_external_provider(
     )
     if (
         _takes_tool_images
-        and provider_type in ("ollama", "llama_cpp")
+        and provider_type in ("ollama", "llama_cpp", "omlx")
         and (studio_tool_loop or _messages_mention_mcp_images(payload.messages))
     ):
         # An unread flag keeps the image: a vision model must not lose it to a silent server.

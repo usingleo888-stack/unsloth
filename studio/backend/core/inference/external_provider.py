@@ -47,7 +47,9 @@ from models.providers import (
 )
 
 # custom endpoints are treated as local because skipping their chat template can forge a turn (#7066).
-_TEMPLATE_APPLYING_PROVIDERS = frozenset({"vllm", "llama_cpp", "ollama", "custom", "lemonade"})
+_TEMPLATE_APPLYING_PROVIDERS = frozenset(
+    {"vllm", "llama_cpp", "ollama", "omlx", "custom", "lemonade"}
+)
 
 # only vLLM and llama.cpp document both continuation flags on /v1/chat/completions.
 CONTINUATION_FLAG_PROVIDERS = frozenset({"vllm", "llama_cpp"})
@@ -58,6 +60,7 @@ _USAGE_STREAM_OPTION_PROVIDERS = frozenset(
         "vllm",
         "llama_cpp",
         "ollama",
+        "omlx",
         "openrouter",
         "kimi",
         "lemonade",
@@ -92,7 +95,7 @@ def _json_object_refused_for_schema(
 
 
 # launch-time windows are absent from catalogues; custom covers unregistered self-hosted servers.
-_SERVED_WINDOW_PROVIDERS = frozenset({"vllm", "llama_cpp", "custom", "ollama"})
+_SERVED_WINDOW_PROVIDERS = frozenset({"vllm", "llama_cpp", "custom", "ollama", "omlx"})
 # Hosted providers whose model listing carries each model's window; needs the saved key.
 _CATALOG_WINDOW_PROVIDERS = frozenset({"anthropic", "openrouter", "gemini"})
 # refresh within one or two turns to detect server restarts.
@@ -2051,6 +2054,8 @@ class ExternalProviderClient:
                 body["reasoning_effort"] = effort
         elif self.provider_type == "ollama":
             _apply_ollama_reasoning_controls(body, enable_thinking, reasoning_effort)
+        elif self.provider_type == "omlx" and enable_thinking is not None:
+            body["enable_thinking"] = enable_thinking
         elif self.provider_type == "lemonade":
             _apply_fastflowlm_reasoning_controls(body, enable_thinking, reasoning_effort)
         elif self.provider_type == "custom":
@@ -8018,6 +8023,11 @@ class ExternalProviderClient:
         return found
 
     async def _read_served_vision(self, model: str) -> Optional[bool]:
+        if self.provider_type == "omlx":
+            _, entries = await self._models_payload(_SERVED_WINDOW_TIMEOUT_S)
+            entry = next((entry for entry in entries if entry.get("id") == model), None)
+            model_type = entry.get("model_type") if entry is not None else None
+            return model_type == "vlm" if model_type in ("llm", "vlm") else None
         if self.provider_type == "ollama":
             response = await _client().post(
                 _native_server_path(self.base_url, "/api/show"),
@@ -8088,7 +8098,7 @@ class ExternalProviderClient:
         return None
 
     async def served_model_reads_images(self, model: str) -> Optional[bool]:
-        if self.provider_type not in ("ollama", "llama_cpp"):
+        if self.provider_type not in ("ollama", "llama_cpp", "omlx"):
             return None
         now = time.monotonic()
         key = (self.provider_type, self.base_url, self._credential_digest(), model)

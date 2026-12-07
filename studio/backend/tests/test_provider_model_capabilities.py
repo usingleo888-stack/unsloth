@@ -539,6 +539,35 @@ def _serve_live_list(monkeypatch, live):
     )
 
 
+def test_omlx_lists_chat_models_with_their_served_context_window(monkeypatch):
+    monkeypatch.setattr(providers_route, "ExternalProviderClient", _FakeClient)
+    monkeypatch.setattr(
+        providers_route, "resolve_provider_api_key_or_400", lambda *a, **k: "omlx-test"
+    )
+    monkeypatch.setattr(
+        _FakeClient,
+        "raw",
+        [
+            {"id": "chat-alias", "model_type": "llm", "max_model_len": 32768},
+            {"id": "vision", "model_type": "vlm", "max_model_len": 65536},
+            {"id": "embeddings", "model_type": "embedding"},
+            {"id": "voice", "model_type": "audio_tts"},
+            {"id": "markitdown", "model_type": "markitdown"},
+            {"id": "older-server"},
+        ],
+    )
+    listed = asyncio.run(
+        providers_route.list_provider_models(
+            ProviderModelsRequest(provider_type = "omlx"), "tester", False
+        )
+    )
+    assert [(model.id, model.context_length) for model in listed] == [
+        ("chat-alias", 32768),
+        ("vision", 65536),
+        ("older-server", None),
+    ]
+
+
 def test_a_capped_live_list_keeps_the_catalog_models(listed_catalog, monkeypatch):
     live = [f"openai/older-{n}" for n in range(20)] + ["openai/fresh-a", "openai/fresh-b"]
     _serve_live_list(monkeypatch, live)

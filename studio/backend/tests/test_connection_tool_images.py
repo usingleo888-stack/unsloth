@@ -23,6 +23,7 @@ _PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR42mNk+M9QDwAD
 class _CapabilityHandler(_Handler):
     show: dict | None = None
     props: dict | None = None
+    models: dict | None = None
     probes: list[str] = []
 
     def _json(self, body: dict | None) -> None:
@@ -35,7 +36,10 @@ class _CapabilityHandler(_Handler):
 
     def do_GET(self) -> None:  # noqa: N802
         type(self).probes.append(self.path)
-        self._json(self.props if self.path.startswith("/props") else None)
+        if self.path == "/v1/models":
+            self._json(self.models)
+        else:
+            self._json(self.props if self.path.startswith("/props") else None)
 
     def do_POST(self) -> None:  # noqa: N802
         if self.path != "/api/show":
@@ -57,14 +61,17 @@ def _nothing_remembered(monkeypatch):
 _TEXT_ONLY = {
     "ollama": {"show": {"capabilities": ["completion", "tools", "thinking"]}},
     "llama_cpp": {"props": {"modalities": {"vision": False, "audio": False}}},
+    "omlx": {"models": {"data": [{"id": "a-model", "model_type": "llm"}]}},
 }
 _VISION = {
     "ollama": {"show": {"capabilities": ["completion", "vision", "tools"]}},
     "llama_cpp": {"props": {"modalities": {"vision": True, "audio": False}}},
+    "omlx": {"models": {"data": [{"id": "a-model", "model_type": "vlm"}]}},
 }
 _SILENT = {
     "ollama": {"show": {"details": {"family": "qwen3"}}},
     "llama_cpp": {"props": {"default_generation_settings": {"n_ctx": 8192}}},
+    "omlx": {"models": {"data": [{"id": "a-model"}]}},
 }
 
 
@@ -108,7 +115,7 @@ def connected(monkeypatch):
     monkeypatch.setattr(Request, "is_disconnected", is_disconnected)
 
 
-@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp"])
+@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp", "omlx"])
 def test_a_text_only_connection_model_gets_the_tool_result_without_its_image(provider_type):
     _, sent = _proxy(
         provider_type, _chat_with_a_viewed_image(), handler = _server(**_TEXT_ONLY[provider_type])
@@ -120,7 +127,7 @@ def test_a_text_only_connection_model_gets_the_tool_result_without_its_image(pro
     assert sent["messages"][-1]["content"] == "thanks! what is 2+2?"
 
 
-@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp"])
+@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp", "omlx"])
 def test_a_vision_connection_model_still_gets_the_tool_image(provider_type):
     _, sent = _proxy(
         provider_type, _chat_with_a_viewed_image(), handler = _server(**_VISION[provider_type])
@@ -130,7 +137,7 @@ def test_a_vision_connection_model_still_gets_the_tool_image(provider_type):
     assert SENTINEL not in json.dumps(sent)
 
 
-@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp"])
+@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp", "omlx"])
 @pytest.mark.parametrize("answer", ["silent", "missing"])
 def test_a_server_that_does_not_report_vision_keeps_the_tool_image(provider_type, answer):
     handler = _server(**_SILENT[provider_type]) if answer == "silent" else _server()
@@ -138,7 +145,7 @@ def test_a_server_that_does_not_report_vision_keeps_the_tool_image(provider_type
     assert len(_image_parts(sent)) == 1
 
 
-@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp"])
+@pytest.mark.parametrize("provider_type", ["ollama", "llama_cpp", "omlx"])
 def test_view_image_is_offered_only_to_a_connection_model_that_reads_images(
     provider_type, connected
 ):

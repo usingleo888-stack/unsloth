@@ -763,6 +763,7 @@ const PROVIDER_CAPABILITIES: Record<string, ProviderCapabilities> = {
   vllm: ALL_SUPPORTED,
   // Ollama /v1 silently drops top_k / min_p / repeat_penalty.
   ollama: OPENAI_COMPAT_BASE,
+  omlx: ALL_SUPPORTED,
   llama_cpp: ALL_SUPPORTED,
 };
 
@@ -1201,7 +1202,7 @@ export function effectiveExternalReasoningProviderType(
 // Thinking off sends "none".
 const OLLAMA_EFFORT_LEVELS = ["low", "medium", "high", "max"] as const;
 
-// vLLM has no per-model reasoning signal on OpenAI-compat: known models resolve by name, and the
+// vLLM and oMLX have no per-model reasoning signal here: known models resolve by name, and the
 // connection's toggle opts in one the catalog misses. Ollama errors a thinking request at a
 // model without the /api/tags "thinking" capability, so gate on it (#9649).
 function resolveProviderReasoning(
@@ -1209,9 +1210,14 @@ function resolveProviderReasoning(
   modelId: string,
   options: ExternalReasoningResolveOptions | undefined,
 ): ExternalReasoningCapabilities | null {
-  if (normalizedProvider === "vllm" && options?.isReasoningProvider) {
+  if (
+    (normalizedProvider === "vllm" || normalizedProvider === "omlx") &&
+    options?.isReasoningProvider
+  ) {
     // A known model keeps its own rules (R1 cannot turn thinking off).
-    const catalog = modelId ? catalogCapabilities("vllm", modelId.toLowerCase(), true) : null;
+    const catalog = modelId
+      ? catalogCapabilities(normalizedProvider, modelId.toLowerCase(), true)
+      : null;
     if (catalog?.supportsReasoning) return catalog;
     return withEnableThinkingStyle({
       supportsReasoning: true,
@@ -1266,6 +1272,7 @@ const CATALOG_REASONING_WIRE: Record<string, ReasoningWire> = {
   ollama: { levels: null, off: "unified" },
   // A vLLM older than 0.21 400s on the wider levels; the backend then leaves them to the template default.
   vllm: { levels: null, off: "unified" },
+  omlx: { levels: [], off: "unified" },
   llama_cpp: LOCAL_SERVER_WIRE,
 };
 
@@ -1446,6 +1453,7 @@ export function getExternalReasoningCapabilities(
         : (catalogCapabilities("vertex", normalizedModel) ?? table);
     }
     case "vllm":
+    case "omlx":
     case "llama_cpp":
       return catalogCapabilities(normalizedProvider, normalizedModel, true) ?? withEnableThinkingStyle();
     case "openai":

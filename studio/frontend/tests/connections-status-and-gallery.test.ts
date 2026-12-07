@@ -219,7 +219,7 @@ test("the gallery leads with popular providers and always offers the self-hosted
   );
   assert.deepEqual(
     groups[1].items.map((item) => item.providerType),
-    ["llama_cpp", "vllm", "sglang", "ollama"],
+    ["llama_cpp", "vllm", "sglang", "ollama", "omlx"],
   );
   assert.deepEqual(
     groups[2].items.map((item) => item.name),
@@ -404,6 +404,45 @@ test("cloud presets keep their identity across a save and a sync", async () => {
     providers.customProviderDefaultBaseUrl("bedrock"),
     /bedrock-runtime\.us-east-1/,
   );
+});
+
+test("the oMLX preset is searchable, discovers models, and keeps its identity when renamed", async () => {
+  const providers = await vite.ssrLoadModule(
+    "/src/features/chat/external-providers.ts",
+  );
+  const sync = await vite.ssrLoadModule(
+    "/src/features/chat/sync-external-providers.ts",
+  );
+  assert.deepEqual(buildConnectionGallery(REGISTRY, "omlx"), [
+    { id: "local", label: "Local", items: [{ providerType: "omlx", name: "oMLX" }] },
+  ]);
+  const baseUrl = providers.customProviderDefaultBaseUrl("omlx");
+  assert.equal(baseUrl, "http://127.0.0.1:8000/v1");
+  assert.equal(providers.supportsRemoteModelCatalog("omlx"), true);
+  const backendType = providers.toExternalBackendProviderType("omlx");
+  assert.equal(backendType, "omlx");
+  assert.equal(
+    sync.resolveUiProviderTypeFromConfig(backendType, "My Mac", baseUrl, [], undefined),
+    "omlx",
+  );
+});
+
+test("oMLX exposes native sampling and lets a connection opt into its thinking switch", async () => {
+  const providers = await vite.ssrLoadModule("/src/features/chat/external-providers.ts");
+  const capabilities = await vite.ssrLoadModule("/src/features/chat/provider-capabilities.ts");
+  assert.equal(providers.supportsProviderReasoningToggle("omlx"), true);
+  const sampling = capabilities.getProviderCapabilities("omlx");
+  assert.equal(sampling.topK, true);
+  assert.equal(sampling.minP, true);
+  assert.equal(sampling.repetitionPenalty, true);
+  const model = "my-local-alias";
+  assert.equal(capabilities.getExternalReasoningCapabilities("omlx", model).supportsReasoning, false);
+  const reasoning = capabilities.getExternalReasoningCapabilities("omlx", model, {
+    isReasoningProvider: true,
+  });
+  assert.equal(reasoning.supportsReasoning, true);
+  assert.equal(reasoning.reasoningStyle, "enable_thinking");
+  assert.equal(reasoning.supportsReasoningOff, true);
 });
 
 test("the gallery's leading popular group shows no heading", () => {

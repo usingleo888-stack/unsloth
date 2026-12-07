@@ -117,8 +117,8 @@ export function isPromptCacheTtl(value: unknown): value is "5m" | "1h" {
   return typeof value === "string" && PROMPT_CACHE_TTL_VALUES.has(value as "5m" | "1h");
 }
 
-// vLLM's OpenAI-compat endpoint does not advertise reasoning per model.
-const REASONING_TOGGLE_PROVIDER_TYPES = new Set(["vllm"]);
+// These endpoints do not advertise reasoning per model.
+const REASONING_TOGGLE_PROVIDER_TYPES = new Set(["vllm", "omlx"]);
 
 export function supportsProviderReasoningToggle(
   providerType: string | null | undefined,
@@ -429,6 +429,7 @@ export function externalModelTakesVideo(
 export const CUSTOM_BACKEND_PROVIDER_TYPE = "openai";
 export const LEGACY_CUSTOM_PROVIDER_TYPE = "custom";
 export const CUSTOM_PROVIDER_DISPLAY_NAME = "Custom";
+const OMLX_DEFAULT_BASE_URL = "http://127.0.0.1:8000/v1";
 const OPENAI_CODEX_PROVIDER_TYPE = "openai_codex";
 export const PROVIDER_MAX_OUTPUT_TOKENS_MIN = 64;
 
@@ -513,6 +514,12 @@ export const CUSTOM_PROVIDER_PRESETS = [
     baseUrlPlaceholder: "http://localhost:11434/v1",
     modelIdsPlaceholder: "gpt-oss:20b\nqwen3:14b",
   },
+  {
+    providerType: "omlx",
+    displayName: "oMLX",
+    baseUrlPlaceholder: OMLX_DEFAULT_BASE_URL,
+    modelIdsPlaceholder: "gpt-oss-20b",
+  },
   // Cloud platforms that need an endpoint and typed model IDs, so they use the same form as a custom server.
   {
     providerType: "azure",
@@ -535,7 +542,8 @@ export const CUSTOM_PROVIDER_PRESETS = [
 ] as const;
 
 /** Presets with one well-known endpoint start with it filled in; Azure's is per resource. */
-const CLOUD_PRESET_DEFAULT_BASE_URLS: Record<string, string> = {
+const PRESET_DEFAULT_BASE_URLS: Record<string, string> = {
+  omlx: OMLX_DEFAULT_BASE_URL,
   bedrock: "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1",
   vertex: "https://aiplatform.googleapis.com/v1/publishers/google",
 };
@@ -549,7 +557,7 @@ export function isCloudPresetProviderType(providerType: string | null | undefine
 }
 
 export function customProviderDefaultBaseUrl(providerType: string | null | undefined): string {
-  return (providerType && CLOUD_PRESET_DEFAULT_BASE_URLS[providerType]) || "";
+  return (providerType && PRESET_DEFAULT_BASE_URLS[providerType]) || "";
 }
 
 // Where each platform's key is created; the registry rows behind these presets are hidden or shared.
@@ -635,6 +643,7 @@ export function isCustomProviderType(
 const REMOTE_MODEL_CATALOG_CUSTOM_PROVIDER_TYPES = new Set([
   LEGACY_CUSTOM_PROVIDER_TYPE,
   "ollama",
+  "omlx",
   "vllm",
   "sglang",
   "llama_cpp",
@@ -702,6 +711,7 @@ export function toExternalBackendProviderType(
   // vLLM /v1/responses 400s on strict-alternation templates; route it to chat completions.
   if (providerType === "vllm") return "vllm";
   if (providerType === "ollama") return "ollama";
+  if (providerType === "omlx") return "omlx";
   if (providerType === "llama_cpp") return "llama_cpp";
   if (providerType === "azure" || providerType === "bedrock") return providerType;
   // A plain OpenAI-compatible server: "openai" would send it to /v1/responses.

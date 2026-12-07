@@ -26,6 +26,9 @@ _USAGE = {
 
 class _UsageHandler(_Handler):
     def do_POST(self) -> None:  # noqa: N802
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
         length = int(self.headers.get("Content-Length") or 0)
         self.server.recorded.append(json.loads(self.rfile.read(length) or b"{}"))  # type: ignore[attr-defined]
         sse = (
@@ -108,6 +111,23 @@ def test_an_ollama_connection_receives_the_usage_chunk():
 def test_a_qwen_connection_receives_the_usage_chunk():
     opted_in, body = _proxy("qwen", stream_options = {"include_usage": True})
     assert body["stream_options"] == {"include_usage": True}
+    assert _usage_chunks(opted_in) == [_USAGE]
+
+
+def test_an_omlx_connection_uses_native_sampling_and_receives_cache_usage():
+    opted_in, body = _proxy(
+        "omlx",
+        stream_options = {"include_usage": True},
+        top_k = 40,
+        min_p = 0.05,
+        repetition_penalty = 1.1,
+        enable_thinking = False,
+    )
+    assert body["stream_options"] == {"include_usage": True}
+    assert body["top_k"] == 40
+    assert body["min_p"] == 0.05
+    assert body["repetition_penalty"] == 1.1
+    assert body["enable_thinking"] is False
     assert _usage_chunks(opted_in) == [_USAGE]
 
 

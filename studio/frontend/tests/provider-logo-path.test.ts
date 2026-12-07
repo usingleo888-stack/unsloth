@@ -40,6 +40,12 @@ test("Gemini keeps its own logo, separate from Google's hub image", () => {
   );
 });
 
+test("oMLX uses its macOS app logo", () => {
+  const path = providerLogoPath("omlx");
+  assert.equal(path, "/provider-logos/omlx.svg");
+  assert.ok(existsSync(new URL(`../public${path}`, import.meta.url)));
+});
+
 test("every supported connection resolves to an existing public asset", () => {
   for (const type of [
     "openai", "openai_codex", "deepseek", "mistral", "huggingface", "kimi",

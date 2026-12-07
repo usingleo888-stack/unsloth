@@ -349,6 +349,7 @@ function emptyCatalogHint(providerType: string): {
 function shouldAppendOpenAiVersionPath(providerType: string): boolean {
   return (
     providerType === "ollama" ||
+    providerType === "omlx" ||
     providerType === "llama_cpp" ||
     providerType === "vllm" ||
     providerType === "sglang" ||

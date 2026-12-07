@@ -1742,6 +1742,24 @@ async def list_provider_models(
                 models = [m for m in models if not denylist.search(m.get("id", ""))]
         if payload.provider_type == "ollama":
             models = [m for m in models if not _ollama_embedding_only(m)]
+        elif payload.provider_type == "omlx":
+            models = [
+                m
+                for m in models
+                if m.get("model_type")
+                not in (
+                    "embedding",
+                    "reranker",
+                    "decision",
+                    "audio_stt",
+                    "audio_tts",
+                    "audio_sts",
+                    "markitdown",
+                )
+            ]
+            for model in models:
+                if model.get("context_length") is None and model.get("max_model_len") is not None:
+                    model["context_length"] = model["max_model_len"]
         if shared_models is not None:
             models = [m for m in models if m.get("id", "") in shared_models]
         limit = info.get("model_id_limit")

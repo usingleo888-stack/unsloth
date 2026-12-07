@@ -29,6 +29,7 @@ const CONNECTION_LOGO_PATHS = new Map([
   ["vllm", "/provider-logos/vllm.svg"],
   ["sglang", "/provider-logos/sglang.png"],
   ["ollama", "/provider-logos/ollama.svg"],
+  ["omlx", "/provider-logos/omlx.svg"],
   ["llama_cpp", "/provider-logos/llama_cpp.svg"],
   ["liquid", "/provider-logos/liquid.svg"],
   ["typesafe", "/provider-logos/typesafe.svg"],
