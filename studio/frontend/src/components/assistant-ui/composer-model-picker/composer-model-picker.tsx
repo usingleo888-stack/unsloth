@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { type TranslationKey, useT, translate } from "@/i18n";
 import { ModelMemoryBarFor } from "@/components/model-memory-bar";
 import { Button } from "@/components/ui/button";
 import {
@@ -410,9 +411,9 @@ function loraDetail(lora: LoraModelOption): string {
     return lora.baseModel || "Local";
   }
   if (lora.source === "exported") {
-    return "Exported";
+    return translate("chatPicker.exported");
   }
-  return lora.exportType === "merged" ? "Fine-tuned" : "LoRA";
+  return lora.exportType === "merged" ? translate("chatWorkspace.fineTuned") : "LoRA";
 }
 
 function loraNeedsQuant(lora: LoraModelOption): boolean {
@@ -1047,11 +1048,11 @@ function ParamChip({ label }: { label: string }) {
   );
 }
 
-const JUMP_LABEL: Partial<Record<ListSection, string>> = {
-  other: "Go to other models",
-  exported: "Go to exported models",
-  fineTuned: "Go to trained models",
-  custom: "Go to custom folders",
+const JUMP_LABEL: Partial<Record<ListSection, TranslationKey>> = {
+  other: "chatPicker.otherModels",
+  exported: "chatPicker.exportedModels",
+  fineTuned: "chatPicker.trainedModels",
+  custom: "chatPicker.customFolders",
 };
 
 function AmberTag({ label, hint }: { label: string; hint: string }) {
@@ -1111,10 +1112,11 @@ function QuantStatus({
   /** Off Discover every quant is on disk, and a dot marks the loaded one. */
   onDevice: boolean;
 }) {
+  const t = useT();
   const tags: ReactNode[] = [];
   if (onDevice && loaded) {
     tags.push(
-      <Hint key="loaded" label="Loaded">
+      <Hint key="loaded" label={t("chatPicker.loaded")}>
         <span className="grid size-[calc(14px*var(--ui-space-scale,1))] shrink-0 place-items-center">
           <span className="size-[calc(6px*var(--ui-space-scale,1))] rounded-full bg-status-success" />
         </span>
@@ -1127,43 +1129,43 @@ function QuantStatus({
       <StatusTag
         key="loaded"
         tone="loaded"
-        label="Loaded"
+        label={t("chatPicker.loaded")}
         lead={
           <span className="size-[calc(5px*var(--ui-space-scale,1))] rounded-full bg-current" />
         }
       />,
     );
   } else if (variant.downloaded) {
-    tags.push(<StatusTag key="downloaded" tone="green" label="Downloaded" />);
+    tags.push(<StatusTag key="downloaded" tone="green" label={t("chatPicker.downloaded")} />);
   } else if (variant.partial === true) {
     tags.push(
       <StatusTag
         key="partial"
         tone="amber"
-        label="Partial"
-        hint={PARTIAL_HINT.variant}
+        label={t("chatPicker.partial")}
+        hint={t(PARTIAL_HINT.variant)}
       />,
     );
   } else if (recommended) {
     tags.push(
-      <StatusTag key="recommended" tone="accent" label="Recommended" />,
+      <StatusTag key="recommended" tone="accent" label={t("chatPicker.recommended")} />,
     );
   }
   if ((loaded || variant.downloaded) && variant.update_available) {
     tags.push(
-      <StatusTag key="update" tone="amber" label="Update" hint={UPDATE_HINT} />,
+      <StatusTag key="update" tone="amber" label={t("chatPicker.update")} hint={t(UPDATE_HINT)} />,
     );
   }
   return tags.length > 0 ? <>{tags}</> : null;
 }
 
 const PARTIAL_HINT = {
-  resumable: "Download incomplete. Picking it resumes the download.",
-  restart: "Download incomplete. Picking it downloads it again.",
-  variant: "Download incomplete. Picking it finishes the download.",
-};
+  resumable: "chatPicker.resumeIncomplete",
+  restart: "chatPicker.restartIncomplete",
+  variant: "chatPicker.finishIncomplete",
+} as const;
 const UPDATE_HINT =
-  "A newer upload is on Hugging Face. Update it from the menu.";
+  "chatPicker.newerOnHub";
 
 function Hint({
   label,
@@ -1184,7 +1186,9 @@ function Hint({
   );
 }
 
-function LoadedDot({ label = "Loaded" }: { label?: string }) {
+function LoadedDot({ label: customLabel }: { label?: string }) {
+  const t = useT();
+  const label = customLabel ?? t("chatPicker.loaded");
   return (
     <Hint label={label}>
       <span
@@ -1240,11 +1244,11 @@ const MENU_LABEL =
   "px-2.5 pt-[calc(6px*var(--ui-space-scale,1))] pb-[calc(3px*var(--ui-space-scale,1))] text-ui-10";
 const MEDIA_TAG: Record<
   NonNullable<Row["media"]>,
-  { label: string; hint: string }
+  { label: TranslationKey; hint: TranslationKey }
 > = {
-  audio: { label: "Audio", hint: "Opens on the Audio page" },
-  images: { label: "Image", hint: "Opens on the Images page" },
-  video: { label: "Video", hint: "Opens on the Video page" },
+  audio: { label: "chatWorkspace.audio", hint: "chatPicker.audioPage" },
+  images: { label: "chatWorkspace.image", hint: "chatPicker.imagesPage" },
+  video: { label: "chatDetails.video", hint: "chatPicker.videoPage" },
 };
 const FORMAT_DOT: Partial<Record<FormatFilter, string>> = {
   gguf: "bg-format-gguf",
@@ -1267,11 +1271,11 @@ const SHOWN_CAPABILITIES: ReadonlySet<Capability["key"]> = new Set(
   CAPABILITY_ORDER,
 );
 
-const FORMAT_NAME: Record<FormatTone, string> = {
-  gguf: "GGUF",
-  mlx: "MLX",
-  checkpoint: "Safetensors",
-  adapter: "LoRA adapter",
+const FORMAT_NAME: Record<FormatTone, TranslationKey> = {
+  gguf: "chatPicker.ggufFormat",
+  mlx: "chatPicker.mlxFormat",
+  checkpoint: "chatPicker.safetensorsFormat",
+  adapter: "chatPicker.loraAdapter",
 };
 
 function ModelFacts({ facts }: { facts: readonly [string, ReactNode][] }) {
@@ -1316,22 +1320,22 @@ function modelFacts(
 ): [string, ReactNode][] {
   const facts: [string, ReactNode][] = [];
   const format =
-    row.kind === "npu" ? "NPU" : row.format ? FORMAT_NAME[row.format] : null;
+    row.kind === "npu" ? "NPU" : row.format ? translate(FORMAT_NAME[row.format]) : null;
   const withFormat = (text: string) => (format ? `${text} ${format}` : text);
   if (onDisk.length === 1) {
-    facts.push(["Quant", withFormat(onDisk[0].quant)]);
+    facts.push([translate("chatPickerDetails.quant"), withFormat(onDisk[0].quant)]);
   } else if (onDisk.length > 1) {
-    facts.push(["Quants", `${withFormat(String(onDisk.length))} on disk`]);
+    facts.push([translate("chatPickerDetails.quants"), translate("chatPickerDetails.downloadedCopies", { count: withFormat(String(onDisk.length)) })]);
   } else if (format) {
-    facts.push(["Format", format]);
+    facts.push([translate("chatPrompts.format"), format]);
   }
   const size = onDisk.length === 1 ? quantBytes(onDisk[0]) : row.sizeBytes;
   if (size && size > 0) {
-    facts.push(["Disk space", formatBytes(size)]);
+    facts.push([translate("chatPicker.diskSpace"), formatBytes(size)]);
   }
   const params = extractParamLabel(row.lora?.baseModel ?? row.id);
   if (params) {
-    facts.push(["Parameters", params]);
+    facts.push([translate("chatPickerDetails.parameters"), params]);
   }
   const task = row.gguf?.task ?? row.cached?.task ?? undefined;
   const id = row.lora?.baseModel ? `${row.lora.baseModel} ${row.id}` : row.id;
@@ -1347,13 +1351,13 @@ function modelFacts(
   );
   const has = (key: Capability["key"]) => found.some((c) => c.key === key);
   if (vision === true && !has("vision")) {
-    found.push({ key: "vision", label: "Vision" });
+    found.push({ key: "vision", label: translate("chatPicker.vision") });
   }
   if ((known?.hasAudioInput || known?.isAudio) && !has("audio")) {
-    found.push({ key: "audio", label: "Audio" });
+    found.push({ key: "audio", label: translate("chatWorkspace.audio") });
   }
   if (row.npu?.supports_reasoning && !has("reasoning")) {
-    found.push({ key: "reasoning", label: "Reasoning" });
+    found.push({ key: "reasoning", label: translate("settings.connectionUi.reasoning") });
   }
   found.sort(
     (a, b) => CAPABILITY_ORDER.indexOf(a.key) - CAPABILITY_ORDER.indexOf(b.key),
@@ -1378,27 +1382,27 @@ function modelFacts(
     );
   const inputs = new Set<Capability["key"]>(["vision", "audio"]);
   const supports: ReactNode[] = [
-    mark("text", hub("conversational", "Text"), "Text"),
+    mark("text", hub("conversational", translate("chatPicker.text")), translate("chatPicker.text")),
     ...found.filter((c) => inputs.has(c.key)).map(pill),
     ...(known?.hasVideoInput
-      ? [mark("video", hub("diffusion", "Video gen"), "Video")]
+      ? [mark("video", hub("diffusion", translate("chatPicker.videoGeneration")), translate("chatDetails.video"))]
       : []),
     ...(known?.speaks
-      ? [mark("speech", hub("audio", "Speech"), "Speech")]
+      ? [mark("speech", hub("audio", translate("chatPicker.speech")), translate("chatPicker.speech"))]
       : []),
     ...found.filter((c) => !inputs.has(c.key)).map(pill),
   ];
-  facts.push(["Supports", supports]);
+  facts.push([translate("chatPickerDetails.supports"), supports]);
   if (row.partial) {
-    facts.push(["Download", "Incomplete"]);
+    facts.push([translate("chatPickerDetails.download"), translate("chatPickerDetails.incomplete")]);
   } else if (row.loaded) {
     facts.push([
-      "Status",
+      translate("chatPickerDetails.status"),
       row.loadedCopies
-        ? `Loaded (${row.loadedCopies.map((c) => c.quant).join(", ")})`
+        ? translate("chatPickerDetails.loadedVariants", { variants: row.loadedCopies.map((c) => c.quant).join(", ") })
         : row.loadedQuant
-          ? `Loaded (${row.loadedQuant})`
-          : "Loaded",
+          ? translate("chatPickerDetails.loadedVariants", { variants: row.loadedQuant })
+          : translate("chatPicker.loaded"),
     ]);
   }
   return facts;
@@ -1455,6 +1459,7 @@ function SectionHeader({
   actions?: ReactNode;
   trailing?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div
       data-section={section}
@@ -1480,11 +1485,11 @@ function SectionHeader({
         {trailing ? (
           <span className="ml-auto flex shrink-0 items-center">{trailing}</span>
         ) : null}
-        <Hint label={collapsed ? "Expand" : "Collapse"}>
+        <Hint label={collapsed ? t("chatPicker.expand") : t("chatPicker.collapse")}>
           <button
             type="button"
             onClick={onToggle}
-            aria-label={`${collapsed ? "Expand" : "Collapse"} ${label}`}
+            aria-label={`${collapsed ? t("chatPicker.expand") : t("chatPicker.collapse")} ${label}`}
             className={cn(
               trailing ? null : "ml-auto",
               "grid size-[calc(20px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground max-md:size-8",
@@ -1535,6 +1540,7 @@ function SearchField({
   InputHTMLAttributes<HTMLInputElement>,
   "value" | "onChange" | "onKeyDown"
 >) {
+  const t = useT();
   const [draft, setDraft] = useState(value);
   const committed = useRef(value);
   // A reset from outside (a new tab, a pick) replaces the draft; the echo of our own commit does not.
@@ -1587,7 +1593,7 @@ function SearchField({
       {draft ? (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label={t("chatPrompts.clearSearch")}
           // Keeps focus in the search box.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
@@ -1607,6 +1613,7 @@ export function ComposerModelPicker({
   side = "top",
   align = "end",
 }: { side?: "top" | "bottom"; align?: "start" | "end" }) {
+  const t = useT();
   const rawSource = useComposerModelPickerSource();
   // Chat cannot load an audio model, so its pick opens the page that runs it; a ref, as routing
   // reads inventory this render has not built.
@@ -2654,24 +2661,24 @@ export function ComposerModelPicker({
     const out: SourceTab[] = [
       {
         value: FAVORITES_TAB,
-        label: "Favorites",
+        label: t("chatPicker.favorites"),
         icon: glyph(StarIcon, "scale-[1.1]"),
       },
       {
         value: RECOMMENDED_TAB,
-        label: "Discover models",
+        label: t("chatPicker.discover"),
         icon: glyph(Navigation05Icon, "scale-[1.1]"),
       },
       {
         value: DEVICE_TAB,
-        label: "On Device",
+        label: t("chatPicker.onDeviceTitle"),
         icon: glyph(Download01Icon, "scale-[1.21]"),
       },
       ...(connectionsOn || (externalModels?.length ?? 0) > 0
         ? [
             {
               value: CONNECTED_TAB,
-              label: "Connected models",
+              label: t("chatPicker.connected"),
               icon: glyph(CloudIcon, "scale-[1.2]"),
             },
           ]
@@ -2728,7 +2735,7 @@ export function ComposerModelPicker({
       )
       .map(({ t }) => t);
     return [...pinned, ...movable];
-  }, [externalModels, makerTabs, connectionsOn, tabOrder]);
+  }, [externalModels, makerTabs, connectionsOn, tabOrder, t]);
   const moveTab = (from: string, to: TabDrop) => {
     const order = tabs.filter((t) => t.movable).map((t) => t.value);
     const at = order.indexOf(from);
@@ -3431,7 +3438,7 @@ export function ComposerModelPicker({
       isDownloaded: true,
     } as const;
     if (model.local?.problem) {
-      toast.error("Can't load this model on the NPU", {
+      toast.error(t("chatPicker.npuCannotLoad"), {
         description: model.local.problem,
       });
       return;
@@ -3564,7 +3571,7 @@ export function ComposerModelPicker({
 
   const downloadUnloadableMlx = (row: Row) => {
     const note =
-      "MLX models run only on Macs with Apple Silicon, so it can't load on this computer.";
+      t("chatPicker.mlxRequiresAppleSilicon");
     resetView();
     // On Device rows carry no onDevice flag, and a local row's id is a path: only a Hub repo not yet on
     // disk, or a cached partial to resume, starts a download.
@@ -3572,7 +3579,7 @@ export function ComposerModelPicker({
       (row.kind === "hub" && !row.onDevice) ||
       (row.kind === "cached" && row.partial === true);
     if (!downloads) {
-      toast.info(`${row.label} is already downloaded`, { description: note });
+      toast.info(t("chatPickerDetails.alreadyDownloaded", { model: row.label }), { description: note });
       return;
     }
     void downloadManager
@@ -3581,15 +3588,15 @@ export function ComposerModelPicker({
         repoId: row.id,
         variant: null,
         expectedBytes: hubSizeOf(row.id) ?? 0,
-        callerToast: { title: `Downloading ${row.label}`, description: note },
+        callerToast: { title: t("chatPickerDetails.updatingModel", { model: row.label }), description: note },
       })
       .then((outcome) => {
         if (outcome === "busy") {
-          toast.info(`${row.label} is already downloading`, {
+          toast.info(t("chatPickerDetails.alreadyDownloading", { model: row.label }), {
             description: note,
           });
         } else if (outcome === "error") {
-          toast.error(`Couldn't start downloading ${row.label}`);
+          toast.error(t("chatPickerDetails.cannotDownload", { model: row.label }));
         }
       });
   };
@@ -3979,11 +3986,11 @@ export function ComposerModelPicker({
       (externalModels?.length ?? 0) === 0
     ) {
       return {
-        title: "No connected models",
-        hint: "Connect a provider to use its models here.",
+        title: t("chatPicker.noConnectedModels"),
+        hint: t("chatPicker.connectToUse"),
         actions: [
           {
-            label: "Add connection",
+            label: t("settings.connectionUi.addConnection"),
             primary: true,
             row: 0,
             run: () => connectFrom(),
@@ -3992,7 +3999,7 @@ export function ComposerModelPicker({
           ...(isOwner
             ? [
                 {
-                  label: "Connect coding agent",
+                  label: t("chatPicker.connectAgent"),
                   icon: (
                     <HugeiconsIcon
                       icon={BotIcon}
@@ -4009,7 +4016,7 @@ export function ComposerModelPicker({
               ]
             : []),
           ...DEFAULT_PROVIDERS.map((provider) => ({
-            label: provider.label,
+            label: t(provider.label),
             icon: providerLogo(provider.type),
             row: 1 as const,
             run: () => connectFrom(provider.connect),
@@ -4018,21 +4025,21 @@ export function ComposerModelPicker({
       };
     }
     if (query) {
-      return { title: "No models found", hint: `Nothing matches “${query}”.` };
+      return { title: t("chatPicker.noModelsFound"), hint: t("chatPicker.nothingMatches", { query }) };
     }
     if (viewed === FAVORITES_TAB) {
       return {
-        title: "No favorites yet",
-        hint: "Star a model to keep it here.",
+        title: t("chatPicker.noFavorites"),
+        hint: t("chatPicker.starModel"),
       };
     }
     if (viewed === DEVICE_TAB) {
       return {
-        title: "No models on this device",
-        hint: "Download models from Model hub",
+        title: t("chatPicker.noDeviceModels"),
+        hint: t("chatPicker.downloadFromHub"),
         actions: [
           {
-            label: "Discover models",
+            label: t("chatPicker.discover"),
             icon: (
               <HugeiconsIcon
                 icon={DashboardCircleIcon}
@@ -4056,16 +4063,16 @@ export function ComposerModelPicker({
       chatOnlyKnown
     ) {
       return {
-        title: "No models",
+        title: t("chatPicker.noModels"),
         hint: servesMlx
-          ? "This device runs GGUF and MLX models only."
-          : "This device runs GGUF models only.",
+          ? t("chatPicker.onlyGgufAndMlx")
+          : t("chatPicker.onlyGguf"),
       };
     }
-    return { title: "No models" };
+    return { title: t("chatPicker.noModels") };
   };
 
-  const chipLabel = chosenName ?? pane?.placeholder ?? "Select model";
+  const chipLabel = chosenName ?? pane?.placeholder ?? t("chatPicker.selectModel");
   const loadedIsMlx = useChatRuntimeStore((s) => s.loadedIsMlx);
   const formatDetail =
     activeVariant && chosenLoaded && !pending
@@ -4073,7 +4080,7 @@ export function ComposerModelPicker({
       : null;
   const loadedDetail =
     (!pane || pane.loaded) && loadedModels.length > 1
-      ? `${loadedModels.length} models loaded`
+      ? t("chatPicker.modelsLoaded", { count: loadedModels.length })
       : null;
   const loadedLlamaExtraArgs = useChatRuntimeStore((s) => s.loadedLlamaExtraArgs);
   const loraNames =
@@ -4231,18 +4238,18 @@ export function ComposerModelPicker({
     if (outcome === "conflict") {
       setUpdateConflictKey(jobKeyOf("model", repoId, variant.quant));
     } else if (outcome === "busy") {
-      toast.info("A download for this model is already in progress", {
-        description: "Try updating again once it finishes.",
+      toast.info(t("chatPicker.downloadInProgress"), {
+        description: t("chatPicker.updateAfterDownload"),
       });
     } else if (outcome === "error") {
-      throw new Error("Failed to start update");
+      throw new Error(t("chatPicker.updateFailed"));
     }
   };
 
   const updateFor = (row: Row, variant: GgufVariantDetail | undefined) =>
     variant?.update_available && row.gguf
       ? {
-          title: "Update cached model?",
+          title: t("chatPicker.updateCached"),
           description: (
             <>
               This will update{" "}
@@ -4271,17 +4278,9 @@ export function ComposerModelPicker({
         )?.toLowerCase();
     if (row.lora?.source === "exported" && row.lora.exportType === "gguf") {
       return {
-        title: "Delete exported GGUF variant?",
-        description: (
-          <>
-            This will remove{" "}
-            <span className="font-medium text-foreground">
-              {row.label} ({variant.quant})
-            </span>{" "}
-            from disk. This cannot be undone.
-          </>
-        ),
-        successMessage: `Deleted ${row.label} ${variant.quant}`,
+        title: t("chatPicker.deleteExportedVariant"),
+        description: t("chatPickerDetails.removeFromDisk", { model: `${row.label} (${variant.quant})` }),
+        successMessage: t("chatPickerDetails.deletedModel", { model: `${row.label} ${variant.quant}` }),
         disabled: inMemory || source?.deleteDisabled,
         onConfirm: async () => {
           await deleteFineTunedModel({
@@ -4301,22 +4300,14 @@ export function ComposerModelPicker({
       return undefined;
     }
     return {
-      title: "Delete cached model?",
+      title: t("chatPicker.deleteCached"),
       impact: {
         repoId: repo.repo_id,
         variant: variant.quant,
         cachePath: variant.cache_ref ?? variant.cache_path,
       },
-      description: (
-        <>
-          This will remove{" "}
-          <span className="font-medium text-foreground">
-            {repo.repo_id} ({variant.quant})
-          </span>{" "}
-          from disk. You can re-download it later.
-        </>
-      ),
-      successMessage: `Deleted ${repo.repo_id} ${variant.quant}`,
+      description: t("chatPickerDetails.removeCached", { model: `${repo.repo_id} (${variant.quant})` }),
+      successMessage: t("chatPickerDetails.deletedModel", { model: `${repo.repo_id} ${variant.quant}` }),
       disabled: inMemory || source?.deleteDisabled,
       onConfirm: async () => {
         await deleteCachedModel(
@@ -4347,9 +4338,9 @@ export function ComposerModelPicker({
   const copyModelId = async (row: Row) => {
     const modelId = parseExternalModelId(row.id)?.modelId ?? row.label;
     if (await copyToClipboard(modelId)) {
-      toast.success(`Copied ${modelId}`);
+      toast.success(t("chatPickerDetails.copiedModel", { model: modelId }));
     } else {
-      toast.error("Could not copy the model ID");
+      toast.error(t("chatPicker.copyModelFailed"));
     }
   };
 
@@ -4382,15 +4373,9 @@ export function ComposerModelPicker({
       !(trained === "exported" && lora.exportType === "gguf")
     ) {
       return {
-        title: "Delete fine-tuned model?",
-        description: (
-          <>
-            This will remove{" "}
-            <span className="font-medium text-foreground">{row.label}</span>{" "}
-            from disk. This cannot be undone.
-          </>
-        ),
-        successMessage: `Deleted ${row.label}`,
+        title: t("chatPicker.deleteFineTuned"),
+        description: t("chatPickerDetails.removeFromDisk", { model: row.label }),
+        successMessage: t("chatPickerDetails.deletedModel", { model: row.label }),
         disabled: row.loaded || source?.deleteDisabled,
         onConfirm: async () => {
           await deleteFineTunedModel({
@@ -4406,16 +4391,9 @@ export function ComposerModelPicker({
     const local = lora?.source === "local" ? localInfo.get(row.id) : undefined;
     if (local && DELETABLE_LOCAL_SOURCES.has(local.source)) {
       return {
-        title: "Delete local model?",
-        description: (
-          <>
-            This will permanently remove{" "}
-            <span className="font-medium text-foreground">{row.label}</span>{" "}
-            from{" "}
-            <span className="break-all font-mono text-xs">{local.path}</span>.
-          </>
-        ),
-        successMessage: `Deleted ${row.label}`,
+        title: t("chatPicker.deleteLocal"),
+        description: t("chatPickerDetails.removeLocal", { model: row.label, path: local.path }),
+        successMessage: t("chatPickerDetails.deletedModel", { model: row.label }),
         disabled: row.loaded || source?.deleteDisabled,
         onConfirm: () => deleteLocalModel(local.path, local.id),
         onDeleted: () => {
@@ -4427,9 +4405,9 @@ export function ComposerModelPicker({
     const npu = row.npu;
     if (npu?.downloaded && npuCatalog) {
       return {
-        title: `Delete ${row.label}?`,
+        title: t("chatPickerDetails.deleteNamed", { model: row.label }),
         description: npuDeleteDescription(npu),
-        successMessage: `Deleted ${row.label}`,
+        successMessage: t("chatPickerDetails.deletedModel", { model: row.label }),
         disabled: row.loaded || source?.deleteDisabled,
         onConfirm: () => npuCatalog.remove(npu),
       };
@@ -4439,17 +4417,10 @@ export function ComposerModelPicker({
       return undefined;
     }
     return {
-      title: "Delete cached model?",
+      title: t("chatPicker.deleteCached"),
       impact: { repoId: repo.repo_id },
-      description: (
-        <>
-          This will remove{" "}
-          <span className="font-medium text-foreground">{repo.repo_id}</span>
-          {row.gguf ? " and every quant of it" : ""} from disk. You can
-          re-download it later.
-        </>
-      ),
-      successMessage: `Deleted ${repo.repo_id}`,
+      description: t(row.gguf ? "chatPickerDetails.removeAllCachedQuants" : "chatPickerDetails.removeCached", { model: repo.repo_id }),
+      successMessage: t("chatPickerDetails.deletedModel", { model: repo.repo_id }),
       disabled: row.loaded || source?.deleteDisabled,
       onConfirm: async () => {
         const token = useHfTokenStore.getState().token || undefined;
@@ -4641,12 +4612,12 @@ export function ComposerModelPicker({
               {row.loaded ? (
                 <LoadedDot />
               ) : isChosen && row.kind === "external" ? (
-                <LoadedDot label="In use" />
+                <LoadedDot label={t("chatPicker.inUse")} />
               ) : row.kind === "hub" && row.onDevice ? (
-                <Hint label="On device">
+                <Hint label={t("chatPicker.onDevice")}>
                   <span
                     role="img"
-                    aria-label="On device"
+                    aria-label={t("chatPicker.onDevice")}
                     className="grid size-[calc(14px*var(--ui-space-scale,1))] shrink-0 place-items-center"
                   >
                     <span className="size-[calc(5px*var(--ui-space-scale,1))] rounded-full bg-status-success" />
@@ -4657,19 +4628,19 @@ export function ComposerModelPicker({
             {row.media ? (
               <StatusTag
                 tone="accent"
-                label={MEDIA_TAG[row.media].label}
-                hint={MEDIA_TAG[row.media].hint}
+                label={t(MEDIA_TAG[row.media].label)}
+                hint={t(MEDIA_TAG[row.media].hint)}
               />
             ) : null}
             {row.partial ? (
               <AmberTag
-                label="Partial"
+                label={t("chatPicker.partial")}
                 hint={
-                  row.resumable ? PARTIAL_HINT.resumable : PARTIAL_HINT.restart
+                  t(row.resumable ? PARTIAL_HINT.resumable : PARTIAL_HINT.restart)
                 }
               />
             ) : onDisk.some((v) => v.update_available) ? (
-              <AmberTag label="Update" hint={UPDATE_HINT} />
+              <AmberTag label={t("chatPicker.update")} hint={t(UPDATE_HINT)} />
             ) : null}
             {soleQuant ? <QuantPill quant={soleQuant} /> : null}
             {row.kind === "hub" ? (
@@ -4722,7 +4693,7 @@ export function ComposerModelPicker({
             ) : null}
             <span
               role="toolbar"
-              aria-label={`${row.label} actions`}
+              aria-label={t("chatPickerDetails.modelActions", { model: row.label })}
               className="-ml-[calc(3px*var(--ui-space-scale,1))] flex shrink-0 items-center"
               // Menus portal out but bubble through React: keep their clicks off the row.
               onClick={(event) => event.stopPropagation()}
@@ -4731,7 +4702,7 @@ export function ComposerModelPicker({
               {row.kind !== "external" && !npuOffer ? (
                 <>
                   <ModelRowMenu
-                    ariaLabel={`More options for ${row.label}`}
+                    ariaLabel={t("chatPickerDetails.moreOptionsFor", { model: row.label })}
                     cachePath={
                       row.gguf || row.cached
                         ? {
@@ -4761,8 +4732,8 @@ export function ComposerModelPicker({
                       canStar
                         ? {
                             pinned: favorite,
-                            pinLabel: "Favorite",
-                            unpinLabel: "Remove favorite",
+                            pinLabel: t("chatPicker.favorite"),
+                            unpinLabel: t("chatPicker.removeFavorite"),
                             onToggle: () => toggleFavorite(row),
                           }
                         : undefined
@@ -4774,7 +4745,7 @@ export function ComposerModelPicker({
                         ? [
                             {
                               key: "eject",
-                              label: "Eject",
+                              label: t("chatPicker.eject"),
                               icon: (
                                 <HugeiconsIcon
                                   icon={RemoveCircleIcon}
@@ -4789,7 +4760,7 @@ export function ComposerModelPicker({
                         : []),
                       {
                         key: "run-settings",
-                        label: "Run settings",
+                        label: t("chatRunSettings.runSettings"),
                         icon: (
                           <HugeiconsIcon
                             icon={Settings01Icon}
@@ -4803,7 +4774,7 @@ export function ComposerModelPicker({
                         ? [
                             {
                               key: "model-card",
-                              label: "Open model card",
+                              label: t("chatPicker.openModelCard"),
                               icon: (
                                 <HugeiconsIcon
                                   icon={DashboardCircleIcon}
@@ -4823,7 +4794,7 @@ export function ComposerModelPicker({
                     contentClassName="composer-row-menu"
                   />
                   <ModelLoadSettingsAction
-                    ariaLabel={`Run settings for ${row.label}`}
+                    ariaLabel={t("chatPickerDetails.runSettingsFor", { model: row.label })}
                     tooltip="Load settings"
                     savedFor={savedTarget}
                     onConfigure={() => openSettings(row)}
@@ -4835,13 +4806,13 @@ export function ComposerModelPicker({
               {row.kind === "external" ? (
                 <>
                   <ModelRowMenu
-                    ariaLabel={`More options for ${row.label}`}
+                    ariaLabel={t("chatPickerDetails.moreOptionsFor", { model: row.label })}
                     pin={
                       canStar
                         ? {
                             pinned: favorite,
-                            pinLabel: "Favorite",
-                            unpinLabel: "Remove favorite",
+                            pinLabel: t("chatPicker.favorite"),
+                            unpinLabel: t("chatPicker.removeFavorite"),
                             onToggle: () => toggleFavorite(row),
                           }
                         : undefined
@@ -4849,7 +4820,7 @@ export function ComposerModelPicker({
                     items={[
                       {
                         key: "model-settings",
-                        label: "Model settings",
+                        label: t("chatPicker.modelSettings"),
                         icon: (
                           <HugeiconsIcon
                             icon={Settings01Icon}
@@ -4861,7 +4832,7 @@ export function ComposerModelPicker({
                       },
                       {
                         key: "model-info",
-                        label: "Model info",
+                        label: t("chatPicker.modelInfo"),
                         icon: (
                           <HugeiconsIcon
                             icon={InformationCircleIcon}
@@ -4873,7 +4844,7 @@ export function ComposerModelPicker({
                       },
                       {
                         key: "copy-id",
-                        label: "Copy model ID",
+                        label: t("chatPicker.copyModelId"),
                         icon: (
                           <HugeiconsIcon
                             icon={Copy01Icon}
@@ -4889,8 +4860,8 @@ export function ComposerModelPicker({
                     contentClassName="composer-row-menu"
                   />
                   <ModelLoadSettingsAction
-                    ariaLabel={`Settings for ${row.label}`}
-                    tooltip="Model settings"
+                    ariaLabel={t("chatPickerDetails.settingsFor", { model: row.label })}
+                    tooltip={t("chatPicker.modelSettings")}
                     onConfigure={() => openConnectedSettings(row)}
                     className={cn(ACTION_ROUND, actionClass, TOUCH_IN_MENU)}
                     iconClassName="composer-row-icon"
@@ -4898,13 +4869,13 @@ export function ComposerModelPicker({
                 </>
               ) : null}
               {canStar ? (
-                <Hint label={favorite ? "Remove favorite" : "Favorite"}>
+                <Hint label={favorite ? t("chatPicker.removeFavorite") : t("chatPicker.favorite")}>
                   <button
                     type="button"
                     aria-label={
                       favorite
-                        ? `Remove ${row.label} from favorites`
-                        : `Favorite ${row.label}`
+                        ? t("chatPickerDetails.unfavoriteModel", { model: row.label })
+                        : t("chatPickerDetails.favoriteModel", { model: row.label })
                     }
                     aria-pressed={favorite}
                     onClick={() => toggleFavorite(row)}
@@ -5010,7 +4981,7 @@ export function ComposerModelPicker({
     return [
       {
         key: "eject",
-        label: "Eject",
+        label: t("chatPicker.eject"),
         icon: (
           <HugeiconsIcon
             icon={RemoveCircleIcon}
@@ -5055,7 +5026,7 @@ export function ComposerModelPicker({
         {(onDisk && (row.gguf || exportedGguf)) ||
         (variant.partial === true && row.gguf && row.tab === DEVICE_TAB) ? (
           <ModelRowMenu
-            ariaLabel={`More options for ${row.label} ${variant.quant}`}
+            ariaLabel={t("chatPickerDetails.moreOptionsFor", { model: `${row.label} ${variant.quant}` })}
             cachePath={
               row.gguf
                 ? {
@@ -5075,7 +5046,7 @@ export function ComposerModelPicker({
           />
         ) : null}
         <ModelLoadSettingsAction
-          ariaLabel={`Run settings for ${row.label} ${variant.quant}`}
+          ariaLabel={t("chatPickerDetails.runSettingsFor", { model: `${row.label} ${variant.quant}` })}
           tooltip="Load settings"
           savedFor={quantConfigTarget}
           onConfigure={() => openConfig(quantConfigTarget)}
@@ -5083,13 +5054,13 @@ export function ComposerModelPicker({
           iconClassName="composer-row-icon"
         />
         {onDisk ? (
-          <Hint label={starred ? "Remove favorite" : "Favorite"}>
+          <Hint label={starred ? t("chatPicker.removeFavorite") : t("chatPicker.favorite")}>
             <button
               type="button"
               aria-label={
                 starred
-                  ? `Remove ${row.label} ${variant.quant} from favorites`
-                  : `Favorite ${row.label} ${variant.quant}`
+                  ? t("chatPickerDetails.unfavoriteModel", { model: `${row.label} ${variant.quant}` })
+                  : t("chatPickerDetails.favoriteModel", { model: `${row.label} ${variant.quant}` })
               }
               aria-pressed={starred}
               onClick={() => togglePinned(row.id, variant.quant)}
@@ -5239,7 +5210,7 @@ export function ComposerModelPicker({
       return (
         <div className="flex h-[calc(30px*var(--ui-space-scale,1))] shrink-0 items-center gap-2 pl-[calc(40px*var(--ui-space-scale,1))] text-ui-13 text-muted-foreground">
           <Spinner className="size-[calc(14px*var(--ui-space-scale,1))]" />
-          Loading quantizations
+          {t("chatPicker.loadingQuantizations")}
         </div>
       );
     }
@@ -5248,7 +5219,7 @@ export function ComposerModelPicker({
       return (
         <div className="flex min-h-[calc(30px*var(--ui-space-scale,1))] shrink-0 items-center gap-2 pr-[calc(6px*var(--ui-space-scale,1))] pl-[calc(40px*var(--ui-space-scale,1))] text-ui-13 text-muted-foreground">
           <span className="min-w-0 flex-1">
-            {offer.error ?? "Couldn't list quantizations"}
+            {offer.error ?? t("chatPicker.listQuantsFailed")}
           </span>
           {offer.failed && target ? (
             <Button
@@ -5257,7 +5228,7 @@ export function ComposerModelPicker({
               onClick={() => void toggleOffer(row, target, supersede(), true)}
               className="shrink-0"
             >
-              Retry
+              {t("chatWorkspace.retryAction")}
             </Button>
           ) : null}
         </div>
@@ -5356,7 +5327,7 @@ export function ComposerModelPicker({
           className="flex items-center justify-center gap-2 px-4 py-8 text-ui-13 text-muted-foreground"
         >
           <Spinner className="size-[calc(14px*var(--ui-space-scale,1))]" />
-          Loading models
+          {t("chatPicker.loadingModels")}
         </div>
       );
     }
@@ -5424,19 +5395,23 @@ export function ComposerModelPicker({
     if (targets.length === 0) {
       return undefined;
     }
-    return targets.map((target) => (
-      <Hint key={target} label={JUMP_LABEL[target] ?? ""}>
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => jumpTo(target)}
-          aria-label={JUMP_LABEL[target]}
-          className="grid size-[calc(20px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground max-md:size-8"
-        >
-          {SECTION_ICON[target]}
-        </button>
-      </Hint>
-    ));
+    return targets.map((target) => {
+      const key = JUMP_LABEL[target];
+      const jumpLabel = key ? t(key) : "";
+      return (
+        <Hint key={target} label={jumpLabel}>
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => jumpTo(target)}
+            aria-label={jumpLabel}
+            className="grid size-[calc(20px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground max-md:size-8"
+          >
+            {SECTION_ICON[target]}
+          </button>
+        </Hint>
+      );
+    });
   };
 
   const renderConnectedGroups = () => {
@@ -5447,7 +5422,7 @@ export function ComposerModelPicker({
       if (row.tab !== group) {
         group = row.tab;
         const providerId = row.tab.slice(EXT_PREFIX.length);
-        const name = row.providerName ?? "Connection";
+        const name = row.providerName ?? t("chatPickerDetails.connection");
         out.push(
           <SectionHeader
             key={`section:${row.tab}`}
@@ -5457,11 +5432,11 @@ export function ComposerModelPicker({
             collapsed={collapsedSections.has(sectionKey(row.tab))}
             onToggle={() => toggleSection(row.tab)}
             trailing={
-              <Hint label="Connection settings">
+              <Hint label={t("chatPicker.connectionSettings")}>
                 <button
                   type="button"
                   tabIndex={-1}
-                  aria-label={`Open ${name} connection settings`}
+                  aria-label={t("chatPickerDetails.openConnectionFor", { provider: name })}
                   onClick={() => {
                     setOpen(false);
                     useSettingsDialogStore
@@ -5508,7 +5483,7 @@ export function ComposerModelPicker({
         <SectionHeader
           key={`section:${section}`}
           section={section}
-          label={SECTION_LABEL[section]}
+          label={t(SECTION_LABEL[section])}
           icon={SECTION_ICON[section]}
           divider={i > 0 || !anyRows}
           collapsed={collapsed}
@@ -5544,7 +5519,7 @@ export function ComposerModelPicker({
 
   const formatGroup = (value: FormatFilter, withMedia: boolean) => (
     <>
-      <DropdownMenuLabel className={MENU_LABEL}>Format</DropdownMenuLabel>
+      <DropdownMenuLabel className={MENU_LABEL}>{t("chatPrompts.format")}</DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={value}
         onValueChange={(next) => setFormatFilter(next as FormatFilter)}
@@ -5569,7 +5544,7 @@ export function ComposerModelPicker({
                   )}
                 />
               ) : null}
-              {FORMAT_FILTER_LABEL[key]}
+              {t(FORMAT_FILTER_LABEL[key])}
             </DropdownMenuRadioItem>
           ))}
       </DropdownMenuRadioGroup>
@@ -5613,12 +5588,12 @@ export function ComposerModelPicker({
               data-pill-label={chipLabel}
               data-pill-detail={chipDetail}
               data-tour={pane ? undefined : "chat-model-selector"}
-              aria-label={`Model: ${chipLabel}${reasoningChip ? `, ${reasoningChip}` : ""}`}
+              aria-label={t(reasoningChip ? "chatPickerDetails.modelSummaryWithReasoning" : "chatPickerDetails.modelSummary", { model: chipLabel, reasoning: reasoningChip })}
             >
               {modelLoading || pending ? (
                 <Spinner className="size-[calc(14px*var(--ui-space-scale,1))] shrink-0" />
               ) : chosenName && chosenEjectable ? (
-                <Hint label="Eject model">
+                <Hint label={t("chatPicker.ejectModel")}>
                   {/* biome-ignore lint/a11y/useKeyWithClickEvents: mouse-only shortcut; keyboard and screen readers eject from the panel. */}
                   <span
                     aria-hidden={true}
@@ -5680,7 +5655,7 @@ export function ComposerModelPicker({
           side="top"
           className="tooltip-compact flex items-center gap-1.5"
         >
-          {effortTip ? "Select effort" : chipDetail}
+          {effortTip ? t("chatPicker.selectEffort") : chipDetail}
           {effortTip && modelPickerShortcut ? (
             <ShortcutKbd>
               {modelPickerShortcut}
@@ -5711,7 +5686,7 @@ export function ComposerModelPicker({
         data-run-settings={configTarget ? "" : undefined}
         aria-label={
           configTarget
-            ? `Run settings for ${configTarget.displayName}`
+            ? t("chatPickerDetails.runSettingsFor", { model: configTarget.displayName })
             : undefined
         }
         className={cn(
@@ -5793,7 +5768,7 @@ export function ComposerModelPicker({
               <div
                 ref={setTabStrip}
                 role="tablist"
-                aria-label="Model sources"
+                aria-label={t("chatPicker.modelSources")}
                 className="composer-tab-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
                 onWheel={(event) => {
                   // A mouse wheel scrolls the tabs sideways; a trackpad already does.
@@ -5825,7 +5800,7 @@ export function ComposerModelPicker({
                   size="xs"
                   aria-label={
                     ejectsAll
-                      ? "Eject all models"
+                      ? t("chatPicker.ejectAllModels")
                       : `Eject ${
                           chosenEjectable
                             ? (chosenName ?? "model")
@@ -5852,14 +5827,14 @@ export function ComposerModelPicker({
                     strokeWidth={1.75}
                     className="size-[calc(14px*var(--ui-space-scale,1))]"
                   />
-                  {ejectsAll ? "Eject all" : "Eject"}
+                  {ejectsAll ? t("chatPicker.ejectAll") : t("chatPicker.eject")}
                 </Button>
               ) : null}
               {chosenName && !noThinking && !smallScreen ? (
-                <Hint label="Collapse">
+                <Hint label={t("chatPicker.collapse")}>
                   <button
                     type="button"
-                    aria-label="Collapse the model list"
+                    aria-label={t("chatPicker.collapseModels")}
                     aria-expanded={true}
                     onClick={() => toggleExpanded(false)}
                     className="grid size-[calc(26px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground max-md:size-9"
@@ -5886,16 +5861,16 @@ export function ComposerModelPicker({
                 onNavKey={onSearchNavKey}
                 placeholder={
                   viewed === RECOMMENDED_TAB
-                    ? "Search models to download"
+                    ? t("chatPicker.searchDownloads")
                     : viewed === FAVORITES_TAB
-                      ? "Search favorited models"
+                      ? t("chatPicker.searchFavorites")
                       : viewed === DEVICE_TAB
-                        ? "Search on device models"
+                        ? t("chatPicker.searchDevice")
                         : viewed === CONNECTED_TAB
-                          ? "Search connected models"
-                          : `Search ${viewedTab?.label ?? ""} models`
+                          ? t("chatPicker.searchConnected")
+                          : t("chatPickerDetails.searchGroup", { group: viewedTab?.label })
                 }
-                aria-label="Search models"
+                aria-label={t("settings.connectionUi.searchModels")}
                 aria-controls="composer-model-picker-list"
                 aria-activedescendant={
                   highlight && active >= 0 && active < shownRows.length
@@ -5913,7 +5888,7 @@ export function ComposerModelPicker({
                     <button
                       ref={ref}
                       type="button"
-                      aria-label={`Sort and filter: ${DEVICE_SORT_LABEL[deviceSort]} ${deviceSortDesc ? "descending" : "ascending"}, ${FORMAT_FILTER_LABEL[deviceFormat]}`}
+                      aria-label={t("chatPickerDetails.sortAndFilter", { field: t(DEVICE_SORT_LABEL[deviceSort]), direction: t(deviceSortDesc ? "chatPickerDetails.descending" : "chatPickerDetails.ascending"), format: t(FORMAT_FILTER_LABEL[deviceFormat]) })}
                       className="relative grid size-[calc(24px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[state=open]:bg-sidebar-accent max-md:size-8"
                     >
                       <HugeiconsIcon
@@ -5929,7 +5904,7 @@ export function ComposerModelPicker({
                   )}
                 >
                   <DropdownMenuLabel className={MENU_LABEL}>
-                    Sort
+                    {t("chatPicker.sort")}
                   </DropdownMenuLabel>
                   {/* As Library's columns: choosing the active sort again flips it. */}
                   <DropdownMenuRadioGroup value={deviceSort}>
@@ -5948,7 +5923,7 @@ export function ComposerModelPicker({
                               ? order.desc
                               : order.asc;
                         return (
-                          <Hint key={key} label={hint} side="left">
+                          <Hint key={key} label={t(hint)} side="left">
                             <DropdownMenuRadioItem
                               value={key}
                               className={cn(
@@ -5965,14 +5940,14 @@ export function ComposerModelPicker({
                                 setDeviceSortDesc(DEVICE_SORT_DESC[key]);
                               }}
                             >
-                              {DEVICE_SORT_LABEL[key]}
+                              {t(DEVICE_SORT_LABEL[key])}
                               {key === deviceSort ? (
                                 <span className="absolute right-[calc(5px*var(--ui-space-scale,1))] grid size-[calc(24px*var(--ui-space-scale,1))] place-items-center rounded-full transition-colors hover:bg-[rgb(0_0_0_/_calc(0.08*var(--contrast-wash-gain,1)))] dark:hover:bg-[rgb(255_255_255_/_calc(0.12*var(--contrast-wash-gain,1)))]">
                                   <Arrow className="size-3.5" strokeWidth={2} />
                                   <span className="sr-only">
                                     {deviceSortDesc
-                                      ? "descending"
-                                      : "ascending"}
+                                      ? t("chatPickerDetails.descending")
+                                      : t("chatPickerDetails.ascending")}
                                   </span>
                                 </span>
                               ) : null}
@@ -5987,10 +5962,10 @@ export function ComposerModelPicker({
                 </NonModalDropdownMenu>
               ) : null}
               {source && viewed === CONNECTED_TAB ? (
-                <Hint label="Connections">
+                <Hint label={t("settings.connections.title")}>
                   <button
                     type="button"
-                    aria-label="Open connection settings"
+                    aria-label={t("chatPicker.openConnectionSettings")}
                     onClick={() => {
                       setOpen(false);
                       useSettingsDialogStore
@@ -6015,7 +5990,7 @@ export function ComposerModelPicker({
                     <button
                       ref={ref}
                       type="button"
-                      aria-label={`Filter: ${FORMAT_FILTER_LABEL[formatFilter]}${fitOnDeviceOnly ? ", only models that fit" : ""}`}
+                      aria-label={t(fitOnDeviceOnly ? "chatPickerDetails.filterFit" : "chatPickerDetails.filter", { format: t(FORMAT_FILTER_LABEL[formatFilter]) })}
                       className="relative grid size-[calc(24px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground data-[state=open]:bg-sidebar-accent max-md:size-8"
                     >
                       <HugeiconsIcon
@@ -6032,7 +6007,7 @@ export function ComposerModelPicker({
                   {formatGroup(formatFilter, false)}
                   <DropdownMenuSeparator />
                   <Hint
-                    label="Hides models larger than this device's memory budget. Downloaded models stay visible."
+                    label={t("chatPicker.fitDescription")}
                     side="left"
                   >
                     <DropdownMenuItem
@@ -6062,16 +6037,16 @@ export function ComposerModelPicker({
                           />
                         ) : null}
                       </span>
-                      Only show models that fit
+                      {t("chatPicker.fitOnly")}
                     </DropdownMenuItem>
                   </Hint>
                 </NonModalDropdownMenu>
               ) : null}
               {source && connectionId ? (
-                <Hint label="Connection settings">
+                <Hint label={t("chatPicker.connectionSettings")}>
                   <button
                     type="button"
-                    aria-label={`Open ${viewedTab?.label ?? ""} connection settings`}
+                    aria-label={t("chatPickerDetails.openConnectionFor", { provider: viewedTab?.label })}
                     onClick={() => {
                       setOpen(false);
                       useSettingsDialogStore
@@ -6091,10 +6066,10 @@ export function ComposerModelPicker({
                 viewed !== DEVICE_TAB &&
                 viewed !== RECOMMENDED_TAB &&
                 viewed !== CONNECTED_TAB ? (
-                <Hint label="Model hub">
+                <Hint label={t("shell.navigation.hub")}>
                   <button
                     type="button"
-                    aria-label="Open the Model hub"
+                    aria-label={t("chatPicker.openModelHub")}
                     onClick={() => {
                       setOpen(false);
                       void navigate({
@@ -6143,7 +6118,7 @@ export function ComposerModelPicker({
             <button
               type="button"
               aria-expanded={false}
-              aria-label={`${chosenName}: show all models`}
+              aria-label={t("chatPickerDetails.showAllFor", { model: chosenName })}
               onClick={expand}
               // 1px up, matching the gap above the first control below the line.
               className="flex min-w-0 flex-1 items-center gap-2.5 self-stretch pr-3 pb-[calc(2px*var(--ui-space-scale,1))] pl-3 text-left text-ui-14"
@@ -6155,7 +6130,7 @@ export function ComposerModelPicker({
               )}
               <span className="truncate">{chosenName}</span>
               {!pending && chosenLoaded ? (
-                <Hint label="Loaded">
+                <Hint label={t("chatPicker.loaded")}>
                   <span className="size-[calc(6px*var(--ui-space-scale,1))] shrink-0 rounded-full bg-status-success" />
                 </Hint>
               ) : null}
@@ -6164,7 +6139,7 @@ export function ComposerModelPicker({
               <Button
                 variant="destructive"
                 size="xs"
-                aria-label={`Eject ${chosenName}`}
+                aria-label={t("chatPickerDetails.ejectNamed", { model: chosenName })}
                 onClick={() => (chosen ? eject(chosen) : source?.eject())}
                 className="h-[calc(26px*var(--ui-space-scale,1))] max-md:h-8"
               >
@@ -6173,7 +6148,7 @@ export function ComposerModelPicker({
                   strokeWidth={1.75}
                   className="size-[calc(14px*var(--ui-space-scale,1))]"
                 />
-                Eject
+                {t("chatPicker.eject")}
               </Button>
             ) : null}
             <button
@@ -6202,12 +6177,12 @@ export function ComposerModelPicker({
           >
             {showThinkingSwitch ? (
               <SwitchRow
-                label="Thinking"
+                label={t("settings.chat.thinking.visibility")}
                 hint={
                   reasoning.lockedOn
-                    ? "Always on"
+                    ? t("chatPicker.alwaysOn")
                     : reasoning.disabled
-                      ? "Load a model first"
+                      ? t("chatPicker.loadModelFirst")
                       : undefined
                 }
                 checked={reasoning.enabled}
@@ -6217,7 +6192,7 @@ export function ComposerModelPicker({
             ) : null}
             {showPreserve ? (
               <SwitchRow
-                label="Preserve thinking"
+                label={t("settings.composerUi.preserveThinking")}
                 checked={reasoning.preserve}
                 disabled={reasoning.disabled}
                 onChange={reasoning.setPreserve}
@@ -6225,7 +6200,7 @@ export function ComposerModelPicker({
             ) : null}
             {showFastSwitch ? (
               <SwitchRow
-                label="Fast mode"
+                label={t("chatRunSettings.fastMode")}
                 checked={reasoning.fast}
                 onChange={reasoning.setFast}
               />
@@ -6233,10 +6208,10 @@ export function ComposerModelPicker({
             {showEffort ? (
               <div className="px-3 pt-0.5 pb-1.5">
                 <EffortSlider
-                  title="Effort"
+                  title={t("chatPicker.effort")}
                   hint={
                     <>
-                      Select effort
+                      {t("chatPicker.selectEffort")}
                       {modelPickerShortcut ? (
                         <ShortcutKbd>{modelPickerShortcut}</ShortcutKbd>
                       ) : null}
@@ -6244,12 +6219,12 @@ export function ComposerModelPicker({
                   }
                   accessory={
                     reasoning.supportsFast ? (
-                      <Hint label="Fast mode">
+                      <Hint label={t("chatRunSettings.fastMode")}>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={reasoning.fast}
-                          aria-label="Fast mode"
+                          aria-label={t("chatRunSettings.fastMode")}
                           onClick={() => reasoning.setFast(!reasoning.fast)}
                           className={cn(
                             "grid size-[calc(32px*var(--ui-space-scale,1))] shrink-0 place-items-center rounded-full transition-colors hover:bg-sidebar-accent",

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 import { isLoopbackHost, normalizeHost } from "../components/agent-command.ts";
 
 export type RemoteAccessState =
@@ -128,23 +129,24 @@ export function remoteAccessSelfStopPoll(
 
 export function remoteAccessErrorMessage(
   error: string | null | undefined,
+  t: Translator = translateEnglish,
 ): string | null {
   switch (error) {
     case null:
     case undefined:
       return null;
     case "cloudflared is unavailable":
-      return "Couldn't download cloudflared. Check your internet connection, or install cloudflared yourself (for example brew install cloudflared) and try again.";
+      return t("settings.networkStatus.remoteBinaryUnavailable");
     case "cloudflared did not produce a URL":
-      return "Cloudflare didn't issue a URL. Check your connection and try again in a minute.";
+      return t("settings.networkStatus.remoteNoUrl");
     case "cloudflared did not register a connection":
-      return "Cloudflare couldn't connect. A firewall or VPN may be blocking it.";
+      return t("settings.networkStatus.remoteConnectFailed");
     case "Cloudflare URL was not reachable":
-      return "The URL was created but didn't respond. Try again.";
+      return t("settings.networkStatus.remoteUrlUnreachable");
     case "cloudflared exited":
-      return "The Cloudflare tunnel stopped unexpectedly. Start it again.";
+      return t("settings.networkStatus.remoteTunnelExited");
     case "cloudflared could not be stopped":
-      return "The previous Cloudflare tunnel could not be stopped. Stop it before starting a new one.";
+      return t("settings.networkStatus.remoteTunnelStopFailed");
     default:
       return error;
   }
@@ -153,22 +155,23 @@ export function remoteAccessErrorMessage(
 export function remoteAccessBlockMessage(
   reason: string | null,
   isDesktop: boolean,
+  t: Translator = translateEnglish,
 ): string | null {
   switch (reason) {
     case "server_starting":
-      return "Unsloth is still starting.";
+      return t("settings.networkStatus.serverStarting");
     case "admin_password_change_required":
       return isDesktop
-        ? "Set a remote password before exposing this server."
-        : "Change the administrator password before exposing this server. In the desktop app, run unsloth studio reset-password.";
+        ? t("settings.networkStatus.remoteSetPassword")
+        : t("settings.networkStatus.remoteChangePassword");
     case "explicitly_disabled":
-      return "This launch turned the Cloudflare tunnel off (--no-cloudflare, which unsloth start also sets). Relaunch with unsloth studio to use remote access.";
+      return t("settings.networkStatus.remoteDisabled");
     case "launch_managed":
-      return "This tunnel is managed by the launch command.";
+      return t("settings.networkStatus.remoteLaunchManaged");
     case "colab_managed":
-      return "This tunnel is managed by the Colab runtime.";
+      return t("settings.networkStatus.remoteColabManaged");
     case "colab":
-      return "Remote access settings are managed by the Colab runtime.";
+      return t("settings.networkStatus.remoteColabSettings");
     default:
       return null;
   }

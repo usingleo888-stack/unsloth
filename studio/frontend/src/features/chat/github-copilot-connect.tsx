@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { isTauri } from "@/lib/api-base";
@@ -33,6 +34,7 @@ export function GitHubCopilotConnect({
   onChanged: (id: string, connected: boolean) => Promise<void>;
   onStartChat: () => void;
 }) {
+  const t = useT();
   const [flow, setFlow] = useState<DeviceFlow | null>(null);
   const [busy, setBusy] = useState<"starting" | "cancelling" | "disconnecting" | null>(null);
   const [cancelled, setCancelled] = useState(false);
@@ -45,8 +47,12 @@ export function GitHubCopilotConnect({
   const signInTab = useRef<Window | null>(null);
   const pendingFlow = useRef<DeviceFlow | null>(null);
   const previousProviderId = useRef(providerId);
+  const translateCurrent = useRef(t);
   const changed = useRef(onChanged);
   changed.current = onChanged;
+  useEffect(() => {
+    translateCurrent.current = t;
+  }, [t]);
 
   useEffect(() => {
     if (previousProviderId.current && previousProviderId.current !== providerId) {
@@ -79,22 +85,22 @@ export function GitHubCopilotConnect({
     let timer = setTimeout(poll, interval * 1000);
     async function poll() {
       try {
-        if (Date.now() >= expires) throw new Error("The code expired. Sign in again for a new one.");
+        if (Date.now() >= expires) throw new Error(translateCurrent.current("settings.subscriptionConnection.codeExpired"));
         const result = await pollGitHubCopilot(id, flow_id);
         if (!isCurrent()) return;
         if (result.status === "pending") {
           timer = setTimeout(poll, Math.max(5, result.interval ?? interval) * 1000);
           return;
         }
-        if (result.status === "expired") throw new Error("The code expired. Sign in again for a new one.");
-        if (result.status === "denied") throw new Error("GitHub sign-in was declined. You can try again.");
+        if (result.status === "expired") throw new Error(translateCurrent.current("settings.subscriptionConnection.codeExpired"));
+        if (result.status === "denied") throw new Error(translateCurrent.current("settings.subscriptionConnection.githubDeclined"));
         const connectedId = result.provider_id ?? id;
-        if (!connectedId) throw new Error("Studio did not return the new connection.");
+        if (!connectedId) throw new Error(translateCurrent.current("settings.subscriptionConnection.missingConnection"));
         pendingFlow.current = null;
         setLoadingModels(true);
         await changed.current(connectedId, true);
       } catch (err) {
-        if (isCurrent()) setError(err instanceof Error ? err.message : "Could not connect to GitHub.");
+        if (isCurrent()) setError(err instanceof Error ? err.message : translateCurrent.current("settings.subscriptionConnection.githubConnectFailed"));
       }
       if (isCurrent()) {
         pendingFlow.current = null;
@@ -145,7 +151,7 @@ export function GitHubCopilotConnect({
     } catch (err) {
       tab?.close();
       if (request === generation.current) {
-        setError(err instanceof Error ? err.message : "Could not start GitHub sign-in.");
+        setError(err instanceof Error ? err.message : t("settings.subscriptionConnection.githubSignInFailed"));
       }
     } finally {
       if (request === generation.current) setBusy(null);
@@ -172,7 +178,7 @@ export function GitHubCopilotConnect({
       }
     } catch (err) {
       if (request === generation.current) {
-        setError(err instanceof Error ? err.message : "Could not cancel GitHub sign-in.");
+        setError(err instanceof Error ? err.message : t("settings.subscriptionConnection.githubCancelFailed"));
       }
     } finally {
       if (request === generation.current) {
@@ -192,7 +198,7 @@ export function GitHubCopilotConnect({
       if (request === generation.current) await changed.current(providerId, false);
     } catch (err) {
       if (request === generation.current) {
-        setError(err instanceof Error ? err.message : "Could not disconnect GitHub.");
+        setError(err instanceof Error ? err.message : t("settings.subscriptionConnection.githubDisconnectFailed"));
       }
     } finally {
       if (request === generation.current) setBusy(null);
@@ -201,19 +207,19 @@ export function GitHubCopilotConnect({
 
   return (
     <SubscriptionConnectionSection
-      title="GitHub Copilot subscription"
+      title={t("settings.subscriptionConnection.githubSubscription")}
       description={
         connected
-          ? "Connected securely on this Unsloth installation."
+          ? t("settings.subscriptionConnection.connected")
           : expired
-            ? "Your saved authorization is no longer valid. Reconnect to continue."
-            : "Authorize in your system browser with a GitHub device code. Tokens never enter browser storage."
+            ? t("settings.subscriptionConnection.authorizationInvalid")
+            : t("settings.subscriptionConnection.githubAuthorize")
       }
     >
       {flow && !loadingModels ? (
         <div data-reload-snapshot-sensitive className="space-y-2 text-sm">
-          <p>{copied ? "Paste the copied code on GitHub." : "Enter this code on GitHub:"}</p>
-          <code aria-label="GitHub device code" className="block w-fit select-all rounded-full bg-muted px-3 py-2 font-mono text-base">
+          <p>{copied ? t("settings.subscriptionConnection.githubPasteCode") : t("settings.subscriptionConnection.githubEnterCode")}</p>
+          <code aria-label={t("settings.subscriptionConnection.githubDeviceCode")} className="block w-fit select-all rounded-full bg-muted px-3 py-2 font-mono text-base">
             {flow.user_code}
           </code>
           <Button
@@ -222,19 +228,19 @@ export function GitHubCopilotConnect({
             variant="outline"
             onClick={() => void copyToClipboard(flow.user_code).then(setCopied)}
           >
-            {copied ? "Copied" : "Copy code"}
+            {copied ? t("settings.apiKeys.copied") : t("settings.subscriptionConnection.copyCode")}
           </Button>
         </div>
       ) : null}
       {loadingModels ? (
         <div role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
           <Spinner className="size-3.5" />
-          Loading Copilot models…
+          {t("settings.subscriptionConnection.githubLoadingModels")}
         </div>
       ) : null}
       {cancelled ? (
         <p role="status" className="text-xs text-muted-foreground">
-          Sign-in cancelled. Close the GitHub tab if it’s still open.
+          {t("settings.subscriptionConnection.githubCancelled")}
         </p>
       ) : null}
       {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
@@ -244,11 +250,11 @@ export function GitHubCopilotConnect({
             <>
               {chatEnabled ? (
                 <Button type="button" size="sm" variant="dark" disabled={busy !== null} onClick={onStartChat}>
-                  Start chat
+                  {t("settings.subscriptionConnection.startChat")}
                 </Button>
               ) : null}
               <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => void disconnect()}>
-                Disconnect locally
+                {t("settings.subscriptionConnection.disconnect")}
               </Button>
             </>
           ) : flow ? (
@@ -265,23 +271,23 @@ export function GitHubCopilotConnect({
                     }
                   }}
                 >
-                  Open GitHub
+                  {t("settings.subscriptionConnection.openGithub")}
                 </a>
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={() => void cancel()}>
-                Cancel sign-in
+                {t("settings.subscriptionConnection.cancelSignIn")}
               </Button>
             </>
           ) : (
             <Button type="button" size="sm" variant="dark" disabled={busy !== null} onClick={() => void start()}>
               {busy ? <Spinner className="size-3.5" data-icon="inline-start" /> : null}
               {busy === "starting"
-                ? "Opening GitHub…"
+                ? t("settings.subscriptionConnection.githubOpening")
                 : busy === "cancelling"
-                  ? "Cancelling sign-in…"
+                  ? t("settings.subscriptionConnection.githubCancelling")
                   : expired
-                    ? "Reconnect in browser"
-                    : "Connect in browser"}
+                    ? t("settings.subscriptionConnection.reconnect")
+                    : t("settings.subscriptionConnection.connect")}
             </Button>
           )}
         </div>

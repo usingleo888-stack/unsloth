@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ function OriginRow({
 }
 
 export function CorsOriginsSection() {
+  const t = useT();
   const [settings, setSettings] = useState<CorsOriginsSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,10 +50,10 @@ export function CorsOriginsSection() {
         setError(
           cause instanceof Error
             ? cause.message
-            : "Couldn't load allowed web origins.",
+            : t("settings.networkAccess.corsLoadError"),
         );
       });
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     refresh();
@@ -78,7 +80,7 @@ export function CorsOriginsSection() {
       setError(
         cause instanceof Error
           ? cause.message
-          : "Couldn't update allowed web origins.",
+          : t("settings.networkAccess.corsSaveError"),
       );
       return false;
     } finally {
@@ -106,7 +108,7 @@ export function CorsOriginsSection() {
 
   return (
     <section
-      data-settings-label="Browser access"
+      data-settings-label={t("settings.networkAccess.browserAccess")}
       className="overflow-hidden rounded-xl border border-border/70"
     >
       <div className="flex items-start justify-between gap-4 bg-muted/30 p-4">
@@ -119,13 +121,10 @@ export function CorsOriginsSection() {
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="settings-heading text-base font-semibold font-heading">
-              Browser access (CORS)
+              {t("settings.networkAccess.corsTitle")}
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Let a web page on another address, such as one running on
-              localhost, call Unsloth from the browser. Unsloth Desktop itself
-              is always allowed. Command-line tools and servers don&apos;t need
-              this.
+              {t("settings.networkAccess.corsDescription")}
             </p>
           </div>
         </div>
@@ -140,11 +139,10 @@ export function CorsOriginsSection() {
       {settings.blocked.length > 0 ? (
         <div className="border-t border-border/60 bg-amber-500/5 px-4 py-3">
           <p className="text-sm font-medium text-foreground">
-            Blocked just now
+            {t("settings.networkAccess.corsBlocked")}
           </p>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            These pages tried to reach Unsloth and your browser was refused.
-            Allow only the ones you recognise.
+            {t("settings.networkAccess.corsBlockedDescription")}
           </p>
           <div className="mt-1 divide-y divide-border/50">
             {settings.blocked.map(({ origin }) => (
@@ -155,7 +153,7 @@ export function CorsOriginsSection() {
                   disabled={saving}
                   onClick={() => void allow(origin)}
                 >
-                  Allow
+                  {t("settings.networkAccess.corsAllow")}
                 </Button>
               </OriginRow>
             ))}
@@ -164,17 +162,16 @@ export function CorsOriginsSection() {
       ) : null}
 
       <div className="border-t border-border/60 px-4 py-3">
-        <p className="text-sm font-medium text-foreground">Allowed addresses</p>
+        <p className="text-sm font-medium text-foreground">{t("settings.networkAccess.corsAllowed")}</p>
         {settings.origins.length === 0 && settings.envOrigins.length === 0 ? (
           <p className="pt-0.5 text-xs text-muted-foreground leading-relaxed">
-            None yet. If a web app says it can&apos;t connect, come back here
-            and its address will be listed above to allow.
+            {t("settings.networkAccess.corsEmpty")}
           </p>
         ) : (
           <div className="divide-y divide-border/50">
             {settings.envOrigins.map((origin) => (
               <OriginRow key={`env-${origin}`} origin={origin}>
-                <Badge variant="secondary">Set by UNSLOTH_CORS_ORIGINS</Badge>
+                <Badge variant="secondary">{t("settings.networkAccess.corsEnv")}</Badge>
               </OriginRow>
             ))}
             {settings.origins.map((origin) => (
@@ -183,7 +180,7 @@ export function CorsOriginsSection() {
                   size="icon-xs"
                   variant="ghost"
                   disabled={saving}
-                  aria-label={`Remove ${origin}`}
+                  aria-label={t("settings.networkAccess.corsRemove", { origin })}
                   onClick={() => void save({ remove: [origin] })}
                 >
                   <HugeiconsIcon icon={Cancel01Icon} />
@@ -203,7 +200,7 @@ export function CorsOriginsSection() {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="http://localhost:3000"
-            aria-label="Web address to allow"
+            aria-label={t("settings.networkAccess.corsAddress")}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -215,25 +212,25 @@ export function CorsOriginsSection() {
             variant="dark"
             disabled={saving || draft.trim() === ""}
           >
-            Add
+            {t("settings.networkAccess.corsAdd")}
           </Button>
         </form>
       </div>
 
       <div className="border-t border-border/60 px-4 py-1">
         <SettingsRow
-          label="Any page on this computer"
+          label={t("settings.networkAccess.corsLoopback")}
           description={
             settings.envAllowLoopback
-              ? "On for this launch (UNSLOTH_CORS_ALLOW_LOOPBACK)."
-              : "Allow every page served from localhost, 127.0.0.1 or [::1], on any port. Handy for dev servers; any program on this computer can serve such a page."
+              ? t("settings.networkAccess.corsLoopbackEnv")
+              : t("settings.networkAccess.corsLoopbackDescription")
           }
         >
           <Switch
             checked={settings.allowLoopback || settings.envAllowLoopback}
             disabled={saving || settings.envAllowLoopback}
             onCheckedChange={(on) => void save({ allowLoopback: on })}
-            aria-label="Any page on this computer"
+            aria-label={t("settings.networkAccess.corsLoopback")}
           />
         </SettingsRow>
       </div>

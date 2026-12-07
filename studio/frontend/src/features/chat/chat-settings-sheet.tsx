@@ -52,7 +52,7 @@ import {
   useChatSettingsWidth,
 } from "@/hooks/use-chat-settings-width";
 import { useIsCompact } from "@/hooks/use-mobile";
-import { useT } from "@/i18n";
+import { useT, translate } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { toast } from "@/lib/toast";
 import { cornerInsets, watchChatSettingsInset } from "@/lib/toast-offset";
@@ -308,6 +308,7 @@ function CollapsibleSection({
   defaultOpen?: boolean;
   first?: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(() => {
     const saved = loadCollapsibleState();
     return Object.hasOwn(saved, label) ? saved[label] : defaultOpen;
@@ -345,7 +346,7 @@ function CollapsibleSection({
           <button
             type="button"
             onClick={toggle}
-            aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
+            aria-label={t(open ? "chatRunSettings.collapseSection" : "chatRunSettings.expandSection", { label })}
             className="flex shrink-0 cursor-pointer items-center leading-none transition-colors hover:text-nav-fg"
           >
             <HugeiconsIcon
@@ -368,7 +369,7 @@ function CollapsibleSection({
             <button
               type="button"
               onClick={toggle}
-              aria-label={open ? `Collapse ${label}` : `Expand ${label}`}
+              aria-label={t(open ? "chatRunSettings.collapseSection" : "chatRunSettings.expandSection", { label })}
               className="flex shrink-0 cursor-pointer items-center leading-none transition-colors hover:text-nav-fg"
             >
               <HugeiconsIcon
@@ -424,38 +425,39 @@ function specFallbackMessage({
 }): string {
   switch (reason) {
     case "mla_mtp_disabled":
-      return "MTP is disabled by default for this model architecture because it currently runs slower than standard decoding. Choose MTP in the model picker to force it.";
+      return translate("chatRuntime.mtpDefaultOff");
     case "mtp_partial_offload":
       // Not the default copy: this build supports MTP, and a Manual layer count is the user's choice.
-      return "With MTP on, part of this model would have to run on the CPU, where MTP's extra state costs more than the drafting wins back, so Auto turned it off for this load. Give the GPU room for every layer to get it back, or choose MTP in Settings to force it.";
+      return translate("chatRuntime.mtpPartialOffload");
     case "drafter_no_vram":
       // Only the drafter is off: the backend substitutes zero-VRAM ngram-mod where available.
-      return `This model fits in VRAM but its ${drafter} drafter does not, so Auto kept your context window and turned ${drafter} off for this load. Choose ${drafter} in Settings to force it, at a smaller context.`;
+      return translate("chatRuntime.drafterNoVram", { drafter });
     case "drafter_moe_spill":
-      return `Part of this model's experts already run from system RAM, and the ${drafter} drafter's VRAM would move more of them there, which makes decoding slower than without it. Auto turned ${drafter} off for this load. Choose ${drafter} in Settings to force it.`;
+      return translate("chatRuntime.drafterExpertSpill", { drafter });
     case "runtime_error":
-      return `${drafter} could not start for this model, so it is running without speculative decoding. Lowering the context length or Parallel Slots can give it room.`;
+      return translate("chatRuntime.drafterRuntimeFailed", { drafter });
     case "drafter_unloadable":
       // The file is present but unloadable as a draft, so neither placement nor network is the remedy.
-      return "This model's MTP drafter file cannot be loaded as a draft model, so it is running without MTP. The sidecar beside the model is a head-only file that llama.cpp cannot open on its own. Replace it with a self-contained mtp-*.gguf, then reload the model.";
+      return translate("chatRuntime.mtpCannotOpen");
     case "drafter_not_found":
       if (drafter === "DSpark") {
         return isLocalGguf
-          ? "No matching DSpark sidecar was found. Place its dspark-*.gguf beside the model or in its dspark folder, then reload the model."
-          : "The DSpark sidecar could not be downloaded, so this model is running without speculative decoding. Check network or Hugging Face access, then reload it.";
+          ? translate("chatRuntime.dsparkMissing")
+          : translate("chatRuntime.dsparkDownloadFailed");
       }
       if (drafter === "DFlash") {
         return isLocalGguf
-          ? "No matching DFlash sidecar was found. Place its dflash-*.gguf beside the model, then reload the model."
-          : "The DFlash sidecar could not be downloaded, so this model is running without speculative decoding. Check network or Hugging Face access, then reload it.";
+          ? translate("chatRuntime.dflashMissing")
+          : translate("chatRuntime.dflashDownloadFailed");
       }
       return isLocalGguf
-        ? "This local model supports MTP, but no matching drafter file was found. Place its mtp-*.gguf beside the model or in its MTP folder, then reload the model."
-        : "This model supports MTP, but its drafter file could not be downloaded, so MTP is off and it falls back to n-gram speculative decoding where the llama.cpp build supports it. Check your network connection or Hugging Face access, then reload the model to retry the drafter.";
+        ? translate("chatRuntime.mtpMissing")
+        : translate("chatRuntime.mtpDownloadFailed");
     default:
-      return `${drafter} is not available in the installed llama.cpp build, so this model is running without it.${
-        updateAvailable ? " Update llama.cpp to enable it." : ""
-      }`;
+      return [
+        translate("chatRuntime.drafterUnavailable", { drafter }),
+        updateAvailable && translate("chatRuntime.updateToEnableDrafter"),
+      ].filter(Boolean).join(" ");
   }
 }
 
@@ -967,7 +969,7 @@ export function ChatSettingsPanel({
       setActivePreset(name);
       setActivePresetSource(getPresetSource(name));
       if (p.loadConfig && params.checkpoint) {
-        toast.info("Reload the model to apply load settings from this preset.");
+        toast.info(t("chatRunSettings.reloadPreset"));
       }
     }
   }
@@ -978,7 +980,7 @@ export function ChatSettingsPanel({
     }
     const trimmed = rawName.trim();
     if (!trimmed) {
-      toast.error("Enter a preset name");
+      toast.error(t("chatRunSettings.enterPresetName"));
       return;
     }
     const usedNames = new Set([
@@ -1057,7 +1059,7 @@ export function ChatSettingsPanel({
       const state = useChatRuntimeStore.getState();
       if (state.activeThreadEpoch !== context.epoch || state.params.checkpoint !== context.checkpoint ||
           (state.params.systemPrompt ?? "") !== context.prompt) {
-        throw new Error("The chat or prompt changed. Reopen the editor before saving.");
+        throw new Error(t("chatRunSettings.promptChanged"));
       }
       return state.params;
     }
@@ -1093,7 +1095,7 @@ export function ChatSettingsPanel({
       }
       return;
     }
-    setActivePreset("Default");
+    setActivePreset(translate("settings.connectionUi.defaultValue"));
     setActivePresetSource("builtin-default");
   }, [
     activePreset,
@@ -1142,12 +1144,12 @@ export function ChatSettingsPanel({
       <div className="flex h-[var(--studio-chat-header-height,48px)] shrink-0 items-start gap-2 bg-panel-surface pl-[calc(18px*var(--ui-space-scale,1))] pr-[calc(18px*var(--ui-space-scale,1))] pt-[var(--studio-chat-header-padding-top,11px)]">
         {isCompact ? (
           <span className="flex h-[var(--studio-chat-control-height,34px)] flex-1 items-center text-ui-16 font-semibold tracking-[0em] dark:tracking-[0.015em] text-nav-fg">
-            Run settings
+            {t("chatRunSettings.runSettings")}
           </span>
         ) : (
           <>
             <span className="flex h-[var(--studio-chat-control-height,34px)] flex-1 items-center text-ui-16 font-semibold tracking-[0em] dark:tracking-[0.015em] text-nav-fg">
-              Run settings
+              {t("chatRunSettings.runSettings")}
             </span>
             <Tooltip key={open ? "open" : "closed"}>
                 <TooltipPrimitive.Trigger asChild={true}>
@@ -1155,7 +1157,7 @@ export function ChatSettingsPanel({
                   type="button"
                   onClick={() => onOpenChange?.(false)}
                   className="mt-[calc((var(--studio-chat-control-height,33px)-30px*var(--ui-space-scale,1))/2)] flex size-[calc(30px*var(--ui-space-scale,1))] cursor-pointer items-center justify-center rounded-[10px] text-nav-icon-idle dark:text-nav-fg-muted transition-colors hover:bg-nav-surface-hover hover:text-black dark:hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                  aria-label="Close run settings"
+                  aria-label={t("chatRunSettings.closeRunSettings")}
                 >
                   <HugeiconsIcon
                     icon={PanelRightIcon}
@@ -1169,7 +1171,7 @@ export function ChatSettingsPanel({
                 sideOffset={6}
                 className="tooltip-compact"
               >
-                Close run settings
+                {t("chatRunSettings.closeRunSettings")}
               </TooltipContent>
             </Tooltip>
           </>
@@ -1186,7 +1188,7 @@ export function ChatSettingsPanel({
       >
       <div className="px-[calc(18px*var(--ui-space-scale,1))] pt-3">
         {(hasModelContent || modelConfig) && (
-              <CollapsibleSection label="Model" defaultOpen={true} first={true}>
+              <CollapsibleSection label={t("settings.connectionUi.model")} defaultOpen={true} first={true}>
             <div className="flex flex-col gap-5">
               {modelConfig}
               {showSpecFallback && (
@@ -1207,7 +1209,7 @@ export function ChatSettingsPanel({
                       disabled={llamaUpdating}
                       data-test-id="mtp-update-button"
                     >
-                      {llamaUpdating ? "Updating..." : "Update llama.cpp"}
+                      {llamaUpdating ? t("chatRunSettings.updatingLlama") : t("chatRunSettings.updateLlama")}
                     </Button>
                   )}
                 </div>
@@ -1220,19 +1222,9 @@ export function ChatSettingsPanel({
               {showContextVramWarning && (
                 <p className="text-ui-11 text-amber-500">
                   {isUnifiedMemory ? (
-                    <>
-                      Context window is above Unsloth&apos;s free-memory estimate
-                      ({maxContextLength?.toLocaleString()} tokens). It may
-                      still load, but macOS may have to compress or swap other
-                      apps and generation may slow down. Lower the context,
-                      leave it on Auto, or set the KV cache to q8_0.
-                    </>
+                    t("chatRunSettings.memoryEstimate", { count: maxContextLength?.toLocaleString() })
                   ) : (
-                    <>
-                      Context window exceeds the estimated VRAM capacity (
-                      {maxContextLength?.toLocaleString()} tokens). The
-                      model may use system RAM.
-                    </>
+                    t("chatRunSettings.vramEstimate", { count: maxContextLength?.toLocaleString() })
                   )}
                 </p>
               )}
@@ -1241,22 +1233,21 @@ export function ChatSettingsPanel({
         )}
 
         <CollapsibleSection
-          label="Preset"
+          label={t("chatRunSettings.preset")}
           headerAction={
             <InfoHint>
-              Saving a preset also stores current load settings (
-              {loadSettingNames}).
+              {t("chatRunSettings.presetLoadSettings", { summary: loadSettingNames })}
               {currentLoadSummary ? (
                 <>
                   {" "}
-                  Active now: {currentLoadSummary}.
+                  {t("chatRunSettings.activeNow")} {currentLoadSummary}.
                 </>
               ) : null}
               {activePresetLoadSummary &&
               activePresetLoadSummary !== currentLoadSummary ? (
                 <>
                   {" "}
-                  Saved in preset: {activePresetLoadSummary}.
+                  {t("chatRunSettings.savedInPreset")} {activePresetLoadSummary}.
                 </>
               ) : null}
             </InfoHint>
@@ -1269,7 +1260,7 @@ export function ChatSettingsPanel({
                   <DropdownMenuTrigger asChild={true}>
                 <div
                   className="w-full min-w-0 cursor-pointer outline-none focus-visible:outline-none"
-                  aria-label="Open preset list"
+                  aria-label={t("chatRunSettings.openPresetList")}
                 >
                   <InputGroup className="panel-input-group">
                     <InputGroupInput
@@ -1289,7 +1280,7 @@ export function ChatSettingsPanel({
                         }
                         e.stopPropagation();
                       }}
-                      placeholder="Preset name"
+                      placeholder={t("chatRunSettings.presetName")}
                       maxLength={80}
                       autoComplete="off"
                       className={cn(
@@ -1297,7 +1288,7 @@ export function ChatSettingsPanel({
                         presetSaveState.isSaveReady &&
                           "placeholder:text-foreground/50",
                       )}
-                      aria-label="Inference preset name"
+                      aria-label={t("chatRunSettings.inferencePresetName")}
                     />
                     <InputGroupAddon
                       align="inline-end"
@@ -1367,27 +1358,26 @@ export function ChatSettingsPanel({
                 title={
                   activeCustomPreset
                     ? activeBuiltinPreset
-                      ? "Reset selected preset to built-in defaults"
-                      : "Delete selected preset"
-                    : "No saved override to delete"
+                      ? t("chatRunSettings.resetPreset")
+                      : t("chatRunSettings.deletePreset")
+                    : t("chatRunSettings.noPresetOverride")
                 }
               >
-                Delete
+                {t("common.delete")}
               </Button>
             </div>
           </div>
         </CollapsibleSection>
 
         {showPromptCachingControl && activeExternalProvider ? (
-          <CollapsibleSection label="Provider" defaultOpen={true}>
+          <CollapsibleSection label={t("chatRunSettings.provider")} defaultOpen={true}>
             <div className="flex min-h-8 items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-                  Prompt caching
+                  {t("chatRunSettings.promptCaching")}
                 </span>
                 <InfoHint>
-                      Reuse compatible prompt prefixes for lower latency and
-                      cost.
+                      {t("chatRunSettings.promptCachingDescription")}
                 </InfoHint>
               </div>
               <Switch
@@ -1399,21 +1389,17 @@ export function ChatSettingsPanel({
                     enablePromptCaching: checked,
                   });
                 }}
-                aria-label="Enable prompt caching"
+                aria-label={t("chatRunSettings.enablePromptCaching")}
               />
             </div>
             {showPromptCacheTtlControl && promptCachingEnabled ? (
               <div className="flex min-h-8 items-center justify-between gap-3 pt-5">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-                    Cache TTL
+                    {t("chatRunSettings.cacheTtl")}
                   </span>
                   <InfoHint>
-                    Anthropic exposes a 5 minute and a 1 hour ephemeral
-                        cache pool. The 1 hour pool costs 2x base input on write
-                        vs 1.25x for 5 minute, but reads stay 0.1x for both, so
-                        a single read landing more than 5 minutes after the
-                        write pays off the premium.
+                    {t("chatRunSettings.cacheTtlDescription")}
                   </InfoHint>
                 </div>
                 <Select
@@ -1431,13 +1417,13 @@ export function ChatSettingsPanel({
                     icon={ChevronDownStandardIcon}
                     iconClassName="size-3.5"
                     className="panel-select-trigger shrink-0"
-                    aria-label="Prompt cache TTL"
+                    aria-label={t("chatRunSettings.promptCacheTtl")}
                   >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="5m">5 minutes</SelectItem>
-                    <SelectItem value="1h">1 hour</SelectItem>
+                    <SelectItem value="5m">{t("chatRunSettings.fiveMinutes")}</SelectItem>
+                    <SelectItem value="1h">{t("chatRunSettings.oneHour")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1446,22 +1432,17 @@ export function ChatSettingsPanel({
               <div className="flex min-h-8 items-center justify-between gap-3 pt-5">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-                    Fast mode
+                    {t("chatRunSettings.fastMode")}
                   </span>
                   <InfoHint>
-                    Research preview. Up to 2.5x higher output tokens per
-                    second on Claude Opus 5 and 4.8 at 2x standard Opus
-                    pricing.
-                    Switching between fast and standard invalidates the
-                    prompt cache and is incompatible with the Priority
-                    service tier.
+                    {t("chatRunSettings.fastModeDescription")}
                   </InfoHint>
                 </div>
                 <Switch
                   className="shrink-0"
                   checked={Boolean(params.fastMode)}
                   onCheckedChange={set("fastMode")}
-                  aria-label="Fast mode"
+                  aria-label={t("chatRunSettings.fastMode")}
                 />
               </div>
             ) : null}
@@ -1469,7 +1450,7 @@ export function ChatSettingsPanel({
         ) : null}
 
         {showOpenAICodeExecSection && activeExternalProvider ? (
-          <CollapsibleSection label="Code Execution" defaultOpen={false}>
+          <CollapsibleSection label={t("chatRunSettings.codeExecution")} defaultOpen={false}>
             <OpenAICodeExecSection
               provider={activeExternalProvider}
               apiKey={openAiApiKeyForSection}
@@ -1480,7 +1461,7 @@ export function ChatSettingsPanel({
         ) : null}
 
         <CollapsibleSection
-          label="System Prompt"
+          label={t("chatRunSettings.systemPromptTitle")}
           defaultOpen={true}
           onLabelClick={openSystemPromptEditor}
           headerAction={
@@ -1491,7 +1472,7 @@ export function ChatSettingsPanel({
                   onClick={openSystemPromptEditor}
                   // 28px target laid out at the chevron's 14px.
                   className="nav-icon-btn -my-1.75 text-nav-icon-idle hover:bg-panel-surface-hover hover:text-black dark:hover:text-white"
-                  aria-label="Edit system prompt"
+                  aria-label={t("chatRunSettings.editSystemPrompt")}
                 >
                   <HugeiconsIcon
                     icon={Edit03Icon}
@@ -1505,7 +1486,7 @@ export function ChatSettingsPanel({
                 sideOffset={6}
                 className="tooltip-compact"
               >
-                Edit prompt
+                {t("chatRunSettings.editPrompt")}
               </TooltipContent>
             </Tooltip>
           }
@@ -1529,8 +1510,8 @@ export function ChatSettingsPanel({
                   openSystemPromptEditor();
                 }
               }}
-              placeholder="Example: You are a helpful assistant..."
-              aria-label="System prompt"
+              placeholder={t("chatRunSettings.systemPromptExample")}
+              aria-label={t("chatRunSettings.systemPrompt")}
               className={cn(
                 "block size-full resize-none bg-transparent px-3.5 py-2.5 text-left text-ui-13 font-medium leading-relaxed text-nav-fg outline-none placeholder:text-muted-foreground",
                 systemPromptOverflows && "cursor-pointer",
@@ -1539,11 +1520,11 @@ export function ChatSettingsPanel({
           </div>
         </CollapsibleSection>
 
-        <CollapsibleSection label="Sampling" defaultOpen={true}>
+        <CollapsibleSection label={t("chatRunSettings.sampling")} defaultOpen={true}>
           <div className="flex flex-col gap-5">
             {showTemperature ? (
               <ParamSlider
-                label="Temperature"
+                label={t("chatRunSettings.temperature")}
                 value={params.temperature}
                 min={0}
                 max={2}
@@ -1554,25 +1535,25 @@ export function ChatSettingsPanel({
             ) : null}
             {showTopP ? (
               <ParamSlider
-                label="Top P"
+                label={t("chatRunSettings.topP")}
                 value={params.topP}
                 min={0}
                 max={1}
                 step={0.05}
                 onChange={set("topP")}
-                format={(v) => (v === 1 ? "Off" : undefined)}
+                format={(v) => (v === 1 ? t("settings.networkAccess.off") : undefined)}
                 info="Nucleus sampling. Restricts choices to the smallest set of tokens whose cumulative probability reaches this threshold. 1.0 = off."
               />
             ) : null}
             {showTopK ? (
               <ParamSlider
-                label="Top K"
+                label={t("chatRunSettings.topK")}
                 value={params.topK}
                 min={0}
                 max={100}
                 step={1}
                 onChange={set("topK")}
-                format={(v) => (v === 0 ? "Off" : undefined)}
+                format={(v) => (v === 0 ? t("settings.networkAccess.off") : undefined)}
                 info="Limits sampling to the K most likely tokens at each step. 0 = off."
               />
             ) : null}
@@ -1586,25 +1567,25 @@ export function ChatSettingsPanel({
                         if (isMinPMode(value)) set("minPMode")(value);
                       }}
                     >
-                      <SelectTrigger aria-label="Min P mode" className="w-full">
+                      <SelectTrigger aria-label={t("chatRunSettings.minPMode")} className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="server-default">
-                          Server default
+                          {t("chatRunSettings.serverDefault")}
                         </SelectItem>
-                        <SelectItem value="custom">Custom</SelectItem>
+                        <SelectItem value="custom">{t("settings.connectionUi.customProvider")}</SelectItem>
                       </SelectContent>
                     </Select>
                     {effectiveMinPMode(params) === "server-default" ? (
                       <p className="text-ui-11 text-muted-foreground">
-                        Uses the server’s sampling settings.
+                        {t("chatRunSettings.serverSampling")}
                       </p>
                     ) : null}
                   </div>
                 ) : null}
                 <ParamSlider
-                  label="Min P"
+                  label={t("chatRunSettings.minP")}
                   value={params.minP}
                   disabled={
                     isVllm && effectiveMinPMode(params) === "server-default"
@@ -1619,31 +1600,31 @@ export function ChatSettingsPanel({
             ) : null}
             {showRepetitionPenalty ? (
               <ParamSlider
-                label="Repetition Penalty"
+                label={t("chatRunSettings.repetitionPenalty")}
                 value={params.repetitionPenalty}
                 min={1}
                 max={2}
                 step={0.05}
                 onChange={set("repetitionPenalty")}
-                format={(v) => (v === 1 ? "Off" : undefined)}
+                format={(v) => (v === 1 ? t("settings.networkAccess.off") : undefined)}
                 info="Down-weights tokens that have already appeared, reducing repetition. 1.0 = off; higher values penalize more strongly."
               />
             ) : null}
             {showPresencePenalty ? (
               <ParamSlider
-                label="Presence Penalty"
+                label={t("chatRunSettings.presencePenalty")}
                 value={params.presencePenalty}
                 min={0}
                 max={2}
                 step={0.1}
                 onChange={set("presencePenalty")}
-                format={(v) => (v === 0 ? "Off" : undefined)}
+                format={(v) => (v === 0 ? t("settings.networkAccess.off") : undefined)}
                 info="Penalizes any token that has already appeared at least once, encouraging the model to introduce new topics. 0 = off."
               />
             ) : null}
             {externalProviderType !== "github_copilot" ? (
               <ParamSlider
-                label="Max Tokens"
+                label={t("chatRunSettings.maxTokens")}
                 value={params.maxTokens}
                 min={
                   isExternalModel
@@ -1656,29 +1637,22 @@ export function ChatSettingsPanel({
                 format={(v) =>
                   (!isExternalModel || maxTokensUnboundedAtMax) &&
                   v >= maxTokensMax
-                    ? "Max"
+                    ? t("chatRunSettings.max")
                     : undefined
                 }
                 info="Maximum number of tokens to generate per response. Generation stops at this limit or when the model emits an end-of-sequence token."
               />
             ) : (
-              <p className="text-xs text-muted-foreground">Copilot manages response length.</p>
+              <p className="text-xs text-muted-foreground">{t("chatRunSettings.copilotLength")}</p>
             )}
             {showSeed ? (
               <div className="flex min-h-8 items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-                    Seed
+                    {t("chatRunSettings.seed")}
                   </span>
                   <InfoHint>
-                    Pins the sampling draw so the same prompt and settings can
-                    reproduce the same reply. Leave blank to draw a fresh seed
-                    each request. It only fixes the draw, so the other sampling
-                    settings have to stay put as well; at Temperature 0 decoding
-                    is already greedy and a seed changes nothing. Matching a
-                    reply also needs the model loaded with Parallel Slots at 1
-                    and Speculative Decoding off, since both change how tokens
-                    are batched and that moves the result.
+                    {t("chatRunSettings.seedDescription")}
                   </InfoHint>
                 </div>
                 <input
@@ -1703,8 +1677,8 @@ export function ChatSettingsPanel({
                     // Blur is the only commit, so Enter has to reach it.
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
-                  placeholder="Random"
-                  aria-label="Seed"
+                  placeholder={t("chatRunSettings.random")}
+                  aria-label={t("chatRunSettings.seed")}
                   className="panel-field h-8 w-[calc(84px*var(--ui-space-scale,1))] shrink-0"
                 />
               </div>
@@ -1724,7 +1698,7 @@ export function ChatSettingsPanel({
         </CollapsibleSection>
 
             {showStudioToolLoopControls ? (
-          <CollapsibleSection label="Tools">
+          <CollapsibleSection label={t("settings.chat.menu.tools")}>
             <div className="flex flex-col gap-5">
               {isExternalModel ? null : (
                 <>
@@ -1746,13 +1720,13 @@ export function ChatSettingsPanel({
             ) : null}
 
             {isExternalModel ? null : (
-          <CollapsibleSection label="Retrieval">
+          <CollapsibleSection label={t("chatRunSettings.retrieval")}>
             <RetrievalSettingsSection />
           </CollapsibleSection>
             )}
 
         {modelInfo && (
-          <CollapsibleSection label="Information">{modelInfo}</CollapsibleSection>
+          <CollapsibleSection label={t("chatRunSettings.information")}>{modelInfo}</CollapsibleSection>
         )}
 
       </div>
@@ -1769,8 +1743,8 @@ export function ChatSettingsPanel({
         saveDisabled={!settingsHydrated || threadScopedSettingsPending}
         draft={systemPromptEditorDraft}
         onDraftChange={setSystemPromptEditorDraft}
-        title="Edit System Prompt"
-        description="This prompt is part of the current configuration and saves with the preset."
+        title={t("chatRunSettings.systemPromptDialog")}
+        description={t("chatRunSettings.systemPromptPreset")}
         helperText="Changes take effect when you save. Insert variables with {{ env }}."
       />
     </>
@@ -1781,8 +1755,8 @@ export function ChatSettingsPanel({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent side="right" data-chat-settings-sheet="" className="w-[min(calc(18rem*var(--ui-space-scale,1)),100vw)] p-0 font-heading">
           <SheetHeader className="sr-only">
-            <SheetTitle>Run settings</SheetTitle>
-            <SheetDescription>Chat inference settings</SheetDescription>
+            <SheetTitle>{t("chatRunSettings.runSettings")}</SheetTitle>
+            <SheetDescription>{t("chatRunSettings.inferenceSettings")}</SheetDescription>
           </SheetHeader>
           {/* The docked panel's slot, so the sheet gets its glass. */}
           <div data-tour="chat-settings" data-slot="chat-settings-panel" className="relative flex h-full flex-col">
@@ -1849,6 +1823,7 @@ export function ChatSettingsPanel({
 }
 
 function MaxToolCallsSlider() {
+  const t = useT();
   const maxToolCalls = useChatRuntimeStore((s) => s.maxToolCallsPerMessage);
   const setMaxToolCalls = useChatRuntimeStore(
     (s) => s.setMaxToolCallsPerMessage,
@@ -1860,19 +1835,20 @@ function MaxToolCallsSlider() {
 
   return (
     <ParamSlider
-      label="Max Tool Calls Per Message"
+      label={t("chatRunSettings.maxToolCalls")}
       value={sliderValue}
       min={0}
       max={51}
       step={1}
       onChange={(v) => setMaxToolCalls(v >= 51 ? UNLIMITED_TOOL_CALLS : v)}
-      format={(v) => (v >= 51 ? "Max" : v === 0 ? "Off" : undefined)}
+      format={(v) => (v >= 51 ? t("chatRunSettings.max") : v === 0 ? t("settings.networkAccess.off") : undefined)}
       info="Cap on tool/function calls the model may invoke within a single response. 0 disables tool use; Max removes the cap. Turning on MCP sets it to Max."
     />
   );
 }
 
 function ToolCallTimeoutSlider() {
+  const t = useT();
   const timeout = useChatRuntimeStore((s) => s.toolCallTimeout);
   const setTimeout_ = useChatRuntimeStore((s) => s.setToolCallTimeout);
 
@@ -1881,14 +1857,14 @@ function ToolCallTimeoutSlider() {
 
   return (
     <ParamSlider
-      label="Max Tool Call Duration"
+      label={t("chatRunSettings.maxToolDuration")}
       value={sliderValue}
       min={1}
       max={31}
       step={1}
       onChange={(v) => setTimeout_(v >= 31 ? 9999 : v)}
       format={(v) =>
-        v >= 31 ? "Max" : v === 1 ? "1 minute" : `${v} minutes`
+        v >= 31 ? t("chatRunSettings.max") : v === 1 ? t("chatRunSettings.oneMinute") : t("chatRunSettings.minutes", { count: v })
       }
       valueSize={10}
       info="Per-call wall-clock limit. Long-running tool executions are terminated when this elapses; the model continues with what completed."
@@ -1897,6 +1873,7 @@ function ToolCallTimeoutSlider() {
 }
 
 function AutoHealToolCallsToggle() {
+  const t = useT();
   const autoHealToolCalls = useChatRuntimeStore((s) => s.autoHealToolCalls);
   const setAutoHealToolCalls = useChatRuntimeStore(
     (s) => s.setAutoHealToolCalls,
@@ -1906,11 +1883,10 @@ function AutoHealToolCallsToggle() {
     <div className="flex min-h-8 items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-          Auto-Healing Tool Calls
+          {t("chatRunSettings.toolAutoRepair")}
         </span>
         <InfoHint>
-          Unsloth auto-fixes broken tool calls so inference output is never
-          broken.
+          {t("chatRunSettings.toolAutoRepairDescription")}
         </InfoHint>
       </div>
       <Switch
@@ -1923,6 +1899,7 @@ function AutoHealToolCallsToggle() {
 }
 
 function NudgeToolCallsToggle() {
+  const t = useT();
   const nudgeToolCalls = useChatRuntimeStore((s) => s.nudgeToolCalls);
   const setNudgeToolCalls = useChatRuntimeStore((s) => s.setNudgeToolCalls);
 
@@ -1930,11 +1907,10 @@ function NudgeToolCallsToggle() {
     <div className="flex min-h-8 items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-          Nudge Tool Calls
+          {t("chatRunSettings.toolNudge")}
         </span>
         <InfoHint>
-          When a tool call cannot be repaired, re-ask the model once so the
-          intended tool still runs. API requests stay opt-in.
+          {t("chatRunSettings.toolNudgeDescription")}
         </InfoHint>
       </div>
       <Switch
@@ -1947,6 +1923,7 @@ function NudgeToolCallsToggle() {
 }
 
 function DeduplicateToolCallsToggle() {
+  const t = useT();
   const deduplicateToolCalls = useChatRuntimeStore(
     (s) => s.deduplicateToolCalls,
   );
@@ -1958,12 +1935,10 @@ function DeduplicateToolCallsToggle() {
     <div className="flex min-h-8 items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-          Deduplicate Tool Calls
+          {t("chatRunSettings.toolDeduplicate")}
         </span>
         <InfoHint>
-          Skips a tool call identical to one that already succeeded in this
-          response and tells the model it was a duplicate. Turn off to let a
-          repeated call run again.
+          {t("chatRunSettings.toolDeduplicateDescription")}
         </InfoHint>
       </div>
       <Switch
@@ -1976,6 +1951,7 @@ function DeduplicateToolCallsToggle() {
 }
 
 function ConfirmToolCallsToggle() {
+  const t = useT();
   const setConfirmToolCalls = useChatRuntimeStore((s) => s.setConfirmToolCalls);
   const setPermissionMode = useChatRuntimeStore((s) => s.setPermissionMode);
   const permissionMode = useChatRuntimeStore((s) => s.permissionMode);
@@ -1990,20 +1966,15 @@ function ConfirmToolCallsToggle() {
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-            Confirm tool calls
+            {t("chatRunSettings.confirmTools")}
           </span>
           <InfoHint>
-            When on, every local Unsloth tool call pauses for your approval
-            before it runs (the "Ask for approval" level). When off, tool calls
-            run without prompts inside the sandbox (the "Run automatically"
-            level); on a computer without a working OS sandbox, risky Python
-            and Terminal calls still ask.
-            Provider-hosted tools are not gated here.
+            {t("chatRunSettings.confirmToolsDescription")}
           </InfoHint>
         </div>
         {permissionMode === "full" ? (
           <span className="text-ui-11 text-muted-foreground">
-            Overridden by Full access
+            {t("chatRunSettings.fullAccessOverride")}
           </span>
         ) : null}
       </div>
@@ -2029,23 +2000,23 @@ function ConfirmToolCallsToggle() {
 }
 
 function BypassPermissionsToggle() {
+  const t = useT();
   const permissionMode = useChatRuntimeStore((s) => s.permissionMode);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-w-0 items-center gap-1.5">
         <span className="whitespace-nowrap text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-          Tool permissions
+          {t("chatRunSettings.toolPermissions")}
         </span>
         <InfoHint>
-          Choose how Unsloth approves tool calls before they run. Full access
-          disables confirmations and the code sandbox.
+          {t("chatRunSettings.toolPermissionsDescription")}
         </InfoHint>
       </div>
       <PermissionModeDropdown triggerClassName="h-9 w-full justify-between rounded-full border-0 bg-[var(--panel-input-surface)] px-3.5 text-ui-13 font-medium text-nav-fg shadow-none hover:bg-[var(--panel-input-surface)]" />
       {permissionMode === "full" ? (
         <span className="text-ui-11 text-muted-foreground">
-          Tool calls run with no confirmation and no sandbox.
+          {t("chatRunSettings.fullAccessToolDescription")}
         </span>
       ) : null}
     </div>

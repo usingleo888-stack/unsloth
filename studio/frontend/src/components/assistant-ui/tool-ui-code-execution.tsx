@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import { FileGlyph } from "@/lib/file-icon";
 import { stringifyToolResult } from "@/lib/strip-ansi";
 import {
@@ -91,6 +92,7 @@ const CodeExecutionToolUIImpl: ToolCallMessagePartComponent = ({
   status,
   toolCallId,
 }) => {
+  const t = useT();
   const parsedArgs = (args as CodeExecutionArgs) ?? {};
   const kind = parsedArgs.kind ?? "bash";
   const command = toolArgText(parsedArgs.command);
@@ -105,21 +107,21 @@ const CodeExecutionToolUIImpl: ToolCallMessagePartComponent = ({
   if (kind === "text_editor") {
     Icon = FileGlyph;
     if (command === "view") {
-      runningLabel = path ? `Viewing ${path}…` : "Viewing file…";
-      completedLabel = path ? `Viewed ${path}` : "Viewed file";
+      runningLabel = path ? t("chatActivityDetails.viewingPath", { path }) : t("chatActivityDetails.viewingFile");
+      completedLabel = path ? t("chatActivityDetails.viewedPath", { path }) : t("chatActivityDetails.viewedFile");
     } else if (command === "create") {
-      runningLabel = path ? `Writing ${path}…` : "Writing file…";
-      completedLabel = path ? `Wrote ${path}` : "Wrote file";
+      runningLabel = path ? t("chatActivityDetails.writingPath", { path }) : t("chatActivityDetails.writingFile");
+      completedLabel = path ? t("chatActivityDetails.wrotePath", { path }) : t("chatActivityDetails.wroteFile");
     } else if (command === "str_replace") {
-      runningLabel = path ? `Editing ${path}…` : "Editing file…";
-      completedLabel = path ? `Edited ${path}` : "Edited file";
+      runningLabel = path ? t("chatActivityDetails.editingPath", { path }) : t("chatActivityDetails.editingFile");
+      completedLabel = path ? t("chatActivityDetails.editedPath", { path }) : t("chatActivityDetails.editedFile");
     } else {
-      runningLabel = "Running file operation…";
-      completedLabel = "File operation";
+      runningLabel = t("chatActivityDetails.runningFileOperation");
+      completedLabel = t("chatActivityDetails.fileOperation");
     }
   } else {
-    runningLabel = "Running command…";
-    completedLabel = commandLabel ? `Ran \`${commandLabel}\`` : "Ran command";
+    runningLabel = t("chatActivityDetails.runningCommand");
+    completedLabel = commandLabel ? t("chatActivityDetails.ranNamedCommand", { command: commandLabel }) : t("chatActivityDetails.ranCommand");
   }
 
   // Collapse once prose resumes after the call (like WebSearchToolUI).

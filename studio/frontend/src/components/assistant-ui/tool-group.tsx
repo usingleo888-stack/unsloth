@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import {
   memo,
@@ -163,7 +164,8 @@ function ToolGroupTrigger({
   count: number;
   active?: boolean;
 }) {
-  const label = `${count} tool ${count === 1 ? "call" : "calls"}`;
+  const t = useT();
+  const label = t(count === 1 ? "chatTools.toolCallOne" : "chatTools.toolCalls", { count });
 
   return (
     <CollapsibleTrigger

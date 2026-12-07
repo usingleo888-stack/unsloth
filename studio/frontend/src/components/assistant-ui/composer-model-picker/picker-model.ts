@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 // No path aliases here, so node:test can import it directly.
+import type { TranslationKey } from "../../../i18n/message-format.ts";
 
 import { normalizeTimestamp } from "../../../features/hub/inventory/inventory-timestamps.ts";
 import {
@@ -16,8 +17,8 @@ export const DEVICE_TAB = "device";
 export const CONNECTED_TAB = "connected";
 /** One-click setups offered on an empty Connected tab, beside Add connection. */
 export const DEFAULT_PROVIDERS = [
-  { type: "openai", label: "Connect ChatGPT", connect: "openai_codex" },
-  { type: "anthropic", label: "Connect Anthropic", connect: "anthropic" },
+  { type: "openai", label: "chatPickerDetails.connectChatGpt", connect: "openai_codex" },
+  { type: "anthropic", label: "chatPickerDetails.connectAnthropic", connect: "anthropic" },
 ] as const;
 export const OFF_LEVEL = "off";
 
@@ -43,16 +44,16 @@ export const DEVICE_SECTIONS = [
 ] as const;
 export type DeviceSection = (typeof DEVICE_SECTIONS)[number];
 export type ListSection = DeviceSection | "recommended";
-export const SECTION_LABEL: Record<ListSection, string> = {
-  recommended: "Recommended",
-  unsloth: "Unsloth",
-  other: "Other models",
-  npu: "NPU",
-  exported: "Exported",
-  fineTuned: "Trained",
-  custom: "Custom folders",
-  lmstudio: "LM Studio",
-  modelsDir: "Local models",
+export const SECTION_LABEL: Record<ListSection, TranslationKey> = {
+  recommended: "chatPicker.recommended",
+  unsloth: "shell.product",
+  other: "chatPickerDetails.other",
+  npu: "chatPicker.npuFormat",
+  exported: "chatPicker.exported",
+  fineTuned: "chatPickerDetails.trained",
+  custom: "chatPickerDetails.folders",
+  lmstudio: "chatPicker.lmStudio",
+  modelsDir: "chatPickerDetails.local",
 };
 
 export function repoSection(id: string): DeviceSection {
@@ -133,18 +134,18 @@ export interface LoadedCopy {
 }
 
 export type DeviceSort = "recent" | "size" | "name";
-export const DEVICE_SORT_LABEL: Record<DeviceSort, string> = {
-  recent: "Recent",
-  size: "Size",
-  name: "Name",
+export const DEVICE_SORT_LABEL: Record<DeviceSort, TranslationKey> = {
+  recent: "chatPickerDetails.recent",
+  size: "chatPickerDetails.size",
+  name: "chatPickerDetails.name",
 };
 export const DEVICE_SORT_ORDER: Record<
   DeviceSort,
-  { desc: string; asc: string }
+  { desc: TranslationKey; asc: TranslationKey }
 > = {
-  recent: { desc: "Newest first", asc: "Oldest first" },
-  size: { desc: "Largest first", asc: "Smallest first" },
-  name: { desc: "Z to A", asc: "A to Z" },
+  recent: { desc: "chatPickerDetails.newestFirst", asc: "chatPickerDetails.oldestFirst" },
+  size: { desc: "chatPickerDetails.largestFirst", asc: "chatPickerDetails.smallestFirst" },
+  name: { desc: "chatPickerDetails.zToA", asc: "chatPickerDetails.aToZ" },
 };
 /** Each key's first direction: newest and largest first, names A to Z. */
 export const DEVICE_SORT_DESC: Record<DeviceSort, boolean> = {
@@ -159,13 +160,13 @@ export type FormatFilter =
   | "safetensors"
   | "npu"
   | "media";
-export const FORMAT_FILTER_LABEL: Record<FormatFilter, string> = {
-  all: "All",
-  gguf: "GGUF",
-  mlx: "MLX",
-  safetensors: "Safetensors",
-  npu: "NPU",
-  media: "Image/video gen",
+export const FORMAT_FILTER_LABEL: Record<FormatFilter, TranslationKey> = {
+  all: "chatPickerDetails.all",
+  gguf: "chatPicker.ggufFormat",
+  mlx: "chatPicker.mlxFormat",
+  safetensors: "chatPicker.safetensorsFormat",
+  npu: "chatPicker.npuFormat",
+  media: "chatPickerDetails.imageOrVideo",
 };
 
 export function isGenerationMedia(media: PickerRow["media"]): boolean {

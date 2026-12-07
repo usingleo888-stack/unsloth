@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { getLocale, useT, translate } from "@/i18n";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -274,7 +275,7 @@ async function loadConversationMessages(
   } = {},
 ) {
   const {
-    emptyMessage = "No messages in this conversation to export.",
+    emptyMessage = translate("chatPrompts.noMessagesToExport"),
     includeSiblings = true,
     includeInstructions = true,
     liveBranch = liveThreadBranch(threadId),
@@ -525,7 +526,7 @@ export async function exportConversationShareGPT(
     if (value.trim()) conversations.push({ from, value });
   }
 
-  if (conversations.length === 0) { toast.info("No exportable content."); return; }
+  if (conversations.length === 0) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
   await downloadBlob(
     ndjsonBody([JSON.stringify({ conversations })]),
     `${await conversationBasename(threadId)}.jsonl`,
@@ -562,7 +563,7 @@ async function exportConversationJsonl(
   if (!messages) return;
 
   const oaiMsgs: OAIMessage[] = messages.flatMap((msg) => messageToOpenAI(msg));
-  if (oaiMsgs.length === 0) { toast.info("No exportable content."); return; }
+  if (oaiMsgs.length === 0) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
   await downloadBlob(
     ndjsonBody([conversationJsonlBody(oaiMsgs, layout)]),
     `${await conversationBasename(threadId)}${layout === "messages" ? " messages" : ""}.jsonl`,
@@ -584,7 +585,7 @@ export async function exportConversationCsv(
     rows.push(`${csvEscape(msg.role as string)},${csvEscape(content)}`);
   }
 
-  if (rows.length <= 1) { toast.info("No exportable content."); return; }
+  if (rows.length <= 1) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
   await downloadBlob(
     csvDocument(rows),
     `${await conversationBasename(threadId)}.csv`,
@@ -615,7 +616,7 @@ export const exportConversationMarkdown = (
   renderMessage: messageToMarkdown,
   download: downloadBlob,
   exportBasename: conversationBasename,
-  notifyNoContent: () => toast.info("No exportable content."),
+  notifyNoContent: () => toast.info(translate("chatWorkspace.noExportableContent")),
 })(threadId);
 
 async function loadConversationForHtml(
@@ -713,7 +714,7 @@ function takeDataImages(content: unknown, images: string[]): unknown {
 }
 
 async function pdfBytes(title: string, body: string, model?: string): Promise<Uint8Array> {
-  const pending = toast.loading("Rendering PDF...");
+  const pending = toast.loading(translate("chatPrompts.renderingPdf"));
   try {
     if (body.includes('<code class="language-')) {
       const { highlightPdfCode } = await import("../utils/pdf-code");
@@ -733,7 +734,7 @@ async function exportConversationDocument(
   const conversation = await loadConversationForHtml(threadId, format, undefined, liveBranch);
   if (!conversation) return;
   const body = buildConversationHtmlBody([conversation]);
-  if (!body) { toast.info("No exportable content."); return; }
+  if (!body) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
   const basename = await conversationBasename(threadId);
   if (format === "html") {
     await downloadBlob(
@@ -769,7 +770,7 @@ async function saveConversationAsProjectSource(
   title: string,
 ): Promise<SaveSourceOutcome> {
   const messages = await loadDisplayedBranchMessages(threadId, {
-    emptyMessage: "No messages in this conversation to save.",
+    emptyMessage: translate("chatPrompts.noMessagesToSave"),
     includeInstructions: false,
   });
   if (!messages) return "skipped";
@@ -781,7 +782,7 @@ async function saveConversationAsProjectSource(
     })),
   );
   if (!markdown) {
-    toast.info("No content to save.");
+    toast.info(translate("chatMessages.nothingToSave"));
     return "skipped";
   }
   const saved = await saveMarkdownAsProjectSource(projectId, markdown, title, {
@@ -808,7 +809,7 @@ export async function saveChatItemAsProjectSource(
     if (outcome === "failed") break;
     if (outcome === "saved") saved += 1;
   }
-  if (saved === 1) toast.success("Saved to project sources.");
+  if (saved === 1) toast.success(translate("chatPrompts.savedToSources"));
   else if (saved > 1) {
     toast.success(`Saved ${saved} chats to project sources.`);
   }
@@ -948,9 +949,9 @@ export async function exportBulkConversationsMerged(
   format: ConvExportFormat,
   basename: string,
 ): Promise<void> {
-  if (threadIds.length === 0) { toast.info("No conversations to export."); return; }
+  if (threadIds.length === 0) { toast.info(translate("chatPrompts.noConversationsToExport")); return; }
   if (!canMergeConversationExport(format) && threadIds.length > 1) {
-    toast.info("Message JSONL is available per chat.");
+    toast.info(translate("chatPrompts.messageJsonlOnly"));
     return;
   }
 
@@ -961,7 +962,7 @@ export async function exportBulkConversationsMerged(
       if (conversation) conversations.push(conversation);
     }
     const body = buildConversationHtmlBody(conversations);
-    if (!body) { toast.info("No exportable content."); return; }
+    if (!body) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
     const title = conversations.length === 1 ? conversations[0].title : basename;
     await downloadBlob(
       format === "html"
@@ -979,7 +980,7 @@ export async function exportBulkConversationsMerged(
       conversations,
       buildConversationMarkdownForThread,
     );
-    if (!body) { toast.info("No exportable content."); return; }
+    if (!body) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
     await downloadBlob(
       body,
       `${basename}.md`,
@@ -990,7 +991,7 @@ export async function exportBulkConversationsMerged(
 
   if (format === "csv" && threadIds.length > 1) {
     const body = await combinedConversationsCsv(threadIds);
-    if (!body) { toast.info("No exportable content."); return; }
+    if (!body) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
     await downloadBlob(body, `${basename}.csv`, CSV_MIME);
     return;
   }
@@ -1003,7 +1004,7 @@ export async function exportBulkConversationsMerged(
     if (content) parts.push(content);
   }
 
-  if (parts.length === 0) { toast.info("No exportable content."); return; }
+  if (parts.length === 0) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
 
   const body = header
     ? csvDocument([header, ...parts])
@@ -1079,7 +1080,7 @@ export async function exportBulkConversationsSeparate(
   format: ConvExportFormat,
   basename: string,
 ): Promise<void> {
-  if (threadIds.length === 0) { toast.info("No conversations to export."); return; }
+  if (threadIds.length === 0) { toast.info(translate("chatPrompts.noConversationsToExport")); return; }
 
   const { zipSync, strToU8 } = await import("fflate");
   const ext = exportExt(format);
@@ -1105,7 +1106,7 @@ export async function exportBulkConversationsSeparate(
     files[path] = strToU8(body);
   }
 
-  if (Object.keys(files).length === 0) { toast.info("No exportable content."); return; }
+  if (Object.keys(files).length === 0) { toast.info(translate("chatWorkspace.noExportableContent")); return; }
 
   const zipped = zipSync(files);
   await downloadBlob(zipped, `${basename}.zip`, "application/zip");
@@ -1133,7 +1134,7 @@ export async function bulkExportConversationsByScope(
       scope === "archived" ? listed.filter((t) => t.archived) : listed;
     const ids = [...new Set(threads.map((t) => t.id))];
     if (ids.length === 0) {
-      toast.info("No conversations to export.");
+      toast.info(translate("chatPrompts.noConversationsToExport"));
       return;
     }
     const ts = new Date().toISOString().slice(0, 10);
@@ -1145,7 +1146,7 @@ export async function bulkExportConversationsByScope(
     }
   } catch (error) {
     if (!isDownloadCancelled(error)) {
-      toast.error("Export failed.");
+      toast.error(translate("chatWorkspace.exportFailed"));
     }
   }
 }
@@ -1369,7 +1370,7 @@ export async function exportFineTuneJsonl(
   const { lines, conversations, skipped, mediaOnlyExchanges } =
     await buildFineTuneJsonl(format);
   if (conversations === 0) {
-    toast.info("No chats with a user and assistant exchange to export.");
+    toast.info(translate("chatPrompts.noFullExchange"));
     return 0;
   }
   const suffix = format === "openai" ? "" : `-${format}`;
@@ -1457,7 +1458,7 @@ async function importPromptsFromText(text: string, isCsv: boolean): Promise<{ co
       if (promptText) {
         entries.push({
           id: newId(),
-          name: name || "Imported",
+          name: name || translate("chatPrompts.imported"),
           text: promptText,
           createdAt: now(),
           updatedAt: now(),
@@ -1473,7 +1474,7 @@ async function importPromptsFromText(text: string, isCsv: boolean): Promise<{ co
         if (typeof obj.text === "string" && obj.text.trim()) {
           entries.push({
             id: newId(),
-            name: typeof obj.name === "string" ? obj.name || "Imported" : "Imported",
+            name: typeof obj.name === "string" ? obj.name || translate("chatPrompts.imported") : translate("chatPrompts.imported"),
             text: obj.text.trim(),
             createdAt: now(),
             updatedAt: now(),
@@ -1533,7 +1534,7 @@ async function importListsFromText(text: string, isCsv: boolean): Promise<{ coun
           if (items.length > 0) {
             lists.push({
               id: newId(),
-              name: typeof obj.name === "string" ? obj.name || "Imported" : "Imported",
+              name: typeof obj.name === "string" ? obj.name || translate("chatPrompts.imported") : translate("chatPrompts.imported"),
               items,
               createdAt: now(),
               updatedAt: now(),
@@ -1564,7 +1565,7 @@ async function importCollectionFromText(text: string): Promise<{ prompts: number
       if (obj.type === "prompt" && typeof obj.text === "string" && obj.text.trim()) {
         entries.push({
           id: newId(),
-          name: typeof obj.name === "string" ? obj.name || "Imported" : "Imported",
+          name: typeof obj.name === "string" ? obj.name || translate("chatPrompts.imported") : translate("chatPrompts.imported"),
           text: obj.text.trim(),
           createdAt: now(),
           updatedAt: now(),
@@ -1576,7 +1577,7 @@ async function importCollectionFromText(text: string): Promise<{ prompts: number
         if (items.length > 0) {
           listEntries.push({
             id: newId(),
-            name: typeof obj.name === "string" ? obj.name || "Imported" : "Imported",
+            name: typeof obj.name === "string" ? obj.name || translate("chatPrompts.imported") : translate("chatPrompts.imported"),
             items,
             createdAt: now(),
             updatedAt: now(),
@@ -1607,6 +1608,7 @@ function ExportModal({
   ctx: ExportModalCtx;
   onClose: () => void;
 }): ReactElement {
+  const t = useT();
   const [scope, setScope] = useState<ExportScope>("single");
   const [format, setFormat] = useState<ExportFormat>("jsonl");
 
@@ -1630,18 +1632,18 @@ function ExportModal({
         const { tab, prompts, lists } = ctx;
         if (scope === "training") {
           if (tab === "prompts") {
-            if (prompts.length === 0) { toast.info("No prompts to export"); return; }
+            if (prompts.length === 0) { toast.info(translate("chatPrompts.noPromptsToExport")); return; }
             await exportPromptsTrainingJsonl(prompts);
           } else {
-            if (lists.length === 0) { toast.info("No prompt lists to export"); return; }
+            if (lists.length === 0) { toast.info(translate("chatPrompts.noListsToExport")); return; }
             await exportListsTrainingJsonl(lists);
           }
         } else if (tab === "prompts") {
-          if (prompts.length === 0) { toast.info("No prompts to export"); return; }
+          if (prompts.length === 0) { toast.info(translate("chatPrompts.noPromptsToExport")); return; }
           if (format === "csv") await exportAllPromptsCsv(prompts);
           else await exportAllPromptsJsonl(prompts);
         } else {
-          if (lists.length === 0) { toast.info("No prompt lists to export"); return; }
+          if (lists.length === 0) { toast.info(translate("chatPrompts.noListsToExport")); return; }
           if (format === "csv") await exportAllListsCsv(lists);
           else await exportAllListsJsonl(lists);
         }
@@ -1649,7 +1651,7 @@ function ExportModal({
       onClose();
     } catch (error) {
       if (!isDownloadCancelled(error)) {
-        toast.error("Could not save export.", {
+        toast.error(translate("chatPrompts.exportSaveFailed"), {
           description: error instanceof Error ? error.message : String(error),
         });
       }
@@ -1658,32 +1660,32 @@ function ExportModal({
 
   const singleLabel =
     ctx.kind === "prompt"
-      ? "Single Prompt"
+      ? t("chatPrompts.singlePrompt")
       : ctx.kind === "list"
-        ? "Prompt List"
+        ? t("chatPrompts.promptList")
         : ctx.kind === "bulk" && ctx.tab === "prompts"
-          ? "All Prompts"
-          : "All Prompt Lists";
+          ? t("chatPrompts.allPrompts")
+          : t("chatPrompts.allPromptLists");
 
   const singleDesc =
     ctx.kind === "prompt"
-      ? "Export raw prompt name and text"
+      ? t("chatPrompts.exportRawPrompt")
       : ctx.kind === "list"
-        ? "Export list name and all prompt items"
+        ? t("chatPrompts.exportListItems")
         : ctx.kind === "bulk" && ctx.tab === "prompts"
-          ? "One JSONL or CSV record per saved prompt"
-          : "One JSONL or CSV record per saved list";
+          ? t("chatPrompts.oneRecordPerPrompt")
+          : t("chatPrompts.oneRecordPerList");
 
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[calc(520px*var(--ui-space-scale,1))] gap-0 p-0 overflow-hidden">
         <div className="flex flex-col gap-5 p-6">
-          <DialogTitle className="text-base font-semibold tracking-tight">Export</DialogTitle>
-          <DialogDescription className="sr-only">Choose export type and format.</DialogDescription>
+          <DialogTitle className="text-base font-semibold tracking-tight">{t("common.export")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("chatPrompts.chooseExport")}</DialogDescription>
 
           <div className="flex flex-col gap-2">
             <p className="text-ui-11 font-semibold uppercase tracking-wider text-muted-foreground/60">
-              Export as
+              {t("chatPrompts.exportAs")}
             </p>
             <div className="flex flex-col gap-2">
               <label
@@ -1725,9 +1727,9 @@ function ExportModal({
                   className="mt-0.5 accent-primary shrink-0"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold leading-none">Training Style</p>
+                  <p className="text-sm font-semibold leading-none">{t("chatPrompts.trainingStyle")}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    ShareGPT format for Unsloth fine-tuning
+                    {t("chatPrompts.trainingShareGpt")}
                   </p>
                   <code className="mt-2 block w-full truncate rounded-full bg-muted px-2 py-1 font-mono text-ui-10 text-muted-foreground/60">
                     {`{"conversations":[{"from":"human","value":"..."},{"from":"gpt","value":""}]}`}
@@ -1739,7 +1741,7 @@ function ExportModal({
 
           <div className="flex flex-col gap-2">
             <p className="text-ui-11 font-semibold uppercase tracking-wider text-muted-foreground/60">
-              Format
+              {t("chatPrompts.format")}
             </p>
             <div className="flex items-center gap-1 self-start rounded-full bg-muted/60 p-1">
               {(["jsonl", "csv"] as ExportFormat[]).map((f) => {
@@ -1773,7 +1775,7 @@ function ExportModal({
             </div>
             {!csvAvailable && (
               <p className="text-xs text-muted-foreground/60">
-                CSV is not available for this export type
+                {t("chatPrompts.unavailableCsv")}
               </p>
             )}
           </div>
@@ -1781,11 +1783,11 @@ function ExportModal({
 
         <div className="flex items-center justify-end gap-2 border-t border-border/50 px-6 py-4">
           <Button variant="ghost" size="sm" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button size="sm" onClick={handleExport}>
             <HugeiconsIcon icon={Download01Icon} className="mr-1.5 size-3.5" />
-            Download
+            {t("chatPrompts.download")}
           </Button>
         </div>
       </DialogContent>
@@ -1806,14 +1808,14 @@ const EDITOR_ROW_LIMIT = 100;
 
 function relativeTime(ts: number): string {
   const secs = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (secs < 60) return "just now";
+  if (secs < 60) return translate("settings.connectionUi.justNow");
   const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return translate("settings.connectionUi.minutesAgo", { count: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return translate("settings.connectionUi.hoursAgo", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  return new Date(ts).toLocaleDateString();
+  if (days < 30) return translate("settings.connectionUi.daysAgo", { count: days });
+  return new Date(ts).toLocaleDateString(getLocale());
 }
 
 // `current` drives the roving tabindex, keeping the rail one tab stop.
@@ -1836,6 +1838,7 @@ function RailRow({
   leading?: ReactElement | null;
   onSelect: () => void;
 }): ReactElement {
+  const t = useT();
   return (
     <button
       type="button"
@@ -1855,7 +1858,7 @@ function RailRow({
         {leading}
         <span className="flex-1 truncate text-xs font-medium tracking-tight">{title}</span>
         {dirty && (
-          <span className="size-1.5 shrink-0 rounded-full bg-primary" title="Unsaved changes" />
+          <span className="size-1.5 shrink-0 rounded-full bg-primary" title={t("chatPrompts.unsavedChanges")} />
         )}
         {badge && (
           <span className="shrink-0 rounded-full bg-muted px-1.5 text-ui-11 tabular-nums text-muted-foreground">
@@ -1879,6 +1882,7 @@ function EmptyDetail({
   hint?: string;
   onClearSearch?: () => void;
 }): ReactElement {
+  const t = useT();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
       <div className="flex size-12 items-center justify-center rounded-lg bg-muted/60">{icon}</div>
@@ -1887,7 +1891,7 @@ function EmptyDetail({
         {hint && <p className="text-xs text-muted-foreground/60">{hint}</p>}
         {onClearSearch && (
           <button type="button" onClick={onClearSearch} className="text-xs text-primary hover:underline">
-            Clear search
+            {t("chatPrompts.clearSearch")}
           </button>
         )}
       </div>
@@ -1908,23 +1912,25 @@ function UnsavedDeleteConfirm({
   name: string;
   onConfirm: () => void;
 }): ReactElement {
+  const t = useT();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Delete {kind} with unsaved changes
+            {t("chatPrompts.confirmDeleteDirty", { kind: t(kind === "prompt" ? "chatPrompts.promptEntity" : "chatPrompts.listEntity") })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            <span className="font-medium text-foreground">&quot;{name}&quot;</span> has
-            unsaved edits. Deleting discards the saved {kind} and those edits together.
-            This cannot be undone.
+            {t("chatPrompts.confirmDeleteDirtyDescription", {
+              title: name,
+              kind: t(kind === "prompt" ? "chatPrompts.promptEntity" : "chatPrompts.listEntity"),
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={onConfirm}>
-            Delete
+            {t("common.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -1955,6 +1961,7 @@ function PromptDetail({
   pending: boolean;
   runMutation: (id: string, fn: () => Promise<void>) => Promise<void>;
 }): ReactElement {
+  const t = useT();
   const pinnedPromptIds = usePlusMenuPrefsStore((s) => s.pinnedPromptIds);
   const togglePinnedPrompt = usePlusMenuPrefsStore((s) => s.togglePinnedPrompt);
   const isPinned = pinnedPromptIds.includes(entry.id);
@@ -1983,7 +1990,7 @@ function PromptDetail({
       try {
         await savePromptEntry({
           ...entry,
-          name: name.trim() || "Untitled Prompt",
+          name: name.trim() || translate("chatPrompts.untitledPrompt"),
           text: trimText,
           updatedAt: now(),
         });
@@ -1991,8 +1998,8 @@ function PromptDetail({
         await onRefresh();
         onSaved(submitted);
       } catch (err) {
-        toast.error("Could not save prompt", {
-          description: err instanceof Error ? err.message : "Please try again.",
+        toast.error(translate("chatPrompts.promptSaveFailed"), {
+          description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
         });
       }
     });
@@ -2003,8 +2010,8 @@ function PromptDetail({
       try {
         await deletePromptEntry(entry.id);
       } catch (err) {
-        toast.error("Could not delete prompt", {
-          description: err instanceof Error ? err.message : "Please try again.",
+        toast.error(translate("chatPrompts.promptDeleteFailed"), {
+          description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
         });
         return;
       }
@@ -2018,7 +2025,7 @@ function PromptDetail({
 
   // Export what the pane shows, normalised as saving would.
   const exportValue: PromptEntry = dirty
-    ? { ...entry, name: name.trim() || "Untitled Prompt", text: text.trim() }
+    ? { ...entry, name: name.trim() || t("chatPrompts.untitledPrompt"), text: text.trim() }
     : entry;
 
   return (
@@ -2027,7 +2034,7 @@ function PromptDetail({
       <input
         value={name}
         onChange={(e) => update({ name: e.target.value })}
-        placeholder="Prompt name..."
+        placeholder={t("chatPrompts.promptName")}
         className="w-full shrink-0 rounded-full border-0 bg-background/80 px-3 py-2 text-sm font-medium ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow"
       />
       {preview ? (
@@ -2039,18 +2046,18 @@ function PromptDetail({
         <textarea
           value={text}
           onChange={(e) => update({ text: e.target.value })}
-          placeholder="Prompt text..."
+          placeholder={t("chatPrompts.promptText")}
           className="min-h-0 flex-1 w-full resize-none rounded-xl border-0 bg-background/80 px-3 py-2.5 text-sm ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow leading-relaxed"
         />
       )}
       <div className="flex shrink-0 items-center gap-2 text-ui-11 text-muted-foreground/70">
-        <span className="tabular-nums">{text.length.toLocaleString()} characters</span>
+        <span className="tabular-nums">{t("chatPrompts.characters", { count: text.length.toLocaleString() })}</span>
         <span className="text-muted-foreground/30">·</span>
-        <span>updated {relativeTime(entry.updatedAt)}</span>
+        <span>{t("chatPrompts.updated")} {relativeTime(entry.updatedAt)}</span>
         {dirty && (
           <>
             <span className="text-muted-foreground/30">·</span>
-            <span className="text-primary">unsaved changes</span>
+            <span className="text-primary">{t("chatPrompts.unsaved")}</span>
           </>
         )}
       </div>
@@ -2064,7 +2071,7 @@ function PromptDetail({
               ? "text-foreground hover:bg-wash-10"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
-          title={isPinned ? "Unpin from + menu" : "Pin to + menu"}
+          title={isPinned ? t("chatPrompts.unpinFromMenu") : t("chatPrompts.pinToMenu")}
         >
           <HugeiconsIcon icon={BookmarkIcon} className={cn("size-4", isPinned && "fill-primary")} />
         </button>
@@ -2072,7 +2079,7 @@ function PromptDetail({
           type="button"
           onClick={() => onExport(exportValue)}
           className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          title="Export"
+          title={t("common.export")}
         >
           <HugeiconsIcon icon={Download01Icon} className="size-4" />
         </button>
@@ -2081,28 +2088,28 @@ function PromptDetail({
           disabled={pending}
           onClick={() => (dirty ? setConfirmingDelete(true) : void handleDelete())}
           className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-          title="Delete"
+          title={t("common.delete")}
         >
           <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-4" />
         </button>
         <div className="flex-1" />
         {dirty && (
           <Button size="sm" variant="ghost" onClick={() => onDraftChange(undefined)}>
-            <HugeiconsIcon icon={UndoIcon} className="size-3.5 mr-1" />Revert
+            <HugeiconsIcon icon={UndoIcon} className="size-3.5 mr-1" />{t("chatPrompts.revert")}
           </Button>
         )}
         <Button size="sm" variant="outline" onClick={() => setPreview((v) => !v)}>
           {preview ? (
-            <><HugeiconsIcon icon={Edit03Icon} className="size-3.5 mr-1" />Edit</>
+            <><HugeiconsIcon icon={Edit03Icon} className="size-3.5 mr-1" />{t("chatDetails.edit")}</>
           ) : (
-            <><HugeiconsIcon icon={ViewIcon} className="size-3.5 mr-1" />Preview</>
+            <><HugeiconsIcon icon={ViewIcon} className="size-3.5 mr-1" />{t("chatPrompts.preview")}</>
           )}
         </Button>
         <Button size="sm" variant="outline" disabled={pending || !dirty || !text.trim()} onClick={handleSave}>
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />Save
+          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />{t("common.save")}
         </Button>
         <Button size="sm" onClick={() => onUse(text)} disabled={!text.trim()}>
-          <PlayIcon className="size-3 mr-1" />Use
+          <PlayIcon className="size-3 mr-1" />{t("chatPrompts.use")}
         </Button>
       </div>
     </div>
@@ -2110,7 +2117,7 @@ function PromptDetail({
       open={confirmingDelete}
       onOpenChange={setConfirmingDelete}
       kind="prompt"
-      name={name.trim() || "Untitled Prompt"}
+      name={name.trim() || t("chatPrompts.untitledPrompt")}
       onConfirm={() => {
         setConfirmingDelete(false);
         void handleDelete();
@@ -2158,6 +2165,7 @@ function NewPromptForm({
   creating: boolean;
   create: (fn: () => Promise<void>) => Promise<void>;
 }): ReactElement {
+  const t = useT();
   const { name, text } = draft;
   const setName = (value: string) => onDraftChange({ ...draft, name: value });
   const setText = (value: string) => onDraftChange({ ...draft, text: value });
@@ -2181,14 +2189,14 @@ function NewPromptForm({
         try {
           await savePromptEntry({
             id,
-            name: name.trim() || "Untitled Prompt",
+            name: name.trim() || translate("chatPrompts.untitledPrompt"),
             text: trimText,
             createdAt: ts,
             updatedAt: ts,
           });
         } catch (err) {
-          toast.error("Could not create prompt", {
-            description: err instanceof Error ? err.message : "Please try again.",
+          toast.error(translate("chatPrompts.promptCreateFailed"), {
+            description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
           });
           return;
         }
@@ -2201,26 +2209,26 @@ function NewPromptForm({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <p className="shrink-0 text-xs font-semibold text-muted-foreground">New Prompt</p>
+      <p className="shrink-0 text-xs font-semibold text-muted-foreground">{t("chatPrompts.newPrompt")}</p>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Prompt name (optional)..."
+        placeholder={t("chatPrompts.optionalPromptName")}
         autoFocus
         className="w-full shrink-0 rounded-full border-0 bg-background/80 px-3 py-2 text-sm font-medium ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow"
       />
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Write your prompt here..."
+        placeholder={t("chatPrompts.writePrompt")}
         className="min-h-0 flex-1 w-full resize-none rounded-xl border-0 bg-background/80 px-3 py-2.5 text-sm ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow leading-relaxed"
       />
       <div className="flex shrink-0 flex-wrap gap-2 justify-end border-t border-border/50 pt-3">
         <Button size="sm" variant="ghost" onClick={onClose}>
-          <HugeiconsIcon icon={Cancel01Icon} className="size-3.5 mr-1" />Cancel
+          <HugeiconsIcon icon={Cancel01Icon} className="size-3.5 mr-1" />{t("common.cancel")}
         </Button>
         <Button size="sm" onClick={handleSave} disabled={creating || !text.trim()}>
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />Save Prompt
+          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />{t("chatPrompts.savePrompt")}
         </Button>
       </div>
     </div>
@@ -2250,6 +2258,7 @@ function PromptListDetail({
   pending: boolean;
   runMutation: (id: string, fn: () => Promise<void>) => Promise<void>;
 }): ReactElement {
+  const t = useT();
   const pinnedListIds = usePlusMenuPrefsStore((s) => s.pinnedListIds);
   const togglePinnedList = usePlusMenuPrefsStore((s) => s.togglePinnedList);
   const isPinned = pinnedListIds.includes(entry.id);
@@ -2286,15 +2295,15 @@ function PromptListDetail({
       try {
         await savePromptList({
           ...entry,
-          name: name.trim() || "Untitled List",
+          name: name.trim() || translate("chatPrompts.untitledList"),
           items: filtered,
           updatedAt: now(),
         });
         await onRefresh();
         onSaved(submitted);
       } catch (err) {
-        toast.error("Could not save list", {
-          description: err instanceof Error ? err.message : "Please try again.",
+        toast.error(translate("chatPrompts.listSaveFailed"), {
+          description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
         });
       }
     });
@@ -2305,8 +2314,8 @@ function PromptListDetail({
       try {
         await deletePromptList(entry.id);
       } catch (err) {
-        toast.error("Could not delete list", {
-          description: err instanceof Error ? err.message : "Please try again.",
+        toast.error(translate("chatPrompts.listDeleteFailed"), {
+          description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
         });
         return;
       }
@@ -2322,7 +2331,7 @@ function PromptListDetail({
   const exportValue: PromptListEntry = dirty
     ? {
         ...entry,
-        name: name.trim() || "Untitled List",
+        name: name.trim() || t("chatPrompts.untitledList"),
         items: items.filter((t) => t.trim()),
       }
     : entry;
@@ -2333,11 +2342,11 @@ function PromptListDetail({
       <input
         value={name}
         onChange={(e) => update({ name: e.target.value })}
-        placeholder="List name..."
+        placeholder={t("chatPrompts.listName")}
         className="w-full shrink-0 rounded-full border-0 bg-background/80 px-3 py-2 text-sm font-medium ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow"
       />
       <p className="shrink-0 text-xs font-semibold text-muted-foreground">
-        Prompts, loaded into the composer one at a time
+        {t("chatPrompts.listDescription")}
       </p>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1 flex flex-col gap-2">
         {editorMounted ? (
@@ -2353,7 +2362,7 @@ function PromptListDetail({
                 onClick={() => update({ items: [...items, ""] })}
                 className="flex items-center gap-1.5 self-start text-xs font-medium text-foreground hover:text-foreground/80 transition-colors"
               >
-                <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />Add prompt
+                <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />{t("chatPrompts.addPrompt")}
               </button>
             )}
           </>
@@ -2368,27 +2377,26 @@ function PromptListDetail({
               ))}
             </div>
             <p className="text-ui-11 text-muted-foreground/60">
-              {items.length - 5} more. Opening the editor for a list this long takes a
-              while, so it waits for you.
+              {t("chatPrompts.extraPrompts", { count: items.length - 5 })}
             </p>
             <button
               type="button"
               onClick={() => setEditorMounted(true)}
               className="flex items-center gap-1.5 self-start text-xs font-medium text-foreground hover:text-foreground/80 transition-colors"
             >
-              <HugeiconsIcon icon={Edit03Icon} className="size-3.5" />Edit all {items.length} prompts
+              <HugeiconsIcon icon={Edit03Icon} className="size-3.5" />{t("chatPrompts.editAllPrompts", { count: items.length })}
             </button>
           </>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2 text-ui-11 text-muted-foreground/70">
-        <span className="tabular-nums">{items.length} prompts</span>
+        <span className="tabular-nums">{t("chatPrompts.promptsCount", { count: items.length })}</span>
         <span className="text-muted-foreground/30">·</span>
-        <span>updated {relativeTime(entry.updatedAt)}</span>
+        <span>{t("chatPrompts.updated")} {relativeTime(entry.updatedAt)}</span>
         {dirty && (
           <>
             <span className="text-muted-foreground/30">·</span>
-            <span className="text-primary">unsaved changes</span>
+            <span className="text-primary">{t("chatPrompts.unsaved")}</span>
           </>
         )}
       </div>
@@ -2402,7 +2410,7 @@ function PromptListDetail({
               ? "text-foreground hover:bg-wash-10"
               : "text-muted-foreground hover:bg-muted hover:text-foreground",
           )}
-          title={isPinned ? "Unpin from + menu" : "Pin to + menu"}
+          title={isPinned ? t("chatPrompts.unpinFromMenu") : t("chatPrompts.pinToMenu")}
         >
           <HugeiconsIcon icon={BookmarkIcon} className={cn("size-4", isPinned && "fill-primary")} />
         </button>
@@ -2410,7 +2418,7 @@ function PromptListDetail({
           type="button"
           onClick={() => onExport(exportValue)}
           className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          title="Export"
+          title={t("common.export")}
         >
           <HugeiconsIcon icon={Download01Icon} className="size-4" />
         </button>
@@ -2419,31 +2427,31 @@ function PromptListDetail({
           disabled={pending}
           onClick={() => (dirty ? setConfirmingDelete(true) : void handleDelete())}
           className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-          title="Delete"
+          title={t("common.delete")}
         >
           <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-4" />
         </button>
         <div className="flex-1" />
         {dirty && (
           <Button size="sm" variant="ghost" onClick={() => onDraftChange(undefined)}>
-            <HugeiconsIcon icon={UndoIcon} className="size-3.5 mr-1" />Revert
+            <HugeiconsIcon icon={UndoIcon} className="size-3.5 mr-1" />{t("chatPrompts.revert")}
           </Button>
         )}
         {editorMounted && (
           <Button size="sm" variant="outline" onClick={() => setPreview((v) => !v)}>
             {preview ? (
-              <><HugeiconsIcon icon={Edit03Icon} className="size-3.5 mr-1" />Edit</>
+              <><HugeiconsIcon icon={Edit03Icon} className="size-3.5 mr-1" />{t("chatDetails.edit")}</>
             ) : (
-              <><HugeiconsIcon icon={ViewIcon} className="size-3.5 mr-1" />Preview</>
+              <><HugeiconsIcon icon={ViewIcon} className="size-3.5 mr-1" />{t("chatPrompts.preview")}</>
             )}
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={pending || !dirty || !savable} onClick={handleSave}>
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />Save
+          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />{t("common.save")}
         </Button>
         {onRunList && (
           <Button size="sm" onClick={() => onRunList(runnableItems)} disabled={runnableItems.length === 0}>
-            <PlayIcon className="size-3 mr-1" />Run
+            <PlayIcon className="size-3 mr-1" />{t("chatPrompts.run")}
           </Button>
         )}
       </div>
@@ -2452,7 +2460,7 @@ function PromptListDetail({
       open={confirmingDelete}
       onOpenChange={setConfirmingDelete}
       kind="list"
-      name={name.trim() || "Untitled List"}
+      name={name.trim() || t("chatPrompts.untitledList")}
       onConfirm={() => {
         setConfirmingDelete(false);
         void handleDelete();
@@ -2479,6 +2487,7 @@ function NewPromptListForm({
   creating: boolean;
   create: (fn: () => Promise<void>) => Promise<void>;
 }): ReactElement {
+  const t = useT();
   const { name, items } = draft;
   const setName = (value: string) => onDraftChange({ ...draft, name: value });
   const setItems = (value: string[]) => onDraftChange({ ...draft, items: value });
@@ -2501,14 +2510,14 @@ function NewPromptListForm({
         try {
           await savePromptList({
             id,
-            name: name.trim() || "Untitled List",
+            name: name.trim() || translate("chatPrompts.untitledList"),
             items: filtered,
             createdAt: ts,
             updatedAt: ts,
           });
         } catch (err) {
-          toast.error("Could not create list", {
-            description: err instanceof Error ? err.message : "Please try again.",
+          toast.error(translate("chatPrompts.listCreateFailed"), {
+            description: err instanceof Error ? err.message : translate("chatMessages.pleaseRetry"),
           });
           return;
         }
@@ -2522,16 +2531,16 @@ function NewPromptListForm({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <p className="shrink-0 text-xs font-semibold text-muted-foreground">New Prompt List</p>
+      <p className="shrink-0 text-xs font-semibold text-muted-foreground">{t("chatPrompts.newPromptList")}</p>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="List name..."
+        placeholder={t("chatPrompts.listName")}
         autoFocus
         className="w-full shrink-0 rounded-full border-0 bg-background/80 px-3 py-2 text-sm font-medium ring-1 ring-border/60 outline-none focus:ring-ring transition-shadow"
       />
       <p className="shrink-0 text-xs font-semibold text-muted-foreground">
-        Prompts, loaded into the composer one at a time
+        {t("chatPrompts.listDescription")}
       </p>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1 flex flex-col gap-2">
         <SortablePromptItems items={items} onChange={setItems} minItems={1} />
@@ -2540,19 +2549,19 @@ function NewPromptListForm({
           onClick={addItem}
           className="flex items-center gap-1.5 self-start text-xs font-medium text-foreground hover:text-foreground/80 transition-colors"
         >
-          <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />Add another prompt
+          <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />{t("chatPrompts.addAnotherPrompt")}
         </button>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2 justify-end border-t border-border/50 pt-3">
         <Button size="sm" variant="ghost" onClick={onClose}>
-          <HugeiconsIcon icon={Cancel01Icon} className="size-3.5 mr-1" />Cancel
+          <HugeiconsIcon icon={Cancel01Icon} className="size-3.5 mr-1" />{t("common.cancel")}
         </Button>
         <Button
           size="sm"
           onClick={handleSave}
           disabled={creating || items.filter((t) => t.trim()).length === 0}
         >
-          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />Save Prompt List
+          <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3.5 mr-1" />{t("chatPrompts.savePromptList")}
         </Button>
       </div>
     </div>
@@ -2572,6 +2581,7 @@ export function PromptStorageDialog({
   onUse: (text: string) => void;
   onRunList?: (items: string[]) => void;
 }): ReactElement {
+  const t = useT();
   const [activeTab, setActiveTab] = useState<Tab>("prompts");
   const [showNewPrompt, setShowNewPrompt] = useState(false);
   const [showNewList, setShowNewList] = useState(false);
@@ -2811,12 +2821,12 @@ export function PromptStorageDialog({
                 void refreshEntries();
                 void refreshLists();
                 if (total > 0) {
-                  toast.success(`Imported ${total} item${total !== 1 ? "s" : ""}`, {
-                    description: `${result.prompts} prompt${result.prompts !== 1 ? "s" : ""}, ${result.lists} list${result.lists !== 1 ? "s" : ""}`,
+                  toast.success(translate(total === 1 ? "chatPrompts.importedItemsOne" : "chatPrompts.importedItems", { count: total }), {
+                    description: translate("chatPrompts.importCounts", { prompts: result.prompts, lists: result.lists }),
                   });
                 } else {
-                  toast.warning("No items imported", {
-                    description: "The file may be empty or in an unsupported format.",
+                  toast.warning(translate("chatPrompts.nothingImported"), {
+                    description: translate("chatPrompts.emptyOrUnsupported"),
                   });
                 }
                 e.target.value = "";
@@ -2838,18 +2848,18 @@ export function PromptStorageDialog({
           void refreshLists();
         }
         if (count > 0) {
-          toast.success(`Imported ${count} item${count !== 1 ? "s" : ""}`, {
-            description: skipped > 0 ? `${skipped} line${skipped !== 1 ? "s" : ""} skipped (unrecognised format)` : undefined,
+          toast.success(translate(count === 1 ? "chatPrompts.importedItemsOne" : "chatPrompts.importedItems", { count }), {
+            description: skipped > 0 ? translate("chatPrompts.importSkipped", { count: skipped }) : undefined,
           });
         } else {
-          toast.warning("No items imported", {
+          toast.warning(translate("chatPrompts.nothingImported"), {
             description: skipped > 0
-              ? `${skipped} line${skipped !== 1 ? "s" : ""} could not be parsed.`
-              : "The file may be empty or in an unsupported format.",
+              ? translate("chatPrompts.importUnparsed", { count: skipped })
+              : translate("chatPrompts.emptyOrUnsupported"),
           });
         }
       } catch {
-        toast.error("Import failed", { description: "Could not parse the file." });
+        toast.error(translate("chatTools.importFailed"), { description: translate("chatPrompts.parseFailed") });
       }
       e.target.value = "";
     },
@@ -2876,10 +2886,10 @@ export function PromptStorageDialog({
             <div className="flex items-center gap-3">
               <div className="flex-1 min-w-0">
                 <DialogTitle className="text-base font-semibold tracking-tight">
-                  Prompt Storage
+                  {t("chatPrompts.promptStorage")}
                 </DialogTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Save and reuse prompts across conversations
+                  {t("chatPrompts.reusePrompts")}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -2895,10 +2905,10 @@ export function PromptStorageDialog({
                   size="sm"
                   onClick={() => importRef.current?.click()}
                   className="gap-1.5 text-xs"
-                  title="Import from JSONL, CSV, or collection JSONL"
+                  title={t("chatPrompts.importFormats")}
                 >
                   <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />
-                  Import
+                  {t("chatPrompts.import")}
                 </Button>
                 <Button
                   variant="outline"
@@ -2908,19 +2918,19 @@ export function PromptStorageDialog({
                   className="gap-1.5 text-xs"
                 >
                   <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
-                  Export
+                  {t("common.export")}
                 </Button>
                 <div className="ml-1 h-5 w-px bg-border/60 shrink-0" />
                 <DialogClose asChild>
                   <Button variant="ghost" size="icon-sm">
                     <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
-                    <span className="sr-only">Close</span>
+                    <span className="sr-only">{t("common.close")}</span>
                   </Button>
                 </DialogClose>
               </div>
             </div>
             <DialogDescription className="sr-only">
-              Save and manage reusable prompts and prompt lists.
+              {t("chatPrompts.managePrompts")}
             </DialogDescription>
           </DialogHeader>
 
@@ -2940,7 +2950,7 @@ export function PromptStorageDialog({
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {tab === "prompts" ? "Saved Prompts" : "Prompt Lists"}
+                  {tab === "prompts" ? t("chatPrompts.savedPromptsTitle") : t("chatPrompts.promptListsTitle")}
                 </button>
               ))}
             </div>
@@ -2952,7 +2962,7 @@ export function PromptStorageDialog({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                placeholder={`Search ${activeTab === "prompts" ? "prompts by name or text" : "prompt lists by name"}…`}
+                placeholder={t(activeTab === "prompts" ? "chatPrompts.searchPrompts" : "chatPrompts.searchLists")}
                 className="w-full rounded-full border-0 bg-muted/50 pl-9 pr-3 py-2 text-sm outline-none focus:ring-1 focus:ring-ring placeholder:text-muted-foreground/60 transition-shadow"
               />
               {showSuggestions && searchQuery.trim() !== "" && suggestions.length > 0 && (
@@ -2985,18 +2995,18 @@ export function PromptStorageDialog({
                 className="btn-fill flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-transparent px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-all"
               >
                 <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-                {activeTab === "prompts" ? "New prompt" : "New prompt list"}
+                {activeTab === "prompts" ? t("chatPrompts.newPromptAction") : t("chatPrompts.newPromptListAction")}
                 {(activeTab === "prompts" ? newPromptStarted : newListStarted) && (
                   <span
                     className="size-1.5 shrink-0 rounded-full bg-primary"
-                    title="Unsaved draft"
+                    title={t("chatPrompts.unsavedDraft")}
                   />
                 )}
               </button>
 
               <div
                 role="group"
-                aria-label={activeTab === "prompts" ? "Saved prompts" : "Prompt lists"}
+                aria-label={activeTab === "prompts" ? t("settings.chat.menu.savedPrompts") : t("chatPrompts.promptLists")}
                 onKeyDown={handleRailKeyDown}
                 className="min-h-0 flex-1 overflow-y-auto flex flex-col gap-0.5"
               >
@@ -3045,20 +3055,20 @@ export function PromptStorageDialog({
 
                 {activeTab === "prompts" && filteredPrompts.length === 0 && (
                   <p className="px-2 py-6 text-center text-ui-11 text-muted-foreground/60">
-                    {searchQuery.trim() ? "No prompts match" : "No saved prompts yet"}
+                    {searchQuery.trim() ? t("chatPrompts.noPromptsMatch") : t("chatPrompts.noSavedPrompts")}
                   </p>
                 )}
                 {activeTab === "lists" && filteredLists.length === 0 && (
                   <p className="px-2 py-6 text-center text-ui-11 text-muted-foreground/60">
-                    {searchQuery.trim() ? "No lists match" : "No prompt lists yet"}
+                    {searchQuery.trim() ? t("chatPrompts.noListsMatch") : t("chatPrompts.noPromptLists")}
                   </p>
                 )}
               </div>
 
               <p className="shrink-0 px-1 pb-0.5 text-ui-11 tabular-nums text-muted-foreground/50">
                 {activeTab === "prompts"
-                  ? `${filteredPrompts.length} of ${promptEntries.length} prompts`
-                  : `${filteredLists.length} of ${promptLists.length} lists`}
+                  ? t("chatPrompts.promptMatches", { shown: filteredPrompts.length, total: promptEntries.length })
+                  : t("chatPrompts.listMatches", { shown: filteredLists.length, total: promptLists.length })}
               </p>
             </div>
 
@@ -3098,8 +3108,8 @@ export function PromptStorageDialog({
                 ) : (
                   <EmptyDetail
                     icon={<HugeiconsIcon icon={BookmarkIcon} className="size-5 text-muted-foreground/40" />}
-                    title={searchQuery.trim() ? `No prompts match “${searchQuery}”` : "No saved prompts yet"}
-                    hint={searchQuery.trim() ? undefined : "Save prompts you use often for quick reuse"}
+                    title={searchQuery.trim() ? t("chatPrompts.noPromptsForQuery", { query: searchQuery }) : t("chatPrompts.noSavedPrompts")}
+                    hint={searchQuery.trim() ? undefined : t("chatPrompts.saveFrequentlyUsed")}
                     onClearSearch={searchQuery.trim() ? () => setSearchQuery("") : undefined}
                   />
                 ))}
@@ -3139,8 +3149,8 @@ export function PromptStorageDialog({
                 ) : (
                   <EmptyDetail
                     icon={<HugeiconsIcon icon={LeftToRightListBulletIcon} className="size-5 text-muted-foreground/40" />}
-                    title={searchQuery.trim() ? `No prompt lists match “${searchQuery}”` : "No prompt lists yet"}
-                    hint={searchQuery.trim() ? undefined : "A prompt list queues a sequence of prompts for quick reuse"}
+                    title={searchQuery.trim() ? t("chatPrompts.noListsForQuery", { query: searchQuery }) : t("chatPrompts.noPromptLists")}
+                    hint={searchQuery.trim() ? undefined : t("chatPrompts.listQueuesPrompts")}
                     onClearSearch={searchQuery.trim() ? () => setSearchQuery("") : undefined}
                   />
                 ))}

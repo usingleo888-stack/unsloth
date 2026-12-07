@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type TranslationKey, type Translator } from "../../i18n/message-format.ts";
 import type {
   ProviderAuthKind,
   ProviderAuthStatus,
@@ -24,25 +25,25 @@ export interface ConnectionStatus {
   full?: string;
 }
 
-const FAILED_CHECK_LABELS: Record<ProviderTestErrorKind, string> = {
-  auth: "Key rejected",
-  billing: "No credit",
-  rate_limit: "Rate limited",
-  not_found: "No models endpoint",
-  unreachable: "Unreachable",
-  timeout: "Timed out",
-  invalid_url: "Invalid base URL",
-  other: "Check failed",
+const FAILED_CHECK_LABELS: Record<ProviderTestErrorKind, TranslationKey> = {
+  auth: "settings.connectionUi.keyRejected",
+  billing: "settings.connectionUi.noCredit",
+  rate_limit: "settings.connectionUi.rateLimited",
+  not_found: "settings.connectionUi.noEndpoint",
+  unreachable: "settings.connectionUi.unreachable",
+  timeout: "settings.connectionUi.timedOut",
+  invalid_url: "settings.connectionUi.invalidUrl",
+  other: "settings.connectionUi.checkFailed",
 };
 
-const FAILED_CHECK_HINTS: Partial<Record<ProviderTestErrorKind, string>> = {
-  auth: "Check the API key.",
-  billing: "Add credit to the account.",
-  rate_limit: "Try again shortly.",
-  not_found: "Check the base URL.",
-  unreachable: "Is the server running?",
-  timeout: "The server took too long.",
-  invalid_url: "Check the base URL.",
+const FAILED_CHECK_HINTS: Partial<Record<ProviderTestErrorKind, TranslationKey>> = {
+  auth: "settings.connectionUi.checkKey",
+  billing: "settings.connectionUi.addCredit",
+  rate_limit: "settings.connectionUi.tryShortly",
+  not_found: "settings.connectionUi.checkUrl",
+  unreachable: "settings.connectionUi.isRunning",
+  timeout: "settings.connectionUi.timeoutHint",
+  invalid_url: "settings.connectionUi.checkUrl",
 };
 
 const FAILED_CHECK_PREFIX = /^Connection failed[:.]\s*/;
@@ -51,14 +52,14 @@ export function checkFailureDetail(message: string): string {
   return message.replace(FAILED_CHECK_PREFIX, "").trim();
 }
 
-export function formatCheckedAgo(checkedAt: number, now: number): string {
+export function formatCheckedAgo(checkedAt: number, now: number, t: Translator = translateEnglish): string {
   const seconds = Math.max(0, Math.round((now - checkedAt) / 1000));
-  if (seconds < 45) return "just now";
+  if (seconds < 45) return t("settings.connectionUi.justNow");
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return t("settings.connectionUi.minutesAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return t("settings.connectionUi.hoursAgo", { count: hours });
+  return t("settings.connectionUi.daysAgo", { count: Math.round(hours / 24) });
 }
 
 export function connectionStatus(
@@ -76,61 +77,63 @@ export function connectionStatus(
     check?: ConnectionCheck;
     now?: number;
   },
+  t: Translator = translateEnglish,
 ): ConnectionStatus {
-  if (!options.enabled) return { tone: "muted", label: "Off" };
-  if (options.checking) return { tone: "muted", label: "Checking" };
+  if (!options.enabled) return { tone: "muted", label: t("settings.connectionUi.off") };
+  if (options.checking) return { tone: "muted", label: t("settings.connectionUi.checking") };
   const subscription = provider.authKind === "chatgpt_oauth" || provider.authKind === "github_oauth";
   if (subscription) {
     if (provider.authStatus === "reauthorization_required") {
       return {
         tone: "warn",
-        label: "Sign in again",
-        detail: "The sign-in expired.",
+        label: t("settings.connectionUi.signInAgain"),
+        detail: t("settings.connectionUi.signInExpired"),
       };
     }
     if (provider.authStatus !== "connected") {
       return {
         tone: "warn",
-        label: "Not signed in",
-        detail: provider.authKind === "github_oauth" ? "Sign in with GitHub." : "Sign in with ChatGPT.",
+        label: t("settings.connectionUi.notSignedIn"),
+        detail: provider.authKind === "github_oauth" ? t("settings.connectionUi.signInGithub") : t("settings.connectionUi.signInChatGpt"),
       };
     }
   } else if (!provider.hasApiKey && !options.keyOptional) {
     return {
       tone: "warn",
-      label: "Needs API key",
-      detail: "Add a key.",
+      label: t("settings.connectionUi.needsKey"),
+      detail: t("settings.connectionUi.addKey"),
     };
   }
   const check = options.check;
   if (check && !check.ok) {
+    const kind = check.kind ?? "other";
+    const hint = FAILED_CHECK_HINTS[kind];
     return {
       tone: "error",
       label:
-        FAILED_CHECK_LABELS[check.kind ?? "other"] ?? FAILED_CHECK_LABELS.other,
+        t(FAILED_CHECK_LABELS[kind] ?? FAILED_CHECK_LABELS.other),
       detail:
-        FAILED_CHECK_HINTS[check.kind ?? "other"] ??
-        checkFailureDetail(check.message),
+        hint ? t(hint) : checkFailureDetail(check.message),
       full: checkFailureDetail(check.message),
     };
   }
   if (provider.models.length === 0) {
     return {
       tone: "warn",
-      label: "No models enabled",
-      detail: "Choose models.",
+      label: t("settings.connectionUi.noModelsEnabled"),
+      detail: t("settings.connectionUi.chooseModels"),
     };
   }
   if (check) {
     return {
       tone: "ok",
-      label: "Connected",
-      detail: `Checked ${formatCheckedAgo(check.checkedAt, options.now ?? Date.now())}`,
+      label: t("settings.connectionUi.connected"),
+      detail: t("settings.connectionUi.checkedAgo", { when: formatCheckedAgo(check.checkedAt, options.now ?? Date.now(), t) }),
     };
   }
   return {
     tone: "muted",
-    label: subscription ? "Signed in" : "Ready",
+    label: subscription ? t("settings.connectionUi.signedIn") : t("settings.connectionUi.ready"),
   };
 }
 

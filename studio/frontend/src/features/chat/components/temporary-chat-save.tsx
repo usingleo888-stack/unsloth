@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT, translate } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -122,11 +123,11 @@ export function TemporaryChatSaveBridge() {
 
 async function copyMarkdown(markdown: string): Promise<void> {
   if (!markdown) {
-    toast.info("No exportable content.");
+    toast.info(translate("chatWorkspace.noExportableContent"));
     return;
   }
-  if (await copyToClipboard(markdown)) toast.success("Chat copied as Markdown");
-  else toast.error("Could not copy this chat.");
+  if (await copyToClipboard(markdown)) toast.success(translate("chatWorkspace.chatCopiedMarkdown"));
+  else toast.error(translate("chatWorkspace.chatCopyFailed"));
 }
 
 export function SaveTemporaryChatMenu({
@@ -136,6 +137,7 @@ export function SaveTemporaryChatMenu({
   className?: string;
   onDiscard: () => void;
 }) {
+  const t = useT();
   const target = useSaveTarget((s) => s.target);
   const [open, setOpen] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
@@ -145,7 +147,7 @@ export function SaveTemporaryChatMenu({
   if (!target) return null;
   const canSave =
     target.hasMessages && !target.running && !target.queued && !saving;
-  const label = "Save chat to history";
+  const label = t("chatWorkspace.saveChatToHistory");
 
   const save = async () => {
     setSaving(true);
@@ -153,9 +155,9 @@ export function SaveTemporaryChatMenu({
       await target.save();
       if (dontShowAgain) rememberSkipConfirm();
       setOpen(false);
-      toast.success("Chat saved to history");
+      toast.success(t("chatWorkspace.savedChatToHistory"));
     } catch (error) {
-      toast.error("Could not save chat", {
+      toast.error(t("chatWorkspace.saveChatFailed"), {
         description: error instanceof Error ? error.message : String(error),
       });
     } finally {
@@ -173,7 +175,7 @@ export function SaveTemporaryChatMenu({
                 <button
                   type="button"
                   className={cn(CHAT_MENU_TRIGGER, className)}
-                  aria-label="Chat options"
+                  aria-label={t("shell.aria.chatOptions")}
                 >
                   <HugeiconsIcon
                     icon={MoreHorizontalIcon}
@@ -188,7 +190,7 @@ export function SaveTemporaryChatMenu({
               sideOffset={6}
               className="tooltip-compact"
             >
-              Chat options
+              {t("shell.aria.chatOptions")}
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent
@@ -219,7 +221,7 @@ export function SaveTemporaryChatMenu({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              Copy as Markdown
+              {t("chatWorkspace.copyMarkdown")}
             </DropdownMenuItem>
             <DropdownMenuSeparator className="mx-3" />
             <DropdownMenuItem variant="destructive" onSelect={onDiscard}>
@@ -228,7 +230,7 @@ export function SaveTemporaryChatMenu({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              Delete
+              {t("common.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -251,11 +253,10 @@ export function SaveTemporaryChatMenu({
                 strokeWidth={2}
                 className="text-foreground/80 size-4.5 shrink-0"
               />
-              Save this chat to history?
+              {t("chatWorkspace.confirmSaveTemporary")}
             </DialogTitle>
             <DialogDescription>
-              The whole conversation is saved to your history, and new messages
-              are saved too.
+              {t("chatWorkspace.confirmSaveTemporaryDescription")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-wrap items-center gap-2 sm:justify-between">
@@ -271,7 +272,7 @@ export function SaveTemporaryChatMenu({
                 }
                 disabled={saving}
               />
-              Don&apos;t show again
+              {t("chatWorkspace.dontShowAgain")}
             </label>
             <div className="flex gap-2">
               <Button
@@ -280,14 +281,14 @@ export function SaveTemporaryChatMenu({
                 onClick={() => setOpen(false)}
                 disabled={saving}
               >
-                Keep temporary
+                {t("chatWorkspace.keepTemporary")}
               </Button>
               <Button
                 type="button"
                 onClick={() => void save()}
                 disabled={saving}
               >
-                {saving ? "Saving…" : "Save chat"}
+                {saving ? t("chatWorkspace.saving") : t("chatWorkspace.saveChat")}
               </Button>
             </div>
           </DialogFooter>

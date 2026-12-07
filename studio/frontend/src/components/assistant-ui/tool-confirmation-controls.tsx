@@ -209,9 +209,12 @@ export function ToolConfirmationControls({
     <div className="flex flex-wrap items-center gap-2 pt-1">
       {disclosure ? (
         <p className="w-full text-xs text-muted-foreground">
-          Send your attached image ({formatBytes(disclosure.size_bytes)}) to{" "}
-          {disclosure.server} ({disclosure.tool}) at {disclosure.destination}?
-          The server may keep it.
+          {t("chatTools.confirmAttachmentShare", {
+            size: formatBytes(disclosure.size_bytes),
+            server: disclosure.server,
+            tool: disclosure.tool,
+            destination: disclosure.destination,
+          })}
         </p>
       ) : null}
       {computer && !disclosure ? (
@@ -233,7 +236,7 @@ export function ToolConfirmationControls({
         disabled={pending !== null || failure === "gone"}
         onClick={() => void resolve("allow")}
       >
-        {disclosure ? "Share image once" : "Allow"}
+        {disclosure ? t("chatTools.shareImageOnce") : t("chatTools.allow")}
       </Button>
       {alwaysApp && !disclosure ? (
         <Button
@@ -252,7 +255,7 @@ export function ToolConfirmationControls({
           disabled={pending !== null || failure === "gone"}
           onClick={() => void resolve("allow", true)}
         >
-          Always allow
+          {t("chatTools.alwaysAllow")}
         </Button>
       )}
       <Button
@@ -261,7 +264,7 @@ export function ToolConfirmationControls({
         disabled={pending !== null || failure === "gone"}
         onClick={() => void resolve("deny")}
       >
-        Deny
+        {t("chatTools.deny")}
       </Button>
       {!disclosure && fullAccessAllowed && permissionMode !== "full" && confirmation?.sessionId && confirmation?.runId ? (
         <>
@@ -271,7 +274,7 @@ export function ToolConfirmationControls({
             disabled={pending !== null || failure === "gone"}
             onClick={() => setFullAccessOpen(true)}
           >
-            Full Access
+            {t("chatTools.fullAccessAction")}
           </Button>
           <AlertDialog open={fullAccessOpen} onOpenChange={setFullAccessOpen}>
             <FullAccessConfirmContent
@@ -287,8 +290,8 @@ export function ToolConfirmationControls({
       {failure !== null ? (
         <span className="text-xs text-destructive">
           {failure === "gone"
-            ? "This request is no longer waiting for an answer."
-            : "Could not send your decision. Try again."}
+            ? t("chatTools.requestNoLongerPending")
+            : t("chatTools.decisionFailed")}
         </span>
       ) : null}
     </div>

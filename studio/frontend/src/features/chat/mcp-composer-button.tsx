@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { MenuTickIcon } from "@/lib/tick-icon";
 import { McpServerIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -96,6 +97,7 @@ export function McpComposerButton({
 }: {
   side?: "top" | "bottom";
 } = {}) {
+  const t = useT();
   const modelLoaded = useChatRuntimeStore(
     (s) => !!s.params.checkpoint && !s.modelLoading,
   );
@@ -300,7 +302,7 @@ export function McpComposerButton({
         );
       }
     } catch (err) {
-      toast.error("Failed to update MCP server", {
+      toast.error(t("chatTools.updateMcpFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -377,13 +379,13 @@ export function McpComposerButton({
             data-active={active ? "true" : "false"}
             aria-label={
               usable
-                ? "MCP servers"
-                : "MCP servers, unavailable for the loaded model"
+                ? t("chatWorkspace.mcpServers")
+                : t("chatTools.mcpUnavailable")
             }
           >
             <span
               role="button"
-              aria-label="Turn off MCP"
+              aria-label={t("chatTools.turnOffMcp")}
               tabIndex={-1}
               onPointerDown={(e) => {
                 if (e.currentTarget.closest('[data-pill-compact="true"]'))
@@ -416,10 +418,10 @@ export function McpComposerButton({
           avoidCollisions={true}
           className="unsloth-plus-menu mcp-menu w-[calc(232px*var(--ui-space-scale,1))]"
         >
-          <DropdownMenuLabel>MCP Servers</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("chatTools.mcpServersTitle")}</DropdownMenuLabel>
           {usable ? null : (
             <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-              The loaded model cannot use MCP tools
+              {t("chatTools.modelCannotUseMcp")}
             </DropdownMenuLabel>
           )}
           {presets.map((preset) => {
@@ -451,7 +453,7 @@ export function McpComposerButton({
             .filter((id) => !EDITOR_MCP[id].more)
             .map(renderEditorRow)}
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger>{t("shell.navigation.more")}</DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="unsloth-plus-menu mcp-menu">
               {(Object.keys(EDITOR_MCP) as EditorMcpId[])
                 .filter((id) => EDITOR_MCP[id].more)
@@ -476,7 +478,7 @@ export function McpComposerButton({
               setDialogOpen(true);
             }}
           >
-            Manage MCP servers
+            {t("chatTools.manageMcpServers")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -494,7 +496,7 @@ export function McpComposerButton({
           <DialogHeader>
             <DialogTitle>Blender MCP</DialogTitle>
             <DialogDescription>
-              Let the model control Blender through MCP.
+              {t("chatTools.blenderMcpDescription")}
             </DialogDescription>
           </DialogHeader>
           {blenderOpen && (
@@ -521,7 +523,7 @@ export function McpComposerButton({
           <DialogHeader>
             <DialogTitle>{EDITOR_MCP[editorShown].name} MCP</DialogTitle>
             <DialogDescription>
-              Let the model control {EDITOR_MCP[editorShown].name} through MCP.
+              {t("chatTools.appMcpDescription", { app: EDITOR_MCP[editorShown].name })}
             </DialogDescription>
           </DialogHeader>
           {editorOpen && (

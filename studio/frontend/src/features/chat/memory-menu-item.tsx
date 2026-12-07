@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   type LearnedMemory,
@@ -16,6 +17,7 @@ import { refreshContextUsage } from "./utils/refresh-context-usage";
 
 // Off turns "Use memory" off account-wide; on turns it on, plus this chat if Settings disabled it.
 export function MemoryMenuItem({ threadId }: { threadId?: string | null }) {
+  const t = useT();
   const incognito = useChatRuntimeStore((state) => state.incognito);
   const [memory, setMemory] = useState<LearnedMemory | null>(null);
   const query = threadId
@@ -53,7 +55,7 @@ export function MemoryMenuItem({ threadId }: { threadId?: string | null }) {
             void refreshContextUsage({ invalidate: true });
           })
           .catch((error: unknown) => {
-            toast.error("Couldn't change memory", {
+            toast.error(t("chatTools.memoryChangeFailed"), {
               description:
                 error instanceof Error ? error.message : String(error),
             });
@@ -61,7 +63,7 @@ export function MemoryMenuItem({ threadId }: { threadId?: string | null }) {
       }}
     >
       <HugeiconsIcon icon={Brain03Icon} strokeWidth={2} />
-      Memory
+      {t("settings.learnedMemory.title")}
       {on ? (
         <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="ml-auto" />
       ) : null}

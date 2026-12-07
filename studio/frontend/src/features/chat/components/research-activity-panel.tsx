@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useT, translate } from "@/i18n";
 import { useTimeFormat, withTimeFormat } from "@/lib/time-format";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { Button } from "@/components/ui/button";
@@ -275,23 +276,23 @@ function useResearchActivityScroll(runId: string) {
 export function researchStatusLabel(status: ResearchRunStatus): string {
   switch (status) {
     case "planning":
-      return "Planning";
+      return translate("chatActivity.planning");
     case "awaiting_approval":
-      return "Review plan";
+      return translate("chatActivity.reviewPlan");
     case "queued":
-      return "Queued";
+      return translate("chatActivity.queued");
     case "running":
-      return "Researching";
+      return translate("chatActivity.researching");
     case "paused":
-      return "Paused";
+      return translate("chatActivity.paused");
     case "cancelling":
-      return "Stopping";
+      return translate("chatActivity.stopping");
     case "cancelled":
-      return "Cancelled";
+      return translate("chatActivity.cancelled");
     case "completed":
-      return "Complete";
+      return translate("chatActivity.complete");
     case "failed":
-      return "Failed";
+      return translate("chatActivity.failed");
   }
 }
 
@@ -333,6 +334,7 @@ const ActivityRow = memo(function ActivityRow({
   runId: string;
   activity: ResearchActivity;
 }): ReactElement {
+  const t = useT();
   const storedOpen = useResearchRunStore(
     (state) => state.activityOpenByRunId[runId]?.[activity.id],
   );
@@ -410,7 +412,7 @@ const ActivityRow = memo(function ActivityRow({
           ))}
           {activity.plan.steps.length > 3 ? (
             <p className="pl-5 text-ui-11 text-muted-foreground">
-              +{activity.plan.steps.length - 3} more steps
+              {t("chatActivityDetails.moreSteps", { count: activity.plan.steps.length - 3 })}
             </p>
           ) : null}
         </div>
@@ -455,7 +457,7 @@ const ActivityRow = memo(function ActivityRow({
         >
           <p className="line-clamp-2 break-words font-medium text-foreground/85">
             {source.filename}
-            {source.page ? ` · page ${source.page}` : ""}
+            {source.page ? ` · ${t("chatActivityDetails.pageNumber", { page: source.page })}` : ""}
           </p>
           {source.snippet ? (
             <p className="mt-1 line-clamp-3 leading-relaxed">
@@ -520,6 +522,7 @@ const ActivityRow = memo(function ActivityRow({
 });
 
 function PlanReview({ runId }: { runId: string }): ReactElement | null {
+  const t = useT();
   const run = useResearchRunStore((state) => state.sessions[runId]?.run);
   const review = useResearchRunStore(
     (state) => state.planReviewByRunId[runId],
@@ -548,7 +551,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
         ingestResearchUpdate(latest);
       }
       if (!latest.planHash)
-        throw new Error("The research plan is missing its approval hash.");
+        throw new Error(t("chatActivity.researchHashMissing"));
       const approved = await approveResearchRun(
         latest.id,
         latest.planRevision,
@@ -556,7 +559,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
       );
       ingestResearchUpdate(approved);
     } catch (error) {
-      toast.error("Could not start research", {
+      toast.error(t("chatActivity.researchStartFailed"), {
         description: error instanceof Error ? error.message : undefined,
       });
     } finally {
@@ -578,7 +581,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
   return (
     <>
       <section className="mx-4 mt-3 rounded-2xl border border-wash-20 bg-wash-5 p-3">
-        <p className="font-heading text-sm font-medium">Research plan ready</p>
+        <p className="font-heading text-sm font-medium">{t("chatActivity.researchPlanReady")}</p>
         <p className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">
           {run.plan.title}
         </p>
@@ -587,7 +590,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
           size="sm"
           onClick={() => setOpen(runId, true)}
         >
-          Review plan
+          {t("chatActivity.reviewPlan")}
         </Button>
       </section>
       <Dialog
@@ -596,17 +599,16 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
       >
         <DialogContent className="max-h-[min(680px,calc(100dvh-6rem))] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 data-open:animate-none sm:max-w-3xl [&>[data-slot=dialog-close]]:right-6 [&>[data-slot=dialog-close]]:top-6">
           <DialogHeader className="border-b border-border/70 px-7 pb-4 pt-6 pr-16">
-            <DialogTitle>Review the research plan</DialogTitle>
+            <DialogTitle>{t("chatActivity.reviewResearchPlan")}</DialogTitle>
             <DialogDescription className="max-w-2xl leading-relaxed">
-              Research starts only after your approval. Check the scope and
-              search approach before continuing.
+              {t("chatActivity.researchApproval")}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 overflow-y-scroll px-7 py-5 [scrollbar-gutter:stable]">
             {editing ? (
               <div className="space-y-3">
                 <Textarea
-                  aria-label="Plan title"
+                  aria-label={t("chatActivity.planTitle")}
                   value={draft.title}
                   maxLength={200}
                   className="min-h-10 py-2 font-medium"
@@ -632,14 +634,14 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                   >
                     <div className="mb-2 flex items-center gap-1">
                       <span className="mr-auto text-ui-11 font-medium text-muted-foreground">
-                        Step {index + 1}
+                        {t("chatActivity.step")} {index + 1}
                       </span>
                       <Button
                         variant="ghost"
                         size="icon-xs"
                         onClick={() => move(index, -1)}
                         disabled={index === 0}
-                        aria-label={`Move step ${index + 1} up`}
+                        aria-label={t("chatActivityDetails.moveStepUp", { index: index + 1 })}
                       >
                         <ArrowUpIcon />
                       </Button>
@@ -648,7 +650,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                         size="icon-xs"
                         onClick={() => move(index, 1)}
                         disabled={index === draft.steps.length - 1}
-                        aria-label={`Move step ${index + 1} down`}
+                        aria-label={t("chatActivityDetails.moveStepDown", { index: index + 1 })}
                       >
                         <ArrowDown />
                       </Button>
@@ -667,13 +669,13 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                             ),
                           });
                         }}
-                        aria-label={`Remove step ${index + 1}`}
+                        aria-label={t("chatActivityDetails.removeStep", { index: index + 1 })}
                       >
                         <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} />
                       </Button>
                     </div>
                     <Textarea
-                      aria-label={`Step ${index + 1} title`}
+                      aria-label={t("chatActivityDetails.stepTitle", { index: index + 1 })}
                       value={step.title}
                       maxLength={200}
                       className="mb-2 min-h-9 py-2"
@@ -684,7 +686,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                       }}
                     />
                     <Textarea
-                      aria-label={`Step ${index + 1} query`}
+                      aria-label={t("chatActivityDetails.stepQuery", { index: index + 1 })}
                       value={step.query}
                       maxLength={500}
                       className="min-h-9 py-2 text-xs"
@@ -709,12 +711,12 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                       ...draft,
                       steps: [
                         ...draft.steps,
-                        { title: "New research step", query: "" },
+                        { title: t("chatActivity.newResearchStep"), query: "" },
                       ],
                     });
                   }}
                 >
-                  <HugeiconsIcon icon={PlusSignIcon} /> Add step
+                  <HugeiconsIcon icon={PlusSignIcon} /> {t("chatActivity.addStep")}
                 </Button>
               </div>
             ) : (
@@ -724,7 +726,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                     {draft.title}
                   </p>
                   <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-ui-11 font-medium text-muted-foreground">
-                    {draft.steps.length} steps
+                    {t("chatActivityDetails.stepCount", { count: draft.steps.length })}
                   </span>
                 </div>
                 {draft.steps.map((step, index) => (
@@ -753,11 +755,11 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
               variant="outline"
               onClick={() => setEditing(runId, !editing)}
             >
-              <HugeiconsIcon icon={Edit03Icon} /> {editing ? "Preview plan" : "Edit plan"}
+              <HugeiconsIcon icon={Edit03Icon} /> {editing ? t("chatActivity.previewPlan") : t("chatActivity.editPlan")}
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button variant="ghost" onClick={() => setOpen(runId, false)}>
-                Review later
+                {t("chatActivity.reviewLater")}
               </Button>
               <Button
                 variant="dark"
@@ -775,7 +777,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
                 ) : (
                   <HugeiconsIcon icon={Telescope02Icon} />
                 )}
-                {editing ? "Save and start" : "Start research"}
+                {editing ? t("chatActivity.saveAndStart") : t("chatActivity.startResearch")}
               </Button>
             </div>
           </DialogFooter>
@@ -786,6 +788,7 @@ function PlanReview({ runId }: { runId: string }): ReactElement | null {
 }
 
 function ResearchActions({ runId }: { runId: string }): ReactElement | null {
+  const t = useT();
   const run = useResearchRunStore((state) => state.sessions[runId]?.run);
   const [pending, setPending] = useState(false);
   if (!run) return null;
@@ -803,7 +806,7 @@ function ResearchActions({ runId }: { runId: string }): ReactElement | null {
       useResearchRunStore.getState().setConnectionError(retried.id, null);
       ensureResearchRunFollowed(retried.id, retried);
     } catch (error) {
-      toast.error("Could not retry research", {
+      toast.error(t("chatActivity.researchRetryFailed"), {
         description: error instanceof Error ? error.message : undefined,
       });
     } finally {
@@ -818,7 +821,7 @@ function ResearchActions({ runId }: { runId: string }): ReactElement | null {
         disabled={pending}
         onClick={() => void retry()}
       >
-        {pending ? <Spinner /> : <RefreshGlyph />} Retry research
+        {pending ? <Spinner /> : <RefreshGlyph />} {t("chatActivity.retryResearch")}
       </Button>
     </div>
   );
@@ -833,6 +836,7 @@ export function ResearchActivityPanel({
   onClose: () => void;
   variant?: "panel" | "sheet";
 }): ReactElement {
+  const t = useT();
   const session = useResearchRunStore((state) => state.sessions[runId]);
   const [elapsedNow, setElapsedNow] = useState<number | null>(null);
   const { viewportRef, isAtBottom, scrollToLatest } =
@@ -866,21 +870,21 @@ export function ResearchActivityPanel({
   const blockedDomains = run.config?.websitePolicy?.blockedDomains ?? [];
   const websiteLimitLabel = allowedDomains.length
     ? allowedDomains.length === 1
-      ? `Only ${allowedDomains[0]}`
-      : `${allowedDomains.length} allowed domains`
+      ? t("chatActivityDetails.onlyDomain", { domain: allowedDomains[0] })
+      : t("chatActivityDetails.allowedDomains", { count: allowedDomains.length })
     : blockedDomains.length
-      ? `${blockedDomains.length} blocked ${blockedDomains.length === 1 ? "domain" : "domains"}`
+      ? t("chatActivityDetails.blockedDomains", { count: blockedDomains.length })
       : null;
   const websiteLimitTitle = [
-    allowedDomains.length ? `Allowed: ${allowedDomains.join(", ")}` : "",
-    blockedDomains.length ? `Blocked: ${blockedDomains.join(", ")}` : "",
+    allowedDomains.length ? t("chatActivityDetails.allowedList", { domains: allowedDomains.join(", ") }) : "",
+    blockedDomains.length ? t("chatActivityDetails.blockedList", { domains: blockedDomains.join(", ") }) : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   return (
     <aside
-      aria-label="Research activity"
+      aria-label={t("chatWorkspace.researchActivity")}
       className={cn(
         "relative flex min-h-0 flex-col bg-background text-foreground",
         variant === "sheet" && "h-full",
@@ -906,7 +910,7 @@ export function ResearchActivityPanel({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 className="font-heading text-ui-15 font-medium">
-                Deep research
+                {t("chatMessages.deepResearch")}
               </h2>
               <span
                 className={cn(
@@ -921,7 +925,7 @@ export function ResearchActivityPanel({
               </span>
             </div>
             <p className="mt-0.5 line-clamp-2 break-words text-xs text-muted-foreground">
-              {run.plan?.title ?? "Investigating your question"}
+              {run.plan?.title ?? t("chatActivity.investigating")}
             </p>
             {websiteLimitLabel ? (
               <p
@@ -943,7 +947,7 @@ export function ResearchActivityPanel({
             variant="ghost"
             size="icon-sm"
             onClick={onClose}
-            aria-label="Close research activity"
+            aria-label={t("chatActivity.closeResearchActivity")}
           >
             <HugeiconsIcon icon={Cancel01Icon} />
           </Button>
@@ -953,7 +957,7 @@ export function ResearchActivityPanel({
             role="status"
             className="mt-2 flex items-center gap-2 text-ui-11 text-amber-700 dark:text-amber-300"
           >
-            <Spinner className="size-3" /> Reconnecting to research activity…
+            <Spinner className="size-3" /> {t("chatActivity.researchReconnecting")}
           </div>
         ) : session.connection === "disconnected" &&
           !isSettledResearchRun(run, session.lastAppliedSeq) ? (
@@ -961,7 +965,7 @@ export function ResearchActivityPanel({
             role="status"
             className="mt-2 flex items-center justify-between gap-2 text-ui-11 text-destructive"
           >
-            <span>Research activity is unavailable.</span>
+            <span>{t("chatActivity.researchUnavailable")}</span>
             <Button
               size="sm"
               variant="ghost"
@@ -973,7 +977,7 @@ export function ResearchActivityPanel({
                 ensureResearchRunFollowed(runId, run);
               }}
             >
-              Reconnect
+              {t("chatActivity.reconnect")}
             </Button>
           </div>
         ) : null}
@@ -986,13 +990,13 @@ export function ResearchActivityPanel({
         ref={viewportRef}
         role="log"
         aria-live="off"
-        aria-label="Research activity timeline"
+        aria-label={t("chatActivity.researchTimeline")}
         tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto px-4 py-3 [overflow-anchor:none] focus-visible:outline-none"
       >
         {hydrating ? (
           <div className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
-            <Spinner /> Restoring research activity…
+            <Spinner /> {t("chatActivity.researchRestoring")}
           </div>
         ) : activities.length ? (
           activities.map((activity) => (
@@ -1000,7 +1004,7 @@ export function ResearchActivityPanel({
           ))
         ) : (
           <div className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
-            <Spinner /> Loading research activity…
+            <Spinner /> {t("chatActivity.researchLoading")}
           </div>
         )}
       </div>
@@ -1011,7 +1015,7 @@ export function ResearchActivityPanel({
           className="absolute bottom-16 left-1/2 z-10 -translate-x-1/2 bg-background"
           onClick={scrollToLatest}
         >
-          <ArrowDown /> Latest
+          <ArrowDown /> {t("chatActivity.latest")}
         </Button>
       )}
       <ResearchActions runId={runId} />
@@ -1028,6 +1032,7 @@ export function ResearchActivitySheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }): ReactElement {
+  const t = useT();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -1036,8 +1041,8 @@ export function ResearchActivitySheet({
         showCloseButton={false}
       >
         <SheetHeader className="sr-only">
-          <SheetTitle>Deep research</SheetTitle>
-          <SheetDescription>Chronological research activity</SheetDescription>
+          <SheetTitle>{t("chatMessages.deepResearch")}</SheetTitle>
+          <SheetDescription>{t("chatActivity.chronologicalResearch")}</SheetDescription>
         </SheetHeader>
         <ResearchActivityPanel
           key={runId}

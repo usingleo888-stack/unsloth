@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT, translate } from "@/i18n";
 import { TrashIcon } from "@/lib/hugeicons-derived";
 import {
   Edit03Icon,
@@ -222,6 +223,7 @@ function ArgumentsEditor({
   onChange: (rows: ArgumentRow[]) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   const update = (id: string, value: string) =>
     onChange(rows.map((row) => (row.id === id ? { ...row, value } : row)));
   const add = () => onChange([...rows, { id: newRowId(), value: "" }]);
@@ -230,7 +232,7 @@ function ArgumentsEditor({
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between">
-        <Label className="text-sm">Arguments</Label>
+        <Label className="text-sm">{t("chatTools.arguments")}</Label>
         <Button
           type="button"
           variant="ghost"
@@ -239,12 +241,12 @@ function ArgumentsEditor({
           disabled={disabled}
         >
           <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-          Add argument
+          {t("chatTools.addArgument")}
         </Button>
       </div>
       {rows.length === 0 ? (
         <div className="text-xs text-muted-foreground">
-          Optional. Each row is one argument; row order is preserved.
+          {t("chatTools.argumentDescription")}
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -254,8 +256,8 @@ function ArgumentsEditor({
                 data-reload-snapshot-sensitive={true}
                 value={row.value}
                 disabled={disabled}
-                aria-label={`Argument ${index + 1}`}
-                placeholder={index === 0 ? "e.g. -y" : undefined}
+                aria-label={t("chatTools.argumentNumber", { count: index + 1 })}
+                placeholder={index === 0 ? t("chatTools.argumentExample") : undefined}
                 onChange={(event) => update(row.id, event.target.value)}
               />
               <Button
@@ -264,7 +266,7 @@ function ArgumentsEditor({
                 size="icon"
                 onClick={() => remove(row.id)}
                 disabled={disabled}
-                aria-label={`Remove argument ${index + 1}`}
+                aria-label={t("chatTools.removeArgument", { count: index + 1 })}
               >
                 <HugeiconsIcon icon={TrashIcon} className="size-3.5" />
               </Button>
@@ -288,6 +290,7 @@ function HeadersEditor({
   stdio: boolean;
   disabled: boolean;
 }) {
+  const t = useT();
   const update = (id: string, patch: Partial<HeaderRow>) =>
     onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
   const add = () => onChange([...rows, { id: newRowId(), key: "", value: "" }]);
@@ -295,18 +298,18 @@ function HeadersEditor({
 
   const copy = stdio
     ? {
-        label: "Environment variables",
-        add: "Add variable",
-        keyPlaceholder: "Variable name",
-        valuePlaceholder: "Variable value",
-        remove: "Remove variable",
+        label: t("chatTools.environmentVariables"),
+        add: t("chatTools.addVariable"),
+        keyPlaceholder: t("chatTools.variableName"),
+        valuePlaceholder: t("chatTools.variableValue"),
+        remove: t("chatTools.removeVariable"),
       }
     : {
-        label: "Custom headers",
-        add: "Add header",
-        keyPlaceholder: "Header name",
-        valuePlaceholder: "Header value",
-        remove: "Remove header",
+        label: t("chatTools.customHeaders"),
+        add: t("chatTools.addHeader"),
+        keyPlaceholder: t("chatTools.headerName"),
+        valuePlaceholder: t("chatTools.headerValue"),
+        remove: t("chatTools.removeHeader"),
       };
 
   return (
@@ -327,12 +330,9 @@ function HeadersEditor({
       {rows.length === 0 ? (
         <div className="text-xs text-muted-foreground">
           {stdio ? (
-            "Optional. Environment variables passed to the server process."
+            t("chatTools.environmentOptional")
           ) : (
-            <>
-              Optional. Add an <code>Authorization</code> header here for
-              servers that require auth.
-            </>
+            t("chatTools.headerOptional", { header: "Authorization" })
           )}
         </div>
       ) : (
@@ -384,6 +384,7 @@ export function ChatMcpServersDialog({
   open,
   onOpenChange,
 }: ChatMcpServersDialogProps) {
+  const t = useT();
   const [servers, setServers] = useState<McpServerConfig[]>([]);
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState<View>({ kind: "list" });
@@ -452,7 +453,7 @@ export function ChatMcpServersDialog({
       } catch (err) {
         if (listRefreshGenerationRef.current !== generation || !openRef.current)
           return;
-        toast.error("Failed to load MCP servers", {
+        toast.error(translate("chatTools.mcpLoadFailed"), {
           description: err instanceof Error ? err.message : String(err),
         });
       } finally {
@@ -520,12 +521,12 @@ export function ChatMcpServersDialog({
   function oauthSecretPlaceholder(): string {
     const saved =
       view.kind === "edit" ? servers.find((s) => s.id === view.id) : undefined;
-    if (!saved?.has_oauth_client_secret) return "Optional client secret";
+    if (!saved?.has_oauth_client_secret) return t("chatTools.optionalClientSecret");
     // The backend drops the stored secret when the client ID or URL changes.
     return form.url.trim() === saved.url &&
       form.oauthClientId.trim() === (saved.oauth_client_id ?? "")
-      ? "Leave blank to keep the stored secret"
-      : "Re-enter the secret: a new client ID or URL clears the stored one";
+      ? t("chatTools.keepSecret")
+      : t("chatTools.reenterSecret");
   }
 
   async function startEdit(server: McpServerConfig) {
@@ -592,7 +593,7 @@ export function ChatMcpServersDialog({
       }
       const message = err instanceof Error ? err.message : String(err);
       setCodecError(message);
-      toast.error("Failed to read local command", { description: message });
+      toast.error(t("chatTools.readCommandFailed"), { description: message });
     } finally {
       if (
         formGenerationRef.current === generation &&
@@ -654,12 +655,12 @@ export function ChatMcpServersDialog({
 
   async function testConnection() {
     if (!form.url.trim() || form.transport === "unknown") {
-      toast.error("Enter an http(s):// URL or a local command first");
+      toast.error(t("chatTools.addressFirst"));
       return;
     }
     const stdio = form.transport === "stdio";
     if (!stdio && !isValidAddress(form.url)) {
-      toast.error("Enter an http(s):// URL or a local command first");
+      toast.error(t("chatTools.addressFirst"));
       return;
     }
     const generation = formGenerationRef.current;
@@ -682,16 +683,16 @@ export function ChatMcpServersDialog({
       if (formGenerationRef.current !== generation) return;
       if (result.ok) {
         toast.success(
-          `Connected (${result.tool_count} tool${result.tool_count === 1 ? "" : "s"})`,
+          t(result.tool_count === 1 ? "chatTools.connectedToolsOne" : "chatTools.connectedTools", { count: result.tool_count }),
         );
       } else {
-        toast.error("Connection failed", {
-          description: result.error ?? "Unknown error",
+        toast.error(t("chatTools.connectionFailed"), {
+          description: result.error ?? t("settings.connectionUi.unknownError"),
         });
       }
     } catch (err) {
       if (formGenerationRef.current !== generation) return;
-      toast.error("Connection test failed", {
+      toast.error(t("chatTools.connectionTestFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -702,16 +703,16 @@ export function ChatMcpServersDialog({
   async function submitForm() {
     const trimmedName = form.displayName.trim();
     if (!trimmedName) {
-      toast.error("Display name is required");
+      toast.error(t("chatTools.displayNameRequired"));
       return;
     }
     if (!form.url.trim() || form.transport === "unknown") {
-      toast.error("URL or command is required");
+      toast.error(t("chatTools.addressRequired"));
       return;
     }
     const stdio = form.transport === "stdio";
     if (!stdio && !isValidAddress(form.url)) {
-      toast.error("Enter an http(s):// URL or a local command");
+      toast.error(t("chatTools.enterAddress"));
       return;
     }
     const generation = formGenerationRef.current;
@@ -752,7 +753,7 @@ export function ChatMcpServersDialog({
           ),
         });
         if (formGenerationRef.current !== generation) return;
-        toast.success("MCP server updated");
+        toast.success(t("chatTools.mcpUpdated"));
       } else {
         if (url === undefined) return;
         await createMcpServer({
@@ -762,13 +763,13 @@ export function ChatMcpServersDialog({
           ...oauthPayload(form, stdio),
         });
         if (formGenerationRef.current !== generation) return;
-        toast.success("MCP server added");
+        toast.success(t("chatTools.mcpAdded"));
       }
       if (formGenerationRef.current !== generation) return;
       cancelForm();
     } catch (err) {
       if (formGenerationRef.current !== generation) return;
-      toast.error("Save failed", {
+      toast.error(t("chatTools.saveFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -791,7 +792,7 @@ export function ChatMcpServersDialog({
         config = JSON.parse(await file.text());
       } catch {
         if (actionGenerationRef.current === generation && openRef.current)
-          toast.error("Invalid JSON file");
+          toast.error(t("chatTools.invalidJson"));
         return;
       }
       if (actionGenerationRef.current !== generation || !openRef.current)
@@ -799,11 +800,11 @@ export function ChatMcpServersDialog({
       const result = await importMcpServers(config);
       if (actionGenerationRef.current !== generation || !openRef.current)
         return;
-      const parts = [`${result.created.length} added`];
-      if (result.skipped.length) parts.push(`${result.skipped.length} skipped`);
+      const parts = [t("chatTools.serversAdded", { count: result.created.length })];
+      if (result.skipped.length) parts.push(t("chatTools.serversSkipped", { count: result.skipped.length }));
       if (result.errors.length) {
         parts.push(
-          `${result.errors.length} error${result.errors.length === 1 ? "" : "s"}`,
+          t(result.errors.length === 1 ? "chatTools.importErrorsOne" : "chatTools.importErrors", { count: result.errors.length }),
         );
       }
       const summary = parts.join(", ");
@@ -821,7 +822,7 @@ export function ChatMcpServersDialog({
     } catch (err) {
       if (actionGenerationRef.current !== generation || !openRef.current)
         return;
-      toast.error("Import failed", {
+      toast.error(t("chatTools.importFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -845,7 +846,7 @@ export function ChatMcpServersDialog({
     } catch (err) {
       if (actionGenerationRef.current !== generation || !openRef.current)
         return;
-      toast.error("Delete failed", {
+      toast.error(t("chatTools.deleteFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -877,7 +878,7 @@ export function ChatMcpServersDialog({
           row.id === server.id ? { ...row, is_enabled: !next } : row,
         ),
       );
-      toast.error("Update failed", {
+      toast.error(t("chatTools.updateFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -903,17 +904,17 @@ export function ChatMcpServersDialog({
         return;
       if (result.ok) {
         toast.success(
-          `Refreshed "${server.display_name}" (${result.tool_count} tool${result.tool_count === 1 ? "" : "s"})`,
+          t(result.tool_count === 1 ? "chatTools.refreshedServerOne" : "chatTools.refreshedServer", { server: server.display_name, count: result.tool_count }),
         );
       } else {
-        toast.error(`Refresh failed for "${server.display_name}"`, {
-          description: result.error ?? "Unknown error",
+        toast.error(t("chatTools.refreshServerFailed", { server: server.display_name }), {
+          description: result.error ?? t("settings.connectionUi.unknownError"),
         });
       }
     } catch (err) {
       if (actionGenerationRef.current !== generation || !openRef.current)
         return;
-      toast.error("Refresh failed", {
+      toast.error(t("chatTools.refreshFailed"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -939,9 +940,9 @@ export function ChatMcpServersDialog({
         aria-busy={decodingCommand}
       >
         <DialogHeader>
-          <DialogTitle>MCP Servers</DialogTitle>
+          <DialogTitle>{t("chatTools.mcpServersTitle")}</DialogTitle>
           <DialogDescription>
-            Register remote (HTTP) or local (stdio command) MCP servers.
+            {t("chatTools.mcpServersDescription")}
           </DialogDescription>
         </DialogHeader>
         <input
@@ -958,7 +959,7 @@ export function ChatMcpServersDialog({
             {view.kind === "create" && (
               <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed px-3 py-2">
                 <span className="text-xs text-muted-foreground">
-                  Import servers from a config file.
+                  {t("chatTools.importFromConfig")}
                 </span>
                 <Button
                   type="button"
@@ -967,15 +968,15 @@ export function ChatMcpServersDialog({
                   className="shrink-0"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={importing || formPending}
-                  title="Import servers from a mcpServers JSON config (Claude Desktop, Cursor, VS Code…)"
+                  title={t("chatTools.importMcpConfig")}
                 >
                   {importing ? <Spinner /> : <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />}
-                  Import config
+                  {t("chatTools.importConfig")}
                 </Button>
               </div>
             )}
             <div className="grid gap-2">
-              <Label htmlFor="mcp-display-name">Display name</Label>
+              <Label htmlFor="mcp-display-name">{t("chatTools.displayName")}</Label>
               <Input
                 id="mcp-display-name"
                 value={form.displayName}
@@ -983,16 +984,16 @@ export function ChatMcpServersDialog({
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, displayName: e.target.value }))
                 }
-                placeholder="e.g. GitHub MCP"
+                placeholder={t("chatTools.displayNameExample")}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="mcp-url">
                 {addressIsCommand
-                  ? "Executable"
+                  ? t("chatTools.executable")
                   : form.transport === "http"
-                    ? "URL"
-                    : "URL or executable"}
+                    ? t("chatTools.url")
+                    : t("chatTools.urlOrExecutable")}
               </Label>
               <Input
                 id="mcp-url"
@@ -1012,18 +1013,18 @@ export function ChatMcpServersDialog({
                 }}
                 placeholder={
                   addressIsCommand
-                    ? "e.g. npx"
+                    ? t("chatTools.npxExample")
                     : form.transport === "http"
                       ? "https://example.com/mcp"
-                      : "https://example.com/mcp or npx"
+                      : t("chatTools.urlOrNpxExample")
                 }
               />
               <span className="text-xs text-muted-foreground">
                 {addressIsCommand
-                  ? "The executable for a local stdio server. Add each local argument in an Arguments row below."
+                  ? t("chatTools.localCommandDescription")
                   : form.transport === "http"
-                    ? "An http(s) URL for a remote server."
-                    : "An http(s) URL for a remote server, or an executable for local stdio. Add local arguments in the Arguments rows."}
+                    ? t("chatTools.remoteUrlDescription")
+                    : t("chatTools.addressDescription")}
               </span>
               {decodingCommand && (
                 <span
@@ -1032,7 +1033,7 @@ export function ChatMcpServersDialog({
                   className="flex items-center gap-2 text-xs text-muted-foreground"
                 >
                   <Spinner />
-                  Reading local command…
+                  {t("chatTools.readingCommand")}
                 </span>
               )}
             </div>
@@ -1069,7 +1070,7 @@ export function ChatMcpServersDialog({
                       if (server) void startEdit(server);
                     }}
                   >
-                    Retry
+                    {t("chatWorkspace.retryAction")}
                   </Button>
                 )}
               </div>
@@ -1079,12 +1080,10 @@ export function ChatMcpServersDialog({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
                   <Label className="text-sm" htmlFor="mcp-oauth">
-                    Use OAuth sign-in
+                    {t("chatTools.oauthSignIn")}
                   </Label>
                   <span className="text-xs text-muted-foreground">
-                    For servers that require browser-based authentication
-                    (GitHub, Linear, etc.). A browser window will open on first
-                    connect.
+                    {t("chatTools.oauthSignInDescription")}
                   </span>
                 </div>
                 <Switch
@@ -1102,7 +1101,7 @@ export function ChatMcpServersDialog({
             {form.transport === "http" && form.useOauth && (
               <div className="grid gap-3 rounded-lg border p-3">
                 <div className="grid gap-2">
-                  <Label htmlFor="mcp-oauth-client-id">OAuth client ID</Label>
+                  <Label htmlFor="mcp-oauth-client-id">{t("chatTools.oauthClientId")}</Label>
                   <Input
                     id="mcp-oauth-client-id"
                     value={form.oauthClientId}
@@ -1112,12 +1111,12 @@ export function ChatMcpServersDialog({
                         oauthClientId: e.target.value,
                       }))
                     }
-                    placeholder="Optional pre-registered client ID"
+                    placeholder={t("chatTools.optionalClientId")}
                   />
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="mcp-oauth-client-secret">
-                    OAuth client secret
+                    {t("chatTools.oauthSecret")}
                   </Label>
                   <Input
                     id="mcp-oauth-client-secret"
@@ -1175,7 +1174,7 @@ export function ChatMcpServersDialog({
                 }
               >
                 {testing ? <Spinner /> : null}
-                Test connection
+                {t("settings.connectionUi.testConnection")}
               </Button>
               <div className="flex gap-2">
                 <Button
@@ -1183,7 +1182,7 @@ export function ChatMcpServersDialog({
                   onClick={cancelForm}
                   disabled={saving && !codecPending}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   onClick={submitForm}
@@ -1194,7 +1193,7 @@ export function ChatMcpServersDialog({
                   }
                 >
                   {saving ? <Spinner /> : null}
-                  {view.kind === "edit" ? "Save changes" : "Add server"}
+                  {view.kind === "edit" ? t("settings.learnedMemory.saveChanges") : t("chatTools.addServer")}
                 </Button>
               </div>
             </div>
@@ -1207,14 +1206,14 @@ export function ChatMcpServersDialog({
                 variant="outline"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={importing}
-                title="Import servers from a mcpServers JSON config (Claude Desktop, Cursor, VS Code…)"
+                title={t("chatTools.importMcpConfig")}
               >
                 {importing ? <Spinner /> : <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />}
-                Import config
+                {t("chatTools.importConfig")}
               </Button>
               <Button variant="secondary" size="sm" onClick={startCreate} disabled={importing}>
                 <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-                Add server
+                {t("chatTools.addServer")}
               </Button>
             </div>
             {loading ? (
@@ -1223,7 +1222,7 @@ export function ChatMcpServersDialog({
               </div>
             ) : servers.filter((server) => !server.builtin_id).length === 0 ? (
               <div className="rounded-xl border border-dashed py-6 text-center text-sm text-muted-foreground">
-                No custom MCP servers configured yet.
+                {t("chatTools.noCustomServers")}
               </div>
             ) : (
               <ul className="flex flex-col divide-y rounded-xl border">
@@ -1244,7 +1243,7 @@ export function ChatMcpServersDialog({
                       <Switch
                         checked={server.is_enabled}
                         onCheckedChange={(next) => toggleEnabled(server, next)}
-                        aria-label="Enable server"
+                        aria-label={t("chatTools.enableServer")}
                         disabled={importing || busyIds.has(server.id)}
                       />
                       <Button
@@ -1252,8 +1251,8 @@ export function ChatMcpServersDialog({
                         variant="ghost"
                         size="icon"
                         onClick={() => refreshTools(server)}
-                        aria-label="Refresh tools"
-                        title="Refresh tools from this server"
+                        aria-label={t("chatTools.refreshTools")}
+                        title={t("chatTools.refreshServerTools")}
                         disabled={importing || busyIds.has(server.id)}
                       >
                         {refreshingIds.has(server.id) ? (
@@ -1267,7 +1266,7 @@ export function ChatMcpServersDialog({
                         variant="ghost"
                         size="icon"
                         onClick={() => void startEdit(server)}
-                        aria-label="Edit server"
+                        aria-label={t("chatTools.editServer")}
                         disabled={importing || busyIds.has(server.id)}
                       >
                         <HugeiconsIcon icon={Edit03Icon} className="size-3.5" />
@@ -1277,7 +1276,7 @@ export function ChatMcpServersDialog({
                         variant="ghost"
                         size="icon"
                         onClick={() => setConfirmingDelete(server)}
-                        aria-label="Delete server"
+                        aria-label={t("chatTools.deleteServer")}
                         disabled={importing || busyIds.has(server.id)}
                       >
                         <HugeiconsIcon icon={TrashIcon} className="size-3.5" />
@@ -1298,17 +1297,13 @@ export function ChatMcpServersDialog({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete MCP server</AlertDialogTitle>
+            <AlertDialogTitle>{t("chatTools.deleteMcpServer")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete{" "}
-              <span className="font-medium text-foreground">
-                &quot;{confirmingDelete?.display_name}&quot;
-              </span>
-              ? Its tools stop being available to chats. This cannot be undone.
+              {t("chatTools.confirmDeleteServer", { name: confirmingDelete?.display_name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -1317,7 +1312,7 @@ export function ChatMcpServersDialog({
                 if (server) void removeServer(server);
               }}
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

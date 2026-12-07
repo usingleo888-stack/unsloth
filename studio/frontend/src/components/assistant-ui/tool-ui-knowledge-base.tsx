@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import {
   type ToolCallMessagePartComponent,
   useAuiState,
@@ -106,6 +107,7 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
   status,
   toolCallId,
 }) => {
+  const t = useT();
   const query = toolArgText((args as { query?: unknown })?.query);
   const isRunning = isToolCallRunning(status);
 
@@ -155,9 +157,9 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
             <Spinner className="size-3.5" />
             <span>
               {query ? (
-                <>Searching documents for &ldquo;{query}&rdquo;&hellip;</>
+                t("chatActivity.searchingDocsFor", { query })
               ) : (
-                <>Searching documents&hellip;</>
+                t("chatActivity.searchingDocs")
               )}
             </span>
           </div>
@@ -167,9 +169,10 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
             {citations.length > 0 ? (
               <>
                 <div>
-                  Retrieved {citations.length} passage
-                  {citations.length === 1 ? "" : "s"} from {docCount} document
-                  {docCount === 1 ? "" : "s"}.
+                  {t("chatActivity.retrievedPassages", {
+                    passages: t(citations.length === 1 ? "chatActivityDetails.passageOne" : "chatActivityDetails.passageCount", { count: citations.length }),
+                    documents: t(docCount === 1 ? "chatActivityDetails.documentOne" : "chatActivityDetails.documentCount", { count: docCount }),
+                  })}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {shown.map((citation, i) => (
@@ -187,7 +190,7 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
                     onClick={() => setShowAll(true)}
                     className="self-start text-xs underline-offset-2 hover:text-foreground hover:underline"
                   >
-                    Show {documents.length - shown.length} more
+                    {t("chatActivity.moreDocuments", { count: documents.length - shown.length })}
                   </button>
                 ) : null}
                 {passageCount > 0 ? (
@@ -198,8 +201,8 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
                     className="self-start text-xs underline-offset-2 hover:text-foreground hover:underline"
                   >
                     {showPassages
-                      ? "Hide passages"
-                      : `Show passages (${passageCount})`}
+                      ? t("chatActivity.hidePassages")
+                      : t("chatActivity.showPassages", { count: passageCount })}
                   </button>
                 ) : null}
                 {showPassages ? (
@@ -214,7 +217,7 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
                 {resultText}
               </ScrollPane>
             ) : (
-              <div>No matching passages.</div>
+              <div>{t("chatActivity.noPassages")}</div>
             )}
             {query.length > QUERY_INLINE_MAX ? (
               <ScrollPane
@@ -229,7 +232,7 @@ const KnowledgeBaseToolUIImpl: ToolCallMessagePartComponent = ({
                 data-slot="knowledge-base-query"
                 className="break-words text-xs"
               >
-                Query: &ldquo;{query}&rdquo;
+                {t("chatActivity.knowledgeQuery", { query })}
               </div>
             ) : null}
           </div>

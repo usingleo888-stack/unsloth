@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -221,6 +222,7 @@ function ToolFallbackTrigger({
   /** Keep the label to one line when open, for a label that repeats an argument the content shows in full. */
   singleLine?: boolean;
 }) {
+  const t = useT();
   const wrapWhenOpen = !singleLine;
   const statusType = status?.type ?? "complete";
   const isRunning = isToolCallRunning(status);
@@ -234,7 +236,7 @@ function ToolFallbackTrigger({
       : statusIconMap[statusType];
   const displayName =
     name === COMPUTER_USE_TOOL
-      ? `Computer use${detail ? ` · ${detail}` : ""}`
+      ? `${t("chatTools.computerUse")}${detail ? ` · ${detail}` : ""}`
       : (formatMcpToolName(name, mcpServer, mcpTool) ?? name);
 
   return (
@@ -414,13 +416,14 @@ function ToolFallbackImages({
   images: McpImageResult["images"];
   className?: string;
 }) {
+  const t = useT();
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       {images.map((img, i) => (
         <img
           key={i}
           src={`data:${img.mimeType};base64,${img.data}`}
-          alt={`Tool result ${i + 1}`}
+          alt={t("chatTools.toolResult", { count: i + 1 })}
           loading="lazy"
           className="max-w-full rounded-lg border border-border"
         />
@@ -436,6 +439,7 @@ function ToolFallbackResult({
 }: ComponentProps<"div"> & {
   result?: unknown;
 }) {
+  const t = useT();
   if (result === undefined) {
     return null;
   }
@@ -450,7 +454,7 @@ function ToolFallbackResult({
       className={cn("aui-tool-fallback-result pt-2", className)}
       {...props}
     >
-      <p className="aui-tool-fallback-result-header font-semibold">Result:</p>
+      <p className="aui-tool-fallback-result-header font-semibold">{t("chatTools.resultLabel")}</p>
       {imageResult ? (
         <>
           {imageResult.text && (
@@ -476,6 +480,7 @@ function ToolFallbackError({
 }: ComponentProps<"div"> & {
   status?: ToolCallMessagePartStatus;
 }) {
+  const t = useT();
   if (status?.type !== "incomplete") {
     return null;
   }
@@ -492,7 +497,7 @@ function ToolFallbackError({
   }
 
   const isCancelled = status.reason === "cancelled";
-  const headerText = isCancelled ? "Cancelled reason:" : "Error:";
+  const headerText = isCancelled ? t("chatTools.cancelledReason") : t("chatTools.errorLabel");
 
   return (
     <div

@@ -4,12 +4,13 @@
 import { getLocale } from "./locale-store";
 import { LOCALES } from "./locale-tags";
 import { en } from "./locales/en";
-import type { InterpolationValues, MessageKey, MessageTree } from "./types";
+import { interpolate, readMessage, type TranslationKey } from "./message-format";
+import type { InterpolationValues, MessageTree } from "./types";
 
 export { LOCALES };
 
 export type Locale = keyof typeof LOCALES;
-export type TranslationKey = MessageKey<typeof en>;
+export type { TranslationKey } from "./message-format";
 
 const loadedMessages: Partial<Record<Locale, MessageTree>> = {
   en,
@@ -137,36 +138,6 @@ export function loadLocaleMessages(
 export function forgetLocaleLoad(locale: Locale, load?: Promise<void>): void {
   if (load !== undefined && localeLoads.get(locale) !== load) return;
   localeLoads.delete(locale);
-}
-
-const PLACEHOLDER_PATTERN = /\{([a-zA-Z0-9_]+)\}/g;
-
-function readMessage(tree: unknown, key: string): string | undefined {
-  let cursor = tree;
-  for (const segment of key.split(".")) {
-    if (
-      cursor === null ||
-      typeof cursor !== "object" ||
-      !Object.prototype.hasOwnProperty.call(cursor, segment)
-    ) {
-      return undefined;
-    }
-    cursor = (cursor as Record<string, unknown>)[segment];
-  }
-  return typeof cursor === "string" ? cursor : undefined;
-}
-
-function interpolate(
-  template: string,
-  values: InterpolationValues | undefined,
-): string {
-  if (!values) return template;
-
-  return template.replace(PLACEHOLDER_PATTERN, (match, name: string) => {
-    if (!Object.prototype.hasOwnProperty.call(values, name)) return match;
-    const value = values[name];
-    return value === null || value === undefined ? "" : String(value);
-  });
 }
 
 function warnMissingEnglishMessage(key: string): void {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -96,6 +97,7 @@ export function ConnectionRow({
   onDelete: () => void;
   onEnabledChange: (enabled: boolean) => void;
 }) {
+  const t = useT();
   const readOnly = provider.sharedByOwner === true;
   // One description line, as other settings rows have: the fix when something is wrong, else the models.
   const healthy = status.tone === "ok" || status.tone === "muted";
@@ -144,7 +146,7 @@ export function ConnectionRow({
           type="button"
           disabled={busy}
           onClick={onEdit}
-          aria-label={`Edit ${provider.name}`}
+          aria-label={t("settings.connectionUi.editNamed", { name: provider.name })}
           className={cn(
             "flex min-w-0 items-center gap-2.5 rounded-md text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
             !enabled && "opacity-60",
@@ -163,8 +165,8 @@ export function ConnectionRow({
             disabled={busy || checking}
             aria-busy={checking}
             onClick={onCheck}
-            title="Check connection"
-            aria-label={`Check ${provider.name}`}
+            title={t("settings.connectionUi.checkConnection")}
+            aria-label={t("settings.connectionUi.checkNamed", { name: provider.name })}
           >
             {checking ? (
               <Spinner className="size-4" />
@@ -182,8 +184,8 @@ export function ConnectionRow({
               className="size-7 hover:text-foreground"
               disabled={busy}
               onClick={onEdit}
-              title="Edit connection"
-              aria-label={`Edit ${provider.name} settings`}
+              title={t("settings.connectionUi.editConnection")}
+              aria-label={t("settings.connectionUi.editSettingsNamed", { name: provider.name })}
             >
               <HugeiconsIcon icon={Edit03Icon} className="size-4" />
             </Button>
@@ -194,8 +196,8 @@ export function ConnectionRow({
               className="size-7 hover:text-destructive"
               disabled={busy}
               onClick={onDelete}
-              title="Delete connection"
-              aria-label={`Delete ${provider.name}`}
+              title={t("settings.connectionUi.deleteConnection")}
+              aria-label={t("settings.connectionUi.deleteActionNamed", { name: provider.name })}
             >
               <HugeiconsIcon icon={TrashIcon} className="size-4" />
             </Button>
@@ -204,9 +206,9 @@ export function ConnectionRow({
               checked={enabled}
               disabled={busy}
               onCheckedChange={onEnabledChange}
-              aria-label={`${enabled ? "Turn off" : "Turn on"} ${provider.name}`}
+              aria-label={t(enabled ? "settings.connectionUi.turnOffNamed" : "settings.connectionUi.turnOnNamed", { name: provider.name })}
               title={
-                enabled ? "Turn this connection off" : "Turn this connection on"
+                enabled ? t("settings.connectionUi.turnOffHint") : t("settings.connectionUi.turnOnHint")
               }
             />
           </>

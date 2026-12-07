@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT, translate } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 import { formatBytes } from "@/features/hub";
 import { ChevronRightStandardIcon } from "@/lib/chevron-icons";
@@ -110,17 +111,18 @@ function RowActions({
   onCopy: (path: string) => void;
   onAdd: (path: string) => void;
 }): ReactElement {
+  const t = useT();
   return (
     <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
       {file && (
         <IconButton
-          label="Add to chat"
+          label={t("chatWorkspace.addToChat")}
           icon={PlusSignIcon}
           onClick={() => onAdd(path)}
         />
       )}
       <IconButton
-        label="Copy path"
+        label={t("chatWorkspace.copyPath")}
         icon={Copy01Icon}
         onClick={() => onCopy(path)}
       />
@@ -153,13 +155,14 @@ function StatusRow({
 }
 
 function RetryButton({ onClick }: { onClick: () => void }): ReactElement {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
       className="rounded-full px-2 py-0.5 text-ui-12 font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      Retry
+      {t("chatWorkspace.retryAction")}
     </button>
   );
 }
@@ -223,6 +226,7 @@ export function ProjectFilesPanel({
 }: {
   projectId: string;
 }): ReactElement {
+  const t = useT();
   const [dirs, setDirs] = useState<Record<string, DirState>>({});
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [mode, setMode] = useState<"all" | "changes">("all");
@@ -352,14 +356,14 @@ export function ProjectFilesPanel({
 
   const copyPath = useCallback((path: string) => {
     void copyToClipboard(path).then((copied) => {
-      if (copied) toast.success("Path copied");
-      else toast.error("Could not copy the path");
+      if (copied) toast.success(translate("chatWorkspace.pathCopied"));
+      else toast.error(translate("chatWorkspace.copyPathFailed"));
     });
   }, []);
 
   const addToChat = useCallback((path: string) => {
     useChatArtifactsStore.getState().stageFixPrompt(addToChatText(path));
-    toast.success("Added to the message");
+    toast.success(translate("chatWorkspace.addedToMessage"));
   }, []);
 
   const rows = useMemo(() => flattenFileTree(dirs, open), [dirs, open]);
@@ -375,7 +379,7 @@ export function ProjectFilesPanel({
       body = (
         <StatusRow>
           <Spinner className="size-3" />
-          Searching…
+          {t("chatWorkspace.searching")}
         </StatusRow>
       );
     } else if (search.status === "error") {
@@ -389,7 +393,7 @@ export function ProjectFilesPanel({
       body = (
         <>
           {search.data.results.length === 0 ? (
-            <StatusRow>No files match</StatusRow>
+            <StatusRow>{t("chatWorkspace.noMatchingFiles")}</StatusRow>
           ) : (
             search.data.results.map((result) => (
               <FlatFileRow
@@ -402,7 +406,7 @@ export function ProjectFilesPanel({
           )}
           {search.data.truncated && (
             <StatusRow>
-              The folder is large, so only part of it was searched.
+              {t("chatWorkspace.partialFileSearch")}
             </StatusRow>
           )}
         </>
@@ -413,7 +417,7 @@ export function ProjectFilesPanel({
     body = (
       <>
         {list.length === 0 ? (
-          <StatusRow>No changes</StatusRow>
+          <StatusRow>{t("chatWorkspace.noChanges")}</StatusRow>
         ) : (
           list.map((change) => (
             <FlatFileRow
@@ -426,7 +430,7 @@ export function ProjectFilesPanel({
           ))
         )}
         {changes.data.truncated && (
-          <StatusRow>Showing the first {list.length} changes</StatusRow>
+          <StatusRow>{t("chatWorkspace.firstChanges", { count: list.length })}</StatusRow>
         )}
       </>
     );
@@ -437,21 +441,21 @@ export function ProjectFilesPanel({
         return row.depth === 0 ? (
           <StatusRow key={key}>
             <Spinner className="size-3" />
-            Loading…
+            {t("chatWorkspace.loading")}
           </StatusRow>
         ) : null;
       }
       if (row.type === "empty") {
         return (
           <StatusRow key={key} depth={row.depth}>
-            Empty
+            {t("chatWorkspace.emptyFolder")}
           </StatusRow>
         );
       }
       if (row.type === "truncated") {
         return (
           <StatusRow key={key} depth={row.depth}>
-            Showing the first {row.count} items
+            {t("chatWorkspace.firstItems", { count: row.count })}
           </StatusRow>
         );
       }
@@ -549,8 +553,8 @@ export function ProjectFilesPanel({
           />
           <input
             type="text"
-            aria-label="Search files"
-            placeholder="Search files"
+            aria-label={t("chatWorkspace.searchFiles")}
+            placeholder={t("chatWorkspace.searchFiles")}
             autoComplete="off"
             autoCapitalize="off"
             autoCorrect="off"
@@ -577,7 +581,7 @@ export function ProjectFilesPanel({
                 onClick={() => setMode(value)}
                 className="flex h-8 items-center gap-1.5 rounded-full px-3 text-ui-13 font-medium transition-colors data-[active=false]:text-muted-foreground data-[active=false]:hover:text-foreground data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-sm"
               >
-                {value === "all" ? "All files" : "Changes"}
+                {value === "all" ? t("chatWorkspace.allFiles") : t("chatWorkspace.changes")}
                 {value === "changes" && changeCount > 0 && (
                   <span className="rounded-full bg-wash-10 px-1.5 text-ui-11 tabular-nums">
                     {changes.status === "ready" && changes.data.truncated
@@ -590,7 +594,7 @@ export function ProjectFilesPanel({
           </div>
         )}
         <IconButton
-          label="Refresh"
+          label={t("chatWorkspace.refresh")}
           icon={Refresh01Icon}
           onClick={refresh}
           className="size-9 rounded-full"

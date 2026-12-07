@@ -3,6 +3,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { type TranslationKey, translateEnglish } from "../src/i18n/message-format.ts";
 import {
   loadWithStubs,
   stubJsxRuntime,
@@ -67,7 +68,7 @@ function permissionUi(
       sandboxControls: boolean;
       onOsSandboxMissing?: () => void;
     }) => StubElement;
-    PERMISSION_MODE_OPTIONS: readonly { value: string; label: string }[];
+    PERMISSION_MODE_OPTIONS: readonly { value: string; labelKey: TranslationKey }[];
     permissionModeOption: (mode: string) => { value: string; label: string };
     FullAccessConfirmDialog: (props: {
       open: boolean;
@@ -105,6 +106,7 @@ function permissionUi(
           }),
       },
       "@/i18n": { useT: () => (key: string) => key },
+      "@/i18n/message-format": { translateEnglish },
       "@/features/auth/account-session": accountSession,
       "./api/sandbox-capability": capabilityStub,
       "./sandbox-pick": loadWithStubs(
@@ -188,7 +190,7 @@ test("the stored values keep their order and their names", () => {
   assert.deepEqual(
     ui.component.PERMISSION_MODE_OPTIONS.map((option) => [
       option.value,
-      option.label,
+      translateEnglish(option.labelKey),
     ]),
     [
       ["ask", "Ask for approval"],

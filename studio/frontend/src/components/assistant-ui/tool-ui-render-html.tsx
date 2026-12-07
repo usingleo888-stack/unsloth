@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import { ArtifactCard } from "@/features/chat";
 import { appSessionStartedAt } from "@/lib/app-session-start";
 import {
@@ -26,12 +27,13 @@ const RenderHtmlToolUIImpl: ToolCallMessagePartComponent = ({
   status,
   toolCallId,
 }) => {
+  const t = useT();
   const { propStatus } = useToolArgsStatus<RenderHtmlArgs>();
   const parsedArgs = (args as RenderHtmlArgs) ?? {};
   const code = typeof parsedArgs.code === "string" ? parsedArgs.code : "";
   const hasCode = code.trim().length > 0;
   const title =
-    typeof parsedArgs.title === "string" ? parsedArgs.title : "HTML preview";
+    typeof parsedArgs.title === "string" ? parsedArgs.title : t("chatActivity.htmlPreview");
   const isRunning = isToolCallRunning(status);
   const codeIsStreaming = propStatus.code === "streaming";
 
@@ -84,16 +86,16 @@ const RenderHtmlToolUIImpl: ToolCallMessagePartComponent = ({
         <span className="grid min-w-0 flex-1 gap-1">
           <span className="truncate text-sm font-medium leading-tight text-foreground">
             {errorText
-              ? "HTML preview error"
+              ? t("chatActivity.htmlPreviewError")
               : isStaleGeneratingArtifact
-                ? "HTML preview interrupted"
-                : "HTML preview unavailable"}
+                ? t("chatActivity.htmlPreviewInterrupted")
+                : t("chatActivity.htmlPreviewUnavailable")}
           </span>
           <span className="truncate text-ui-11 leading-none text-muted-foreground">
             {errorText ??
               (isStaleGeneratingArtifact
-                ? "Refresh stopped this preview"
-                : "HTML preview")}
+                ? t("chatActivity.htmlPreviewStopped")
+                : t("chatActivity.htmlPreview"))}
           </span>
         </span>
       </div>

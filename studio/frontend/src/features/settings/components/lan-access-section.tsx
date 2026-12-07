@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { type TranslationKey, useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -61,18 +62,18 @@ type LanAccessOperation = "start" | "stop" | "auto" | "port" | "addresses";
 type PortMode = "automatic" | "custom";
 type AddressMode = "automatic" | "chosen";
 
-const STATE_LABEL: Record<LanAccessStatus["state"], string> = {
-  off: "Off",
-  online: "Online",
-  error: "Error",
+const STATE_LABEL: Record<LanAccessStatus["state"], TranslationKey> = {
+  off: "settings.networkAccess.off",
+  online: "settings.networkAccess.online",
+  error: "settings.networkAccess.error",
 };
 
 const OWNER_LABEL: Record<
   Exclude<LanAccessStatus["managedBy"], null>,
-  string
+  TranslationKey
 > = {
-  launch: "Launch managed",
-  settings: "Settings managed",
+  launch: "settings.networkAccess.launchManaged",
+  settings: "settings.networkAccess.settingsManaged",
 };
 
 function stateDotClass(state?: LanAccessStatus["state"]): string {
@@ -83,7 +84,8 @@ function stateDotClass(state?: LanAccessStatus["state"]): string {
 }
 
 function AccessStatus({ status }: { status: LanAccessStatus | null }) {
-  const owner = status?.managedBy ? OWNER_LABEL[status.managedBy] : null;
+  const t = useT();
+  const owner = status?.managedBy ? t(OWNER_LABEL[status.managedBy]) : null;
   return (
     <output
       className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground"
@@ -92,7 +94,7 @@ function AccessStatus({ status }: { status: LanAccessStatus | null }) {
       <span
         className={cn("size-2 rounded-full", stateDotClass(status?.state))}
       />
-      {status ? STATE_LABEL[status.state] : "Unavailable"}
+      {status ? t(STATE_LABEL[status.state]) : t("settings.networkAccess.unavailable")}
       {owner ? ` · ${owner}` : ""}
     </output>
   );
@@ -103,6 +105,7 @@ function KeylessScopeBadge({
 }: {
   scope?: LanAccessStatus["keylessScope"];
 }) {
+  const t = useT();
   const on = scope === "inference" || scope === "full";
   return (
     <span
@@ -119,15 +122,16 @@ function KeylessScopeBadge({
         )}
       />
       {scope === "inference"
-        ? "Inference"
+        ? t("settings.networkAccess.inference")
         : scope === "full"
-          ? "Local full"
-          : "Off"}
+          ? t("settings.networkAccess.localFull")
+          : t("settings.networkAccess.off")}
     </span>
   );
 }
 
 function LanUrlQrButton({ url }: { url: string }) {
+  const t = useT();
   return (
     <Dialog>
       <DialogTrigger asChild={true}>
@@ -136,17 +140,17 @@ function LanUrlQrButton({ url }: { url: string }) {
           size="sm"
           variant="outline"
           className="gap-1.5"
-          aria-label={`Show QR code for ${url}`}
+          aria-label={t("settings.networkAccess.showQr", { url })}
         >
           <HugeiconsIcon icon={QrCode01Icon} className="size-3.5" />
-          QR
+          {t("settings.networkAccess.qr")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xs">
         <DialogHeader>
-          <DialogTitle>Open on your phone</DialogTitle>
+          <DialogTitle>{t("settings.networkAccess.openOnPhone")}</DialogTitle>
           <DialogDescription>
-            Scan from a device on the same network to open this address.
+            {t("settings.networkAccess.scanLan")}
           </DialogDescription>
         </DialogHeader>
         <div className="mx-auto mt-2 rounded-lg bg-white p-3">
@@ -183,6 +187,7 @@ function StatusMessage({
 }
 
 function LanUrlPanel({ status }: { status: LanAccessStatus | null }) {
+  const t = useT();
   if (!status || status.urls.length === 0) {
     return null;
   }
@@ -192,13 +197,13 @@ function LanUrlPanel({ status }: { status: LanAccessStatus | null }) {
     // "full" stays localhost-only, so only "inference" reaches LAN callers.
     status.keylessScope === "inference" && status.keylessLanEligible;
   const keylessNote = keylessInference
-    ? "Anyone on this network can use the inference API without a key. "
+    ? t("settings.networkAccess.keylessNote")
     : "";
   return (
     <div className="flex flex-col gap-1.5 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-foreground">
-          {single ? "Network address" : "Network addresses"}
+          {single ? t("settings.networkAccess.addressOne") : t("settings.networkAccess.addressMany")}
         </span>
         {single ? <LanUrlQrButton url={status.urls[0]} /> : null}
       </div>
@@ -210,37 +215,33 @@ function LanUrlPanel({ status }: { status: LanAccessStatus | null }) {
           </div>
           {stale.has(url) ? (
             <span className="text-xs text-destructive leading-snug">
-              This address is no longer on this computer, so nothing reaches it.
-              Stop and start LAN access to use the current one.
+              {t("settings.networkAccess.staleAddress")}
             </span>
           ) : null}
         </div>
       ))}
       {status.publicUrls.length > 0 ? (
         <span className="text-xs text-destructive leading-snug">
-          {keylessNote}
-          {status.publicUrls[0]} is a public internet address, so this reaches
-          beyond your local network. Anyone who has the password or an API key
-          can sign in and run code on this machine.
+          {keylessNote && `${keylessNote} `}
+          {t("settings.networkAccess.publicAddressWarning", { url: status.publicUrls[0] })}
         </span>
       ) : (
         <span className="text-xs text-muted-foreground leading-snug">
-          {keylessNote}
+          {keylessNote && `${keylessNote} `}
           {status.servesWebUi
-            ? "Anyone on this network who has the password or an API key can sign in and run code on this machine."
-            : "This launch serves the API only, so devices on the network can call the API but not open the web UI."}
+            ? t("settings.networkAccess.lanPasswordWarning")
+            : t("settings.networkAccess.apiOnlyWarning")}
         </span>
       )}
       <span className="text-xs text-muted-foreground leading-snug">
-        Can't connect from another device? Allow Unsloth through this computer's
-        firewall, and check both devices are on the same network (guest Wi-Fi
-        often keeps devices apart).
+        {t("settings.networkAccess.firewallHint")}
       </span>
     </div>
   );
 }
 
 export function LanAccessSection() {
+  const t = useT();
   const portErrorId = useId();
   const addressErrorId = useId();
   const [status, setStatus] = useState<LanAccessStatus | null>(null);
@@ -349,10 +350,10 @@ export function LanAccessSection() {
       }
     } catch {
       if (operation === "port") {
-        setPortError("Could not save the LAN port.");
+        setPortError(t("settings.networkAccess.portSaveError"));
       }
       if (operation === "addresses") {
-        setAddressError("Could not save the LAN addresses.");
+        setAddressError(t("settings.networkAccess.addressesSaveError"));
       }
       // polling resumes below and reconciles the visible state
     } finally {
@@ -411,10 +412,11 @@ export function LanAccessSection() {
     );
   };
 
-  const blockMessage = lanAccessBlockMessage(status, isTauri);
+  const blockMessage = lanAccessBlockMessage(status, isTauri, t);
   const errorMessage = lanAccessErrorMessage(
     status?.error ?? null,
     status?.configuredPort ?? null,
+    t,
   );
   const stopAction = status?.state === "online";
   // Start and auto-start bind the saved choice, never an unsaved one
@@ -423,21 +425,21 @@ export function LanAccessSection() {
     (stopAction ? !status?.canStop : !status?.canStart || addressesDirty);
   const actionLabel =
     busy === "start"
-      ? "Starting…"
+      ? t("settings.networkAccess.starting")
       : busy === "stop"
-        ? "Stopping…"
+        ? t("settings.networkAccess.stopping")
         : stopAction
-          ? "Stop"
-          : "Start";
+          ? t("settings.networkAccess.stop")
+          : t("settings.networkAccess.start");
 
   return (
     <SettingsSection
-      title="LAN access"
+      title={t("settings.networkAccess.lanTitle")}
       badge={<AccessStatus status={status} />}
     >
       <SettingsRow
-        label="Local network"
-        description="Use Unsloth and its APIs from devices on your Wi-Fi or wired network."
+        label={t("settings.networkAccess.localNetwork")}
+        description={t("settings.networkAccess.localNetworkDescription")}
       >
         <Button
           type="button"
@@ -470,8 +472,8 @@ export function LanAccessSection() {
 
       {status?.portConfigurationSupported ? (
         <SettingsRow
-          label="Port"
-          description="Automatic tries 8888, then 8889–8908. Custom uses only that port. Stop LAN access to change it."
+          label={t("settings.networkAccess.port")}
+          description={t("settings.networkAccess.portDescription")}
           // Always mounted, even when empty: a live region has to exist before its
           // text changes for the change to be announced.
           below={
@@ -483,7 +485,7 @@ export function LanAccessSection() {
             >
               {portErrorVisible
                 ? portInvalid
-                  ? "Enter a port from 1 to 65535."
+                  ? t("settings.networkAccess.portRange")
                   : portError
                 : null}
             </span>
@@ -500,13 +502,13 @@ export function LanAccessSection() {
             >
               <SelectTrigger
                 className="w-32 data-[size=default]:h-control"
-                aria-label="LAN port mode"
+                aria-label={t("settings.networkAccess.portMode")}
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="automatic">Automatic</SelectItem>
-                <SelectItem value="custom">Custom</SelectItem>
+                <SelectItem value="automatic">{t("settings.networkAccess.automatic")}</SelectItem>
+                <SelectItem value="custom">{t("settings.networkAccess.custom")}</SelectItem>
               </SelectContent>
             </Select>
             {portMode === "custom" ? (
@@ -516,7 +518,7 @@ export function LanAccessSection() {
                 max={65535}
                 value={portDraft}
                 disabled={busy !== null || lanAccessPortReadOnly(status)}
-                aria-label="Custom LAN port"
+                aria-label={t("settings.networkAccess.customPort")}
                 aria-invalid={portInvalid}
                 aria-describedby={portErrorVisible ? portErrorId : undefined}
                 className="h-control w-24"
@@ -537,7 +539,7 @@ export function LanAccessSection() {
                 !portDirty
               }
             >
-              Save
+              {t("common.save")}
             </Button>
           </div>
         </SettingsRow>
@@ -545,8 +547,8 @@ export function LanAccessSection() {
       {status?.addressConfigurationSupported ? (
         <>
           <SettingsRow
-            label="Addresses"
-            description="Automatic uses every address this machine has, public ones included. Choose limits it to the ones you tick, like a Tailscale address. Stop LAN access to change it; save before starting."
+            label={t("settings.networkAccess.addresses")}
+            description={t("settings.networkAccess.addressesDescription")}
             below={
               <span
                 id={addressErrorId}
@@ -556,7 +558,7 @@ export function LanAccessSection() {
               >
                 {addressErrorVisible
                   ? addressesEmpty
-                    ? "Tick at least one address, or use Automatic."
+                    ? t("settings.networkAccess.requiredAddress")
                     : addressError
                   : null}
               </span>
@@ -577,13 +579,13 @@ export function LanAccessSection() {
               >
                 <SelectTrigger
                   className="w-32 data-[size=default]:h-control"
-                  aria-label="LAN address mode"
+                  aria-label={t("settings.networkAccess.addressMode")}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="automatic">Automatic</SelectItem>
-                  <SelectItem value="chosen">Choose</SelectItem>
+                  <SelectItem value="automatic">{t("settings.networkAccess.automatic")}</SelectItem>
+                  <SelectItem value="chosen">{t("settings.networkAccess.choose")}</SelectItem>
                 </SelectContent>
               </Select>
               <Button
@@ -594,7 +596,7 @@ export function LanAccessSection() {
                   addressesReadOnly || addressesEmpty || !addressesDirty
                 }
               >
-                Save
+                {t("common.save")}
               </Button>
             </div>
           </SettingsRow>
@@ -605,10 +607,10 @@ export function LanAccessSection() {
                 addressErrorVisible ? addressErrorId : undefined
               }
             >
-              <legend className="sr-only">LAN addresses to use</legend>
+              <legend className="sr-only">{t("settings.networkAccess.addressList")}</legend>
               {addressChoices.length === 0 ? (
                 <span className="text-xs text-muted-foreground">
-                  No network address found on this machine.
+                  {t("settings.networkAccess.addressEmpty")}
                 </span>
               ) : null}
               {addressChoices.map((choice) => (
@@ -630,17 +632,17 @@ export function LanAccessSection() {
                     </code>
                     {choice.public ? (
                       <span className="text-xs text-destructive">
-                        Public internet address
+                        {t("settings.networkAccess.publicAddress")}
                       </span>
                     ) : null}
                     {choice.hostOnly ? (
                       <span className="text-xs text-muted-foreground">
-                        Virtual network on this machine
+                        {t("settings.networkAccess.virtualAddress")}
                       </span>
                     ) : null}
                     {choice.detected ? null : (
                       <span className="text-xs text-muted-foreground">
-                        Not on this machine right now
+                        {t("settings.networkAccess.missingAddress")}
                       </span>
                     )}
                   </label>
@@ -651,14 +653,14 @@ export function LanAccessSection() {
         </>
       ) : null}
       <SettingsRow
-        label="Keyless API status"
-        description={keylessLanAccessDescription(status)}
+        label={t("settings.networkAccess.keylessStatus")}
+        description={keylessLanAccessDescription(status, t)}
       >
         <KeylessScopeBadge scope={status?.keylessScope} />
       </SettingsRow>
       <SettingsRow
-        label="Start automatically"
-        description="Put Unsloth on the network each time it starts. Stopping now won’t turn this off."
+        label={t("settings.networkAccess.autoStart")}
+        description={t("settings.networkAccess.lanAutoStart")}
       >
         <Switch
           checked={status?.autoStart ?? false}
@@ -668,7 +670,7 @@ export function LanAccessSection() {
             (addressesDirty && !status?.autoStart)
           }
           onCheckedChange={setAutoStart}
-          aria-label="Start automatically"
+          aria-label={t("settings.networkAccess.autoStart")}
         />
       </SettingsRow>
     </SettingsSection>

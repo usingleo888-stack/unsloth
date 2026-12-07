@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import type { ToolCallMessagePartComponent } from "@assistant-ui/react";
 import { useToolArgsStatus } from "@assistant-ui/react";
 import { TerminalIcon } from "lucide-react";
@@ -33,6 +34,7 @@ const TerminalToolUIImpl: ToolCallMessagePartComponent = ({
   result,
   status,
 }) => {
+  const t = useT();
   const command = toolArgText((args as { command?: unknown })?.command);
   const isRunning = isToolCallRunning(status);
   // Args still streaming = the model is WRITING the command, not running it yet.
@@ -69,7 +71,7 @@ const TerminalToolUIImpl: ToolCallMessagePartComponent = ({
       awaitingApproval={awaitingApproval}
     >
       <ToolFallbackTrigger
-        toolName={command ? `$ ${command.slice(0, 60)}` : "Terminal"}
+        toolName={command ? `$ ${command.slice(0, 60)}` : t("chatDetails.terminal")}
         status={status}
         icon={TerminalIcon}
       />
@@ -90,10 +92,10 @@ const TerminalToolUIImpl: ToolCallMessagePartComponent = ({
                 <Spinner className="size-3.5" />
                 <span>
                   {awaitingApproval
-                    ? "Waiting for approval…"
+                    ? t("chatActivity.waitingForApproval")
                     : isWriting
-                      ? "Writing command…"
-                      : "Running…"}
+                      ? t("chatActivity.writingCommand")
+                      : t("chatActivity.running")}
                 </span>
               </div>
               <ToolLiveOutput toolCallId={toolCallId} />
@@ -101,7 +103,7 @@ const TerminalToolUIImpl: ToolCallMessagePartComponent = ({
           ) : displayOutput ? (
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">output</span>
+                <span className="text-xs font-medium text-muted-foreground">{t("chatActivityDetails.terminalOutput")}</span>
                 <CopyBtn text={displayOutput} />
               </div>
               <ToolResultOutput text={displayOutput} />

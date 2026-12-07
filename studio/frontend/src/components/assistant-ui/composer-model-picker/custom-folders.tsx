@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT, translate } from "@/i18n";
 import {
   Tooltip,
   TooltipContent,
@@ -50,6 +51,7 @@ export function useCustomFolders({
   enabled: boolean;
   onFoldersChange?: () => void;
 }): { actions: ReactNode; body: ReactNode } {
+  const t = useT();
   const { folders } = useScanFolders(enabled);
   const [recommended, setRecommended] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -83,14 +85,14 @@ export function useCustomFolders({
       try {
         const { folder, alreadyAdded } = await addScanFolderToStore(trimmed);
         if (alreadyAdded) {
-          toast.info("Already in your folders", {
+          toast.info(translate("chatPicker.folderAlreadyAdded"), {
             description: folderDisplayName(folder.path),
           });
         }
         onFoldersChange?.();
       } catch (e) {
-        toast.error("Couldn't add folder", {
-          description: e instanceof Error ? e.message : "Failed to add folder",
+        toast.error(translate("chatPicker.addFolderFailed"), {
+          description: e instanceof Error ? e.message : translate("chatPicker.folderAccessFailed"),
         });
       } finally {
         setBusy(false);
@@ -113,10 +115,10 @@ export function useCustomFolders({
       try {
         await removeScanFolderFromStore(folder.id);
         onFoldersChange?.();
-        toast.success("Folder removed", {
+        toast.success(translate("chatPicker.folderRemoved"), {
           description: folderDisplayName(folder.path),
           action: {
-            label: "Undo",
+            label: translate("chatPicker.undo"),
             onClick: () => {
               addScanFolderToStore(folder.path, Boolean(folder.recursive))
                 .then(() => onFoldersChange?.())

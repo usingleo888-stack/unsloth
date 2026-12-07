@@ -155,27 +155,27 @@ export function LibraryAttachmentPicker({ onClose }: { onClose: () => void }) {
     >
       <DialogContent className="gap-4 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Attach from Library</DialogTitle>
+          <DialogTitle>{t("chatMessages.attachFromLibrary")}</DialogTitle>
           <DialogDescription>
-            Choose a saved file to attach to this message.
+            {t("chatActivity.chooseLibraryFile")}
           </DialogDescription>
         </DialogHeader>
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search Library files..."
+            placeholder={t("chatActivity.searchLibrary")}
             value={query}
             onValueChange={setQuery}
             disabled={pending}
           />
-          <CommandList aria-label="Library files">
+          <CommandList aria-label={t("chatActivity.libraryFiles")}>
             {loading || pending ? (
               <Spinner
                 className="mx-auto my-4 size-5"
-                label={pending ? "Attaching file" : "Loading Library"}
+                label={pending ? t("chatActivity.attaching") : t("chatActivity.loadingLibrary")}
               />
             ) : null}
             {!loading && !pending ? (
-              <CommandEmpty>No files found.</CommandEmpty>
+              <CommandEmpty>{t("chatActivity.noLibraryFiles")}</CommandEmpty>
             ) : null}
             {results.map((item) => (
               <CommandItem

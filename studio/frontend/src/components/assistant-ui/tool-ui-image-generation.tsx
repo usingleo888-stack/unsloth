@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT, translate } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { FIND_SKIP_ATTRIBUTE } from "@/features/find-in-page";
 import { cn } from "@/lib/utils";
@@ -97,10 +98,13 @@ const sandboxMediaResult = (result: unknown): SandboxMediaResult | null =>
 const toolErrorText = (result: unknown): string =>
   typeof result === "string" ? result.trim() : "";
 
-const notGeneratedLabel = (kind: "Image" | "Video", text: string): string =>
-  text.startsWith("Error:")
-    ? `${kind} generation failed`
-    : `${kind} not generated`;
+function notGeneratedLabel(kind: "image" | "video", text: string, t: ReturnType<typeof useT>) {
+  const failed = text.startsWith("Error:");
+  if (kind === "image") {
+    return t(failed ? "chatActivityDetails.imageFailed" : "chatActivityDetails.imageNotGenerated");
+  }
+  return t(failed ? "chatActivityDetails.videoFailed" : "chatActivityDetails.videoNotGenerated");
+}
 
 const baseName = (name: string): string => name.split("/").pop() || name;
 
@@ -136,11 +140,11 @@ const imageFilenameFromPrompt = (prompt: string, mime: string): string => {
 
 const formatGeneratedImageLabel = (prompt: string): string => {
   if (!prompt) {
-    return "Generated image";
+    return translate("chatMessages.generatedImage");
   }
   return prompt.length > 80
-    ? `Generated image: ${prompt.slice(0, 80)}…`
-    : `Generated image: ${prompt}`;
+    ? translate("chatActivityDetails.generatedImagePrompt", { prompt: `${prompt.slice(0, 80)}…` })
+    : translate("chatActivityDetails.generatedImagePrompt", { prompt });
 };
 
 // Takes text: `size?.match` guards nullish only, so `"size": 1024` reached `.match` on a number.
@@ -203,6 +207,7 @@ function SandboxMediaFigure({
   title: string;
   caption: string;
 }) {
+  const t = useT();
   const { ref, state } = useSandboxImage<HTMLDivElement>(url, kind === "video" ? videoMimeForName(filename) : undefined);
   const loaded = state.status === "loaded" ? state.url : null;
   const handleDownload = () => {
@@ -212,7 +217,7 @@ function SandboxMediaFigure({
       return;
     }
     void downloadUrl(loaded, filename).catch((error) => {
-      if (!isDownloadCancelled(error)) toast.error("Could not save video.");
+      if (!isDownloadCancelled(error)) toast.error(t("chatActivity.videoSaveFailed"));
     });
   };
   return (
@@ -226,13 +231,13 @@ function SandboxMediaFigure({
       >
         {state.status === "failed" ? (
           <p className="text-xs leading-5 text-muted-foreground">
-            {kind === "image" ? "Image not available" : "Video not available"}
+            {kind === "image" ? t("chatActivity.imageUnavailable") : t("chatActivity.videoUnavailable")}
           </p>
         ) : !loaded ? (
           <div
             role="status"
             aria-busy="true"
-            aria-label={kind === "image" ? "Loading image…" : "Loading video…"}
+            aria-label={kind === "image" ? t("chatActivity.loadingImage") : t("chatActivity.loadingVideo")}
             className="aspect-square w-full rounded-2xl bg-muted/20"
           />
         ) : kind === "image" ? (
@@ -262,7 +267,7 @@ function SandboxMediaFigure({
               size="icon-sm"
               className="pointer-events-auto rounded-full bg-black/70 text-white hover:bg-black/85"
               onClick={handleDownload}
-              aria-label={`Download generated ${kind}`}
+              aria-label={t(kind === "video" ? "chatActivityDetails.downloadGeneratedVideo" : "chatMessages.downloadGeneratedImage")}
             >
               <HugeiconsIcon icon={Download01Icon} className="size-4" />
             </Button>
@@ -301,6 +306,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
   result,
   status,
 }) => {
+  const t = useT();
   const { openOverlay } = useGeneratedImageOverlay();
   const parsedArgs = (args as ImageGenerationArgs) ?? {};
   const prompt = toolArgText(parsedArgs.prompt);
@@ -334,7 +340,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
     ? `data:${mime};base64,${imageResult.image_b64}`
     : null;
   const resultPrompt = toolArgText(imageResult?.prompt).trim();
-  const imageTitle = resultPrompt || prompt.trim() || "Generated image";
+  const imageTitle = resultPrompt || prompt.trim() || t("chatMessages.generatedImage");
   const captionPrompt = resultPrompt || prompt.trim();
   const promptLikelyNeedsExpansion = captionPrompt.length > 220;
   const imageMetadata = [size, quality, mime].filter(Boolean).join(" · ");
@@ -411,9 +417,9 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
     (promptOverflowMeasured ? promptCanExpand : promptLikelyNeedsExpansion) &&
     !promptExpanded;
 
-  const runningLabel = "Generating image…";
+  const runningLabel = t("chatActivity.generatingImage");
   const completedLabel = errorText
-    ? notGeneratedLabel("Image", errorText)
+    ? notGeneratedLabel("image", errorText, t)
     : formatGeneratedImageLabel(prompt);
 
   const showPreview = () => {
@@ -494,7 +500,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
                   imageDimensions ? "size-full" : "max-w-full",
                 )}
                 onClick={showPreview}
-                aria-label="Open generated image preview"
+                aria-label={t("chatActivity.openGeneratedPreview")}
               >
                 <img
                   src={imagePart.image}
@@ -522,7 +528,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
                   onClick={handleEditClick}
                 >
                   <HugeiconsIcon icon={Edit03Icon} className="size-3.5" />
-                  Edit
+                  {t("chatDetails.edit")}
                 </Button>
                 <Button
                   type="button"
@@ -530,7 +536,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
                   size="icon-sm"
                   className="pointer-events-auto rounded-full bg-black/70 text-white hover:bg-black/85"
                   onClick={handleDownload}
-                  aria-label="Download generated image"
+                  aria-label={t("chatMessages.downloadGeneratedImage")}
                 >
                   <HugeiconsIcon icon={Download01Icon} className="size-4" />
                 </Button>
@@ -558,7 +564,7 @@ const ImageGenerationToolUIImpl: ToolCallMessagePartComponent = ({
                     }
                     aria-expanded={promptExpanded}
                   >
-                    {promptExpanded ? "Show less" : "Show more"}
+                    {promptExpanded ? t("chatActivity.showLess") : t("chatActivity.showMore")}
                   </button>
                 ) : null}
               </figcaption>
@@ -583,6 +589,7 @@ const VideoGenerationToolUIImpl: ToolCallMessagePartComponent = ({
   result,
   status,
 }) => {
+  const t = useT();
   const prompt = toolArgText((args as { prompt?: unknown })?.prompt).trim();
   const isRunning = isToolCallRunning(status);
   const localResult = sandboxMediaResult(result);
@@ -591,7 +598,7 @@ const VideoGenerationToolUIImpl: ToolCallMessagePartComponent = ({
   );
   const [open, setOpen] = useState(true);
   const errorText = toolErrorText(result);
-  const runningLabel = "Generating video…";
+  const runningLabel = t("chatActivity.generatingVideo");
 
   if (!videoFile && isRunning) {
     return (
@@ -601,10 +608,10 @@ const VideoGenerationToolUIImpl: ToolCallMessagePartComponent = ({
     );
   }
   const completedLabel = errorText
-    ? notGeneratedLabel("Video", errorText)
+    ? notGeneratedLabel("video", errorText, t)
     : prompt
-      ? `Generated video: ${prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt}`
-      : "Generated video";
+      ? t("chatActivityDetails.generatedVideoPrompt", { prompt: prompt.length > 80 ? `${prompt.slice(0, 80)}…` : prompt })
+      : t("chatActivity.generatedVideo");
 
   return (
     <ToolFallbackRoot open={open} onOpenChange={setOpen}>
@@ -622,7 +629,7 @@ const VideoGenerationToolUIImpl: ToolCallMessagePartComponent = ({
             kind="video"
             url={sandboxFilePath(localResult.sessionId, videoFile.name)}
             filename={baseName(videoFile.name)}
-            title={prompt || "Generated video"}
+            title={prompt || t("chatActivity.generatedVideo")}
             caption={prompt}
           />
         ) : null}

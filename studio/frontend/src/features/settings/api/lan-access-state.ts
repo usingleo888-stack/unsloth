@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 export type LanAccessState = "off" | "online" | "error";
 export type LanAccessOwner = "launch" | "settings" | null;
 export type LanKeylessScope = "off" | "inference" | "full";
@@ -180,26 +182,27 @@ export function staleLanUrls(status: LanAccessStatus): string[] {
 
 export function keylessLanAccessDescription(
   status: LanAccessStatus | null,
+  t: Translator = translateEnglish,
 ): string {
   if (!status || status.keylessScope === "off") {
-    return "Authentication is required for LAN API requests.";
+    return t("settings.networkStatus.lanAuthRequired");
   }
   if (status.blockReason === "colab") {
-    return "Colab never receives keyless access, regardless of the saved scope.";
+    return t("settings.networkStatus.lanColabKeyless");
   }
   if (status.keylessScope === "full") {
-    return "Full keyless access is localhost-only and is never granted over LAN or public URLs.";
+    return t("settings.networkStatus.lanFullLocalOnly");
   }
   const tools = status.keylessTools
-    ? " Agent tools are separately enabled."
-    : " Agent tools remain off unless separately granted.";
+    ? t("settings.networkStatus.lanToolsOn")
+    : t("settings.networkStatus.lanToolsOff");
   if (status.keylessLanEligible && status.publicUrls.length > 0) {
-    return `Inference can be keyless on localhost and an active private LAN, but never through the listed public URL.${tools}`;
+    return `${t("settings.networkStatus.lanKeylessPrivateOnly")} ${tools}`;
   }
   if (status.keylessLanEligible) {
-    return `Inference can be keyless on localhost and this active private LAN.${tools}`;
+    return `${t("settings.networkStatus.lanKeylessActive")} ${tools}`;
   }
-  return `Inference is keyless on localhost; LAN callers require an active private listener.${tools}`;
+  return `${t("settings.networkStatus.lanKeylessListenerNeeded")} ${tools}`;
 }
 
 export const LAN_ACCESS_POLL_MS = 5000;
@@ -297,34 +300,35 @@ export function lanAccessStopDisconnectsOrigin(
   });
 }
 
-function launchManagedMessage(status: LanAccessStatus): string {
+function launchManagedMessage(status: LanAccessStatus, t: Translator): string {
   if (status.wildcardBind) {
     const option = status.bindHost ? ` (--host ${status.bindHost})` : "";
-    return `This launch binds every network interface${option}, so Unsloth is on the network already.`;
+    return t("settings.networkStatus.lanWildcard", { option });
   }
   if (!status.bindHost) {
-    return "This launch already puts Unsloth on the network.";
+    return t("settings.networkStatus.lanAlreadyOn");
   }
-  return `This launch binds ${status.bindHost} (--host ${status.bindHost}), so Unsloth is on the network already.`;
+  return t("settings.networkStatus.lanSpecificHost", { host: status.bindHost });
 }
 
 export function lanAccessBlockMessage(
   status: LanAccessStatus | null,
   isDesktop: boolean,
+  t: Translator = translateEnglish,
 ): string | null {
   switch (status?.blockReason) {
     case "server_starting":
-      return "Unsloth is still starting.";
+      return t("settings.networkStatus.serverStarting");
     case "admin_password_change_required":
       return isDesktop
-        ? "Set a remote password before putting this server on the network."
-        : "Change the administrator password before putting this server on the network. In the desktop app, run unsloth studio reset-password.";
+        ? t("settings.networkStatus.lanSetPassword")
+        : t("settings.networkStatus.lanChangePassword");
     case "launch_managed":
-      return launchManagedMessage(status);
+      return launchManagedMessage(status, t);
     case "secure_launch":
-      return "This launch used --secure, which serves only through the Cloudflare link and keeps the raw port closed. Relaunch without --secure to use LAN access.";
+      return t("settings.networkStatus.lanSecureLaunch");
     case "colab":
-      return "LAN access is managed by the Colab runtime, which has no local network to join.";
+      return t("settings.networkStatus.lanColabManaged");
     default:
       return null;
   }
@@ -333,24 +337,25 @@ export function lanAccessBlockMessage(
 export function lanAccessErrorMessage(
   error: string | null,
   configuredPort: number | null = null,
+  t: Translator = translateEnglish,
 ): string | null {
   switch (error) {
     case "no_lan_address":
-      return "No network address found. Connect this machine to Wi-Fi or a wired network, then try again.";
+      return t("settings.networkStatus.lanNoAddress");
     case "bind_failed":
       return configuredPort === null
-        ? "Could not open any automatic LAN port from 8888 to 8908."
-        : `Port ${configuredPort} is unavailable. Stop the app using it or choose another custom port.`;
+        ? t("settings.networkStatus.lanAutomaticPortsUnavailable")
+        : t("settings.networkStatus.lanCustomPortUnavailable", { port: configuredPort });
     case "selected_address_unavailable":
-      return "None of the chosen addresses is on this machine right now. Connect that network, or choose another address.";
+      return t("settings.networkStatus.lanChosenAddressUnavailable");
     case "listener_start_failed":
-      return "The network listener did not start. Check the logs for details.";
+      return t("settings.networkStatus.lanListenerFailed");
     case "stop_timed_out":
-      return "LAN access could not confirm the port closed. Check the logs, then try again.";
+      return t("settings.networkStatus.lanStopTimeout");
     case null:
     case undefined:
       return null;
     default:
-      return "LAN access failed to start.";
+      return t("settings.networkStatus.lanStartFailed");
   }
 }

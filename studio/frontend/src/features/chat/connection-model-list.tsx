@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { type TranslationKey, useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -34,26 +35,27 @@ export function formatContextWindow(tokens: number): string {
   return tokens >= 1_000 ? `${Math.round(tokens / 1_000)}K` : String(tokens);
 }
 
-const INPUT_LABELS: Record<string, string> = {
-  text: "Text",
-  image: "Image",
-  audio: "Audio",
-  video: "Video",
-  pdf: "PDF",
+const INPUT_LABELS: Record<string, TranslationKey> = {
+  text: "settings.connectionUi.inputText",
+  image: "settings.connectionUi.inputImage",
+  audio: "settings.connectionUi.inputAudio",
+  video: "settings.connectionUi.inputVideo",
+  pdf: "settings.connectionUi.inputPdf",
 };
 
 /** Label and value pairs for a model's hover card; empty when the catalog does not know it. */
 export function modelDetails(
   providerType: string,
   modelId: string,
+  t: ReturnType<typeof useT>,
 ): [string, string][] {
   const entry = resolveModelCatalogEntry(providerType, modelId);
   if (!entry) return [];
   const details: [string, string][] = [];
   const inputs = (entry.inputModalities ?? []).map(
-    (input) => INPUT_LABELS[input] ?? input,
+    (input) => INPUT_LABELS[input] ? t(INPUT_LABELS[input]) : input,
   );
-  if (inputs.length > 0) details.push(["Inputs", inputs.join(", ")]);
+  if (inputs.length > 0) details.push([t("settings.connectionUi.inputs"), inputs.join(", ")]);
   const efforts = entry.efforts
     .filter((effort) => effort !== "none")
     .map((effort) =>
@@ -62,11 +64,11 @@ export function modelDetails(
         : effort.charAt(0).toUpperCase() + effort.slice(1),
     );
   details.push([
-    "Reasoning",
-    efforts.length > 0 ? efforts.join(", ") : entry.reasoning ? "Yes" : "No",
+    t("settings.connectionUi.reasoning"),
+    efforts.length > 0 ? efforts.join(", ") : entry.reasoning ? t("settings.connectionUi.yes") : t("settings.connectionUi.no"),
   ]);
   if (entry.contextLength) {
-    details.push(["Context", entry.contextLength.toLocaleString("en-US")]);
+    details.push([t("settings.connectionUi.context"), entry.contextLength.toLocaleString("en-US")]);
   }
   return details;
 }
@@ -126,6 +128,7 @@ export function ConnectionModelList({
   onSelectAll: () => void;
   onClear: () => void;
 }) {
+  const t = useT();
   // Subscribed so the names and facts follow a catalog refresh or a fresh listing.
   useSyncExternalStore(
     subscribeModelCatalog,
@@ -137,7 +140,7 @@ export function ConnectionModelList({
   const rows = models.map((model) => ({
     id: model,
     name: providerModelDisplayName(providerType, model),
-    details: modelDetails(providerType, model),
+    details: modelDetails(providerType, model, t),
   }));
   const filtered = query.trim().length > 0;
   // Ticked models stay in the main list; ones ticked while the fold is open keep their place.
@@ -223,7 +226,7 @@ export function ConnectionModelList({
       }}
       className="flex min-h-9 w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
-      {`Older models · ${foldCount}`}
+      {t("settings.connectionUi.olderCount", { count: foldCount })}
       <HugeiconsIcon
         icon={ChevronDownStandardIcon}
         className={cn(
@@ -246,8 +249,8 @@ export function ConnectionModelList({
             id={`provider-model-search-${panelKey}`}
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder={`Search ${totalCount} models`}
-            aria-label="Search models"
+            placeholder={t("settings.connectionUi.searchModelsCount", { count: totalCount })}
+            aria-label={t("settings.connectionUi.searchModels")}
             className="h-control pl-9"
           />
         </div>
@@ -259,7 +262,7 @@ export function ConnectionModelList({
             className="h-8 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
             onClick={onSelectAll}
           >
-            Select all
+            {t("settings.connectionUi.selectAll")}
           </Button>
           <Button
             type="button"
@@ -268,7 +271,7 @@ export function ConnectionModelList({
             className="h-8 rounded-full px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
             onClick={onClear}
           >
-            Clear
+            {t("settings.connectionUi.clear")}
           </Button>
         </div>
       </div>
@@ -281,7 +284,7 @@ export function ConnectionModelList({
               className="tooltip-rich pointer-events-none fixed z-[999999] flex w-[calc(190px*var(--ui-space-scale,1))] flex-col gap-1 rounded-xl px-3 py-2 text-ui-11"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <span className="shrink-0 text-muted-foreground">Model</span>
+                <span className="shrink-0 text-muted-foreground">{t("settings.connectionUi.model")}</span>
                 <span className="ml-auto min-w-0 truncate text-right">
                   {card.name}
                 </span>
@@ -311,7 +314,7 @@ export function ConnectionModelList({
         >
           {rows.length === 0 && !grouped ? (
             <li className="px-3 py-2.5 text-xs text-muted-foreground">
-              No matching models
+              {t("settings.connectionUi.noMatchingModels")}
             </li>
           ) : (
             <>
@@ -340,7 +343,7 @@ export function ConnectionModelList({
       </div>
       {filtered && rows.length > 0 ? (
         <p className="text-xs text-muted-foreground">
-          {`Showing ${models.length} of ${totalCount} models`}
+          {t("settings.connectionUi.showingModels", { shown: models.length, total: totalCount })}
         </p>
       ) : null}
     </>

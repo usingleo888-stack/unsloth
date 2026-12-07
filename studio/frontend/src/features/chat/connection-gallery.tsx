@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
+import { translateEnglish, type Translator } from "@/i18n/message-format";
 import { Input } from "@/components/ui/input";
 import { Tick02Icon } from "@/lib/tick-icon";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
@@ -17,7 +19,6 @@ import { SettingsSection } from "@/features/settings/components/settings-section
 import { ApiProviderLogo } from "./api-provider-logo";
 import type { ProviderRegistryEntry } from "./api/providers-api";
 import {
-  CUSTOM_PROVIDER_DISPLAY_NAME,
   CUSTOM_PROVIDER_PRESETS,
   LEGACY_CUSTOM_PROVIDER_TYPE,
   connectionPickerValue,
@@ -59,6 +60,7 @@ export interface ConnectionGalleryGroup {
 export function buildConnectionGallery(
   registry: readonly ProviderRegistryEntry[],
   query = "",
+  t: Translator = translateEnglish,
 ): ConnectionGalleryGroup[] {
   const byType = new Map(registry.map((entry) => [entry.provider_type, entry]));
   const fromRegistry = (
@@ -81,7 +83,7 @@ export function buildConnectionGallery(
   // Custom sits with the popular ones: most self-hosted setups end up on it.
   popular.push({
     providerType: LEGACY_CUSTOM_PROVIDER_TYPE,
-    name: CUSTOM_PROVIDER_DISPLAY_NAME,
+    name: t("settings.connectionUi.customProvider"),
   });
   const local = presets.filter(
     (item) => !isCloudPresetProviderType(item.providerType),
@@ -109,16 +111,16 @@ export function buildConnectionGallery(
   const folded = (item: ConnectionGalleryItem) =>
     EVEN_MORE_PROVIDER_TYPES.has(item.providerType);
   const groups: ConnectionGalleryGroup[] = [
-    { id: "popular", label: "Popular", items: popular.filter(matches) },
-    { id: "local", label: "Local", items: local.filter(matches) },
+    { id: "popular", label: t("settings.connectionUi.popular"), items: popular.filter(matches) },
+    { id: "local", label: t("settings.connectionUi.local"), items: local.filter(matches) },
     {
       id: "more",
-      label: "More providers",
+      label: t("settings.connectionUi.moreProviders"),
       items: hosted.filter((item) => !folded(item) && matches(item)),
     },
     {
       id: "even-more",
-      label: "Even more",
+      label: t("settings.connectionUi.evenMore"),
       items: hosted.filter((item) => folded(item) && matches(item)),
     },
   ];
@@ -136,15 +138,16 @@ export function ConnectionGallery({
   loading: boolean;
   onPick: (providerType: string) => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [showEvenMore, setShowEvenMore] = useState(false);
   const groups = useMemo(
-    () => buildConnectionGallery(registry, query),
-    [registry, query],
+    () => buildConnectionGallery(registry, query, t),
+    [registry, query, t],
   );
   return (
     <SettingsSection
-      title="Add a connection"
+      title={t("settings.connectionUi.addFromGallery")}
       action={
         <div className="relative w-80 max-sm:w-44">
           <HugeiconsIcon
@@ -155,8 +158,8 @@ export function ConnectionGallery({
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search providers"
-            aria-label="Search providers"
+            placeholder={t("settings.connectionUi.searchProviders")}
+            aria-label={t("settings.connectionUi.searchProviders")}
             className="h-control pl-9"
           />
         </div>
@@ -165,8 +168,8 @@ export function ConnectionGallery({
       {groups.length === 0 ? (
         <p className="py-3 text-xs text-muted-foreground">
           {loading
-            ? "Loading providers"
-            : "No provider matches. Custom works with any OpenAI-compatible endpoint."}
+            ? t("settings.connectionUi.loadingProviders")
+            : t("settings.connectionUi.noMatchingProvider")}
         </p>
       ) : (
         <div className="-mx-3 flex flex-col gap-4 pt-3">
@@ -241,7 +244,7 @@ export function ConnectionGallery({
                               icon={connected ? Tick02Icon : PlusSignIcon}
                               className="size-3.5"
                             />
-                            {connected ? "Added" : null}
+                            {connected ? t("settings.connectionUi.added") : null}
                           </span>
                         </button>
                       );

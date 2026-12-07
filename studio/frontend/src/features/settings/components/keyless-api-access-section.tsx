@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { type TranslationKey, useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,12 +27,13 @@ type PendingGrant = Exclude<KeylessApiAccessScope, "off"> | "tools";
 
 function activeExposureWarning(
   exposure: KeylessApiAccessSettings["exposure"],
+  t: ReturnType<typeof useT>,
 ): string {
   if (exposure === "public_url") {
-    return " A public URL or tunnel is active, so keyless access is disabled on localhost until it is stopped.";
+    return t("settings.networkAccess.keylessPublicWarning");
   }
   if (exposure === "colab") {
-    return " This Colab runtime cannot receive keyless access.";
+    return t("settings.networkAccess.keylessColabWarning");
   }
   return "";
 }
@@ -39,28 +41,25 @@ function activeExposureWarning(
 const CONFIRM_COPY: Record<
   PendingGrant,
   {
-    title: string;
-    body: (exposure: KeylessApiAccessSettings["exposure"]) => string;
-    action: string;
+    title: TranslationKey;
+    body: TranslationKey;
+    action: TranslationKey;
   }
 > = {
   inference: {
-    title: "Allow chat without a key?",
-    body: (exposure) =>
-      `Inference will work without a key on localhost and an active private LAN listener. Public URLs and Colab always require authentication; training, files and settings still require it.${activeExposureWarning(exposure)}`,
-    action: "Allow chat",
+    title: "settings.networkAccess.keylessGrantChat",
+    body: "settings.networkAccess.keylessGrantChatDescription",
+    action: "settings.networkAccess.keylessAllowChat",
   },
   full: {
-    title: "Allow full localhost access without a key?",
-    body: (exposure) =>
-      `Localhost callers will be able to chat, start training runs, and read, change and delete files and settings. Full keyless access is never honored over LAN, a public bind or URL, a tunnel, or Colab.${activeExposureWarning(exposure)}`,
-    action: "Allow everything",
+    title: "settings.networkAccess.keylessGrantFull",
+    body: "settings.networkAccess.keylessGrantFullDescription",
+    action: "settings.networkAccess.keylessAllowFull",
   },
   tools: {
-    title: "Let keyless callers run tools?",
-    body: (exposure) =>
-      `Eligible keyless callers will also be able to run Python, terminal and web-search tools through the model. This is a separate grant from API access.${activeExposureWarning(exposure)}`,
-    action: "Allow tools",
+    title: "settings.networkAccess.keylessGrantTools",
+    body: "settings.networkAccess.keylessGrantToolsDescription",
+    action: "settings.networkAccess.keylessTools",
   },
 };
 
@@ -73,6 +72,7 @@ export function KeylessApiAccessSection({
     exposure: KeylessApiAccessSettings["exposure"];
   }) => void;
 }) {
+  const t = useT();
   const cloudflareUrl = usePlatformStore((state) => state.cloudflareUrl);
   const [settings, setSettings] = useState<KeylessApiAccessSettings | null>(
     null,
@@ -107,14 +107,14 @@ export function KeylessApiAccessSection({
           setError(
             cause instanceof Error
               ? cause.message
-              : "Couldn't load keyless API access.",
+              : t("settings.networkAccess.keylessLoadError"),
           );
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [cloudflareUrl, notify]);
+  }, [cloudflareUrl, notify, t]);
 
   const save = async (next: KeylessApiAccessScope, tools?: boolean) => {
     setSaving(true);
@@ -127,7 +127,7 @@ export function KeylessApiAccessSection({
       setError(
         cause instanceof Error
           ? cause.message
-          : "Couldn't update keyless API access.",
+          : t("settings.networkAccess.keylessSaveError"),
       );
     } finally {
       setSaving(false);
@@ -182,12 +182,12 @@ export function KeylessApiAccessSection({
 
   return (
     <SettingsSection
-      title="Keyless API access"
-      description="Use Unsloth from other apps without creating an API key. Signing in is unchanged; public URLs and Colab always require a key."
+      title={t("settings.networkAccess.keylessTitle")}
+      description={t("settings.networkAccess.keylessDescription")}
     >
       {settings?.suspendedByAccounts ? (
         <p className="py-1.5 text-xs leading-snug text-muted-foreground">
-          Off while this install has other accounts: every request needs a key.
+          {t("settings.networkAccess.keylessSuspended")}
         </p>
       ) : null}
 
@@ -196,8 +196,8 @@ export function KeylessApiAccessSection({
       ) : null}
 
       <SettingsRow
-        label="Chat and inference"
-        description="Serve the approved OpenAI and Anthropic inference endpoints on localhost and an active private LAN."
+        label={t("settings.networkAccess.keylessInference")}
+        description={t("settings.networkAccess.keylessInferenceDescription")}
       >
         <Switch
           checked={scope !== "off"}
@@ -205,31 +205,31 @@ export function KeylessApiAccessSection({
           onCheckedChange={(on) =>
             request(on ? "inference" : "off", "inference")
           }
-          aria-label="Chat and inference"
+          aria-label={t("settings.networkAccess.keylessInference")}
         />
       </SettingsRow>
 
       <SettingsRow
-        label="Everything else"
-        description="Also serve training, files and settings, but only to local loopback callers."
+        label={t("settings.networkAccess.keylessFull")}
+        description={t("settings.networkAccess.keylessFullDescription")}
       >
         <Switch
           checked={scope === "full"}
           disabled={busy}
           onCheckedChange={(on) => request(on ? "full" : "inference", "full")}
-          aria-label="Everything else"
+          aria-label={t("settings.networkAccess.keylessFull")}
         />
       </SettingsRow>
 
       <SettingsRow
-        label="Allow tools"
-        description="Let keyless callers use the built-in Python, terminal and web search tools. Off unless you turn it on."
+        label={t("settings.networkAccess.keylessTools")}
+        description={t("settings.networkAccess.keylessToolsDescription")}
       >
         <Switch
           checked={tools}
           disabled={busy || scope === "off"}
           onCheckedChange={requestTools}
-          aria-label="Allow tools"
+          aria-label={t("settings.networkAccess.keylessTools")}
         />
       </SettingsRow>
 
@@ -240,17 +240,18 @@ export function KeylessApiAccessSection({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {pending ? CONFIRM_COPY[pending].title : ""}
+              {pending ? t(CONFIRM_COPY[pending].title) : ""}
             </DialogTitle>
             <DialogDescription>
               {pending
-                ? CONFIRM_COPY[pending].body(settings?.exposure ?? null)
+                ? [t(CONFIRM_COPY[pending].body), activeExposureWarning(settings?.exposure ?? null, t)]
+                    .filter(Boolean).join(" ")
                 : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPending(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant={
@@ -261,7 +262,7 @@ export function KeylessApiAccessSection({
               disabled={saving}
               onClick={applyPending}
             >
-              {pending ? CONFIRM_COPY[pending].action : ""}
+              {pending ? t(CONFIRM_COPY[pending].action) : ""}
             </Button>
           </DialogFooter>
         </DialogContent>

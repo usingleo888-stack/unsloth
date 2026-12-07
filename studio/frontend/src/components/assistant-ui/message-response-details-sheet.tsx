@@ -3,6 +3,7 @@
 
 "use client";
 
+import { getLocale, type TranslationKey, useT } from "@/i18n";
 import { useTimeFormat, withTimeFormat } from "@/lib/time-format";
 import {
   Sheet,
@@ -88,7 +89,7 @@ function formatDate(value: Date | number | string | undefined): string | null {
   if (Number.isNaN(date.getTime())) return null;
   // dateStyle/timeStyle "medium" spelled out, since neither can be combined with timeZoneName.
   return new Intl.DateTimeFormat(
-    undefined,
+    getLocale(),
     withTimeFormat({
       year: "numeric",
       month: "short",
@@ -101,28 +102,28 @@ function formatDate(value: Date | number | string | undefined): string | null {
   ).format(date);
 }
 
-const TOOL_CATEGORY_LABELS: Record<string, string> = {
-  search: "Search",
-  fetch: "Fetch",
-  code: "Tools",
-  images: "Images",
-  mcp: "MCP",
-  docs: "Docs",
-  artifacts: "Canvas",
+const TOOL_CATEGORY_LABELS: Partial<Record<string, TranslationKey>> = {
+  search: "common.search",
+  fetch: "settings.composerUi.fetch",
+  code: "settings.chat.menu.tools",
+  images: "shell.navigation.images",
+  mcp: "chatDetails.mcp",
+  docs: "chatDetails.docs",
+  artifacts: "chatDetails.canvas",
 };
 
-const TOOL_CALL_LABELS: Record<string, string> = {
-  web_search: "Search",
-  web_fetch: "Fetch",
-  code_execution: "Code",
-  python: "Python",
-  terminal: "Terminal",
-  edit_file: "Edit",
-  image_generation: "Images",
-  generate_image: "Images",
-  generate_video: "Video",
-  search_knowledge_base: "Docs",
-  render_html: "Canvas",
+const TOOL_CALL_LABELS: Partial<Record<string, TranslationKey>> = {
+  web_search: "common.search",
+  web_fetch: "settings.composerUi.fetch",
+  code_execution: "chatDetails.code",
+  python: "chatDetails.python",
+  terminal: "chatDetails.terminal",
+  edit_file: "chatDetails.edit",
+  image_generation: "shell.navigation.images",
+  generate_image: "shell.navigation.images",
+  generate_video: "chatDetails.video",
+  search_knowledge_base: "chatDetails.docs",
+  render_html: "chatDetails.canvas",
 };
 
 function uniqueValues(values: string[]): string[] {
@@ -154,9 +155,10 @@ function toolCategoryFromCall(toolName: string): string | null {
   return null;
 }
 
-function formatToolCallName(toolName: string, provenance?: unknown): string {
+function formatToolCallName(toolName: string, provenance: unknown, t: ReturnType<typeof useT>): string {
   const normalized = toolName.toLowerCase();
-  if (TOOL_CALL_LABELS[normalized]) return TOOL_CALL_LABELS[normalized];
+  const label = TOOL_CALL_LABELS[normalized];
+  if (label) return t(label);
   const mcpLabel = formatMcpToolName(
     toolName,
     mcpServerFromProvenance(provenance),
@@ -206,6 +208,7 @@ function mcpProvenanceFromContent(content: unknown): Map<string, unknown> {
 function enabledTools(
   tools: Record<string, boolean | undefined> | undefined,
   toolCalls: string[],
+  t: ReturnType<typeof useT>,
 ): string | null {
   if (!tools && toolCalls.length === 0) return null;
   const activeKeys = new Set<string>();
@@ -218,17 +221,21 @@ function enabledTools(
   }
   const active = Object.keys(TOOL_CATEGORY_LABELS)
     .filter((key) => activeKeys.has(key))
-    .map((key) => TOOL_CATEGORY_LABELS[key]);
-  return active.length > 0 ? active.join(", ") : "None";
+    .flatMap((key) => {
+      const label = TOOL_CATEGORY_LABELS[key];
+      return label ? [t(label)] : [];
+    });
+  return active.length > 0 ? active.join(", ") : t("chatDetails.none");
 }
 
 function calledTools(
   toolCalls: string[],
   mcpProvenance: Map<string, unknown>,
+  t: ReturnType<typeof useT>,
 ): string | null {
   if (toolCalls.length === 0) return null;
   return uniqueValues(
-    toolCalls.map((name) => formatToolCallName(name, mcpProvenance.get(name))),
+    toolCalls.map((name) => formatToolCallName(name, mcpProvenance.get(name), t)),
   ).join(", ");
 }
 
@@ -273,6 +280,7 @@ function DetailRow({
 }
 
 function useResponseModelDisplay() {
+  const t = useT();
   const message = useMessage();
   const models = useChatRuntimeStore((s) => s.models);
   const providers = useExternalProvidersStore((s) => s.providers);
@@ -295,13 +303,13 @@ function useResponseModelDisplay() {
   const modelSummary = models.find(
     (candidate) => candidate.id === recordedModelId,
   );
-  const modelLabel =
+  const recordedModelLabel =
     responseDetails?.modelLabel ??
     responseDetails?.responseModelId ??
     parsedExternal?.modelId ??
     modelSummary?.name ??
-    recordedModelId ??
-    "Not recorded";
+    recordedModelId;
+  const modelLabel = recordedModelLabel ?? t("chatDetails.notRecorded");
   const providerLabel =
     responseDetails?.providerName ??
     provider?.name ??
@@ -310,7 +318,7 @@ function useResponseModelDisplay() {
       : parsedExternal
         ? customProviderDisplayName(provider?.providerType)
         : recordedModelId
-          ? "Local model"
+          ? t("chatDetails.localModel")
           : null);
 
   return {
@@ -320,6 +328,7 @@ function useResponseModelDisplay() {
     usage,
     serverTimings,
     modelLabel,
+    recordedModelLabel,
     providerLabel,
   };
 }
@@ -330,9 +339,9 @@ export const MessageResponseModelBadge: FC<{ className?: string }> = ({
   const showResponseModel = useChatPreferencesStore(
     (state) => state.showResponseModel,
   );
-  const { modelLabel, providerLabel } = useResponseModelDisplay();
+  const { recordedModelLabel: modelLabel, providerLabel } = useResponseModelDisplay();
 
-  if (!showResponseModel || modelLabel === "Not recorded") {
+  if (!showResponseModel || !modelLabel) {
     return null;
   }
 
@@ -376,6 +385,7 @@ const MessageResponseDetailsSheetContent: FC<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }> = ({ open, onOpenChange }) => {
+  const t = useT();
   const timing = useMessageTiming();
   const {
     message,
@@ -383,6 +393,7 @@ const MessageResponseDetailsSheetContent: FC<{
     usage,
     serverTimings,
     modelLabel,
+    recordedModelLabel,
     providerLabel,
   } = useResponseModelDisplay();
   const promptTokens =
@@ -404,7 +415,7 @@ const MessageResponseDetailsSheetContent: FC<{
   const totalTime =
     responseDetails?.durationMs ?? timing?.totalStreamTime ?? undefined;
   const summaryLabel =
-    modelLabel === "Not recorded" ? "Model not recorded" : `Used ${modelLabel}`;
+    !recordedModelLabel ? t("chatDetails.modelNotRecorded") : t("chatDetails.modelUsed", { model: modelLabel });
   const messageToolCalls = toolCallsFromContent(message.content);
   const mcpProvenance = mcpProvenanceFromContent(message.content);
   const toolCalls =
@@ -427,12 +438,12 @@ const MessageResponseDetailsSheetContent: FC<{
                 strokeWidth={1.75}
                 className="size-icon text-chat-icon-fg"
               />
-              Response details
+              {t("chatDetails.responseDetails")}
             </SheetTitle>
             <SheetCloseButton className="absolute top-1/2 right-0 -translate-y-1/2" />
           </div>
           <SheetDescription className="sr-only">
-            Timing, model, token, and tool details for this response.
+            {t("chatDetails.responseDetailsDescription")}
           </SheetDescription>
         </SheetHeader>
 
@@ -448,10 +459,10 @@ const MessageResponseDetailsSheetContent: FC<{
             ) : null}
           </div>
 
-          <DetailSection title="Response">
-            <DetailRow label="Model" value={modelLabel} />
+          <DetailSection title={t("chatDetails.response")}>
+            <DetailRow label={t("settings.connectionUi.model")} value={modelLabel} />
             <DetailRow
-              label="Requested"
+              label={t("chatDetails.requestedModel")}
               value={
                 responseDetails?.modelId &&
                 responseDetails.modelId !== responseDetails.responseModelId
@@ -459,65 +470,65 @@ const MessageResponseDetailsSheetContent: FC<{
                   : null
               }
             />
-            <DetailRow label="Provider" value={providerLabel} />
-            <DetailRow label="Message ID" value={message.id} mono={true} />
-            <DetailRow label="Created" value={formatDate(message.createdAt)} />
+            <DetailRow label={t("chatRunSettings.provider")} value={providerLabel} />
+            <DetailRow label={t("chatDetails.messageId")} value={message.id} mono={true} />
+            <DetailRow label={t("chatDetails.created")} value={formatDate(message.createdAt)} />
             <DetailRow
-              label="Started"
+              label={t("chatDetails.started")}
               value={formatDate(responseDetails?.startedAt)}
             />
             <DetailRow
-              label="Finished"
+              label={t("chatDetails.finished")}
               value={formatDate(responseDetails?.finishedAt)}
             />
           </DetailSection>
 
-          <DetailSection title="Tokens">
-            <DetailRow label="Prompt" value={formatNumber(promptTokens)} mono />
+          <DetailSection title={t("chatDetails.tokens")}>
+            <DetailRow label={t("chatDetails.prompt")} value={formatNumber(promptTokens)} mono />
             <DetailRow
-              label="Output"
+              label={t("chatDetails.output")}
               value={formatNumber(completionTokens)}
               mono
             />
-            <DetailRow label="Total" value={formatNumber(totalTokens)} mono />
+            <DetailRow label={t("chatDetails.total")} value={formatNumber(totalTokens)} mono />
             <DetailRow
-              label="Cache hits"
+              label={t("chatDetails.cacheHits")}
               value={formatNumber(
                 usage?.cachedTokens ?? asNumber(serverTimings?.cache_n),
               )}
               mono
             />
             <DetailRow
-              label="Cache writes"
+              label={t("chatDetails.cacheWrites")}
               value={formatNumber(usage?.cacheWriteTokens)}
               mono
             />
           </DetailSection>
 
-          <DetailSection title="Timing">
-            <DetailRow label="Total" value={formatMs(totalTime)} mono />
+          <DetailSection title={t("chatDetails.timing")}>
+            <DetailRow label={t("chatDetails.total")} value={formatMs(totalTime)} mono />
             <DetailRow
-              label="First token"
+              label={t("chatDetails.firstToken")}
               value={formatMs(timing?.firstTokenTime)}
               mono
             />
             <DetailRow
-              label="Prompt eval"
+              label={t("chatDetails.promptEval")}
               value={formatMs(asNumber(serverTimings?.prompt_ms))}
               mono
             />
             <DetailRow
-              label="Prompt speed"
+              label={t("chatDetails.promptSpeed")}
               value={formatRate(promptSpeed)}
               mono
             />
             <DetailRow
-              label="Generation"
+              label={t("chatDetails.generation")}
               value={formatMs(asNumber(serverTimings?.predicted_ms))}
               mono
             />
             <DetailRow
-              label="Speed"
+              label={t("chatDetails.speed")}
               value={formatRate(
                 asNumber(serverTimings?.predicted_per_second) ??
                   timing?.tokensPerSecond,
@@ -525,45 +536,45 @@ const MessageResponseDetailsSheetContent: FC<{
               mono
             />
             <DetailRow
-              label="Chunks"
+              label={t("chatDetails.chunks")}
               value={formatNumber(timing?.totalChunks)}
               mono
             />
             <DetailRow
-              label="Tool calls"
+              label={t("chatDetails.toolCalls")}
               value={formatNumber(timing?.toolCallCount)}
               mono
             />
           </DetailSection>
 
-          <DetailSection title="Tools">
+          <DetailSection title={"settings.chat.menu.tools"}>
             <DetailRow
-              label="Enabled"
-              value={enabledTools(responseDetails?.tools, toolCalls)}
+              label={t("chatDetails.enabled")}
+              value={enabledTools(responseDetails?.tools, toolCalls, t)}
             />
-            <DetailRow label="Called" value={calledTools(toolCalls, mcpProvenance)} />
+            <DetailRow label={t("chatDetails.called")} value={calledTools(toolCalls, mcpProvenance, t)} />
             <DetailRow
-              label="Confirmation"
+              label={t("chatDetails.confirmation")}
               value={
                 responseDetails?.tools?.confirmToolCalls === true
-                  ? "On"
+                  ? t("chatDetails.on")
                   : responseDetails?.tools?.confirmToolCalls === false
-                    ? "Off"
+                    ? t("settings.networkAccess.off")
                     : null
               }
             />
             <DetailRow
-              label="Bypass"
+              label={t("chatDetails.bypass")}
               value={
                 responseDetails?.tools?.bypassPermissions === true
-                  ? "On"
+                  ? t("chatDetails.on")
                   : responseDetails?.tools?.bypassPermissions === false
-                    ? "Off"
+                    ? t("settings.networkAccess.off")
                     : null
               }
             />
-            <DetailRow label="Session" value={responseDetails?.sessionId} mono />
-            <DetailRow label="Run ID" value={responseDetails?.cancelId} mono />
+            <DetailRow label={t("chatDetails.session")} value={responseDetails?.sessionId} mono />
+            <DetailRow label={t("chatDetails.runId")} value={responseDetails?.cancelId} mono />
           </DetailSection>
         </div>
       </SheetContent>

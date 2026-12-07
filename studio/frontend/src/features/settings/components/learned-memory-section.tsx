@@ -30,6 +30,7 @@ import {
   type LearnedMemory,
   requestLearnedMemory as requestMemory,
 } from "../api/learned-memory";
+import { useT } from "@/i18n";
 import { useSettingsDialogStore } from "../stores/settings-dialog-store";
 import { SettingsRow } from "./settings-row";
 import { SettingsSection } from "./settings-section";
@@ -47,6 +48,7 @@ function newMemoryDraft(): MemoryDraft {
   };
 }
 export function LearnedMemorySection() {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const scrollTarget = useSettingsDialogStore((state) => state.scrollTarget);
   useEffect(() => {
@@ -79,8 +81,8 @@ export function LearnedMemorySection() {
   return (
     <div ref={ref}>
       <SettingsSection
-        title="Memory"
-        description="Remember your preferences and project details across chats."
+        title={t("settings.learnedMemory.title")}
+        description={t("settings.learnedMemory.description")}
       >
         <MemoryEditor
           key={`${projectId}:${threadId}:${incognito}`}
@@ -93,14 +95,14 @@ export function LearnedMemorySection() {
                 setProjectId(value === "personal" ? "" : value)
               }
             >
-              <SelectTrigger aria-label="Memories for" className="w-48">
+              <SelectTrigger aria-label={t("settings.learnedMemory.scope")} className="w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
-                <SelectItem value="personal">Personal · all chats</SelectItem>
+                <SelectItem value="personal">{t("settings.learnedMemory.personalScope")}</SelectItem>
                 {projects.length > 0 && (
                   <SelectGroup>
-                    <SelectLabel>Projects</SelectLabel>
+                    <SelectLabel>{t("settings.learnedMemory.scopeProjects")}</SelectLabel>
                     {projects.map((project) => (
                       <SelectItem key={project.id} value={project.id}>
                         {project.name}
@@ -122,6 +124,7 @@ function MemoryEditor({
   threadId,
   scopeControl,
 }: { projectId: string; threadId?: string; scopeControl: ReactNode }) {
+  const t = useT();
   const factId = useId();
   const [memory, setMemory] = useState<LearnedMemory | null>(null);
   const [draft, setDraft] = useState(newMemoryDraft);
@@ -217,11 +220,11 @@ function MemoryEditor({
   return (
     <div className="flex flex-col">
       <SettingsRow
-        label="Use memory"
-        description="Use saved memories and remember useful details as you chat. Turning this off keeps your saved memories."
+        label={t("settings.learnedMemory.useMemory")}
+        description={t("settings.learnedMemory.useMemoryDescription")}
       >
         <Switch
-          aria-label="Use memory"
+          aria-label={t("settings.learnedMemory.useMemory")}
           disabled={!memory || busy}
           checked={memory?.enabled ?? false}
           onCheckedChange={(enabled) => void save({ enabled })}
@@ -229,11 +232,11 @@ function MemoryEditor({
       </SettingsRow>
       {threadId && (
         <SettingsRow
-          label="Memory in this chat"
-          description="Controls reading and saving facts in the current chat."
+          label={t("settings.learnedMemory.useInChat")}
+          description={t("settings.learnedMemory.useInChatDescription")}
         >
           <Switch
-            aria-label="Memory in this chat"
+            aria-label={t("settings.learnedMemory.useInChat")}
             disabled={!memory?.enabled || busy}
             checked={Boolean(memory?.enabled && memory.thread_enabled)}
             onCheckedChange={(threadEnabled) =>
@@ -243,19 +246,18 @@ function MemoryEditor({
         </SettingsRow>
       )}
       <SettingsRow
-        label="Memories for"
+        label={t("settings.learnedMemory.scope")}
         description={
           projectId
-            ? "Used only in this project's chats, along with your personal memories. Good for its stack, conventions and decisions."
-            : "Used in every chat, project chats included. Good for preferences like answer style or the tools you use."
+            ? t("settings.learnedMemory.projectScopeDescription")
+            : t("settings.learnedMemory.personalScopeDescription")
         }
       >
         {scopeControl}
       </SettingsRow>
       {omitted > 0 && (
         <p aria-live="polite" className="text-xs">
-          {omitted} older memories won't be included in this chat because its
-          context is small.
+          {t("settings.learnedMemory.omitted", { count: omitted })}
         </p>
       )}
       {memory &&
@@ -278,7 +280,7 @@ function MemoryEditor({
                 document.getElementById(factId)?.focus();
               }}
             >
-              Edit
+              {t("settings.learnedMemory.editAction")}
             </Button>
             <Button
               variant="ghost"
@@ -286,24 +288,22 @@ function MemoryEditor({
               disabled={busy}
               onClick={() => void deleteMemory(entryKey)}
             >
-              Delete
+              {t("common.delete")}
             </Button>
           </div>
         ))}
       {memory && count === 0 && (
         <p className="py-3 text-xs text-muted-foreground">
           {projectId
-            ? "No memories for this project yet. Add one below, or ask the model to remember something in one of this project's chats."
-            : "No personal memories yet. Add one below, or ask the model to remember something when memory is on."}{" "}
-          The model picks where to save: preferences go to personal, project
-          details to the project.
+            ? t("settings.learnedMemory.projectEmpty")
+            : t("settings.learnedMemory.personalEmpty")}{" "}{t("settings.learnedMemory.emptyHint")}
         </p>
       )}
       <div className="flex flex-col gap-2 py-3">
         <label htmlFor={factId} className="text-sm font-medium">
           {draft.kind === "edit"
-            ? "Edit memory"
-            : "What would you like remembered?"}
+            ? t("settings.learnedMemory.editMemory")
+            : t("settings.learnedMemory.whatToRemember")}
         </label>
         <Textarea
           id={factId}
@@ -312,8 +312,8 @@ function MemoryEditor({
           className="max-h-[calc(240px*var(--ui-space-scale,1))] resize-y text-sm md:text-sm"
           placeholder={
             projectId
-              ? "e.g. This project uses FastAPI and pytest."
-              : "e.g. I prefer concise answers with code examples."
+              ? t("settings.learnedMemory.projectExample")
+              : t("settings.learnedMemory.personalExample")
           }
           value={draft.value}
           disabled={!memory || busy}
@@ -323,9 +323,13 @@ function MemoryEditor({
         />
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <span className="text-xs tabular-nums text-muted-foreground">
-            {count} {count === 1 ? "memory" : "memories"}
+            {count === 1
+              ? t("settings.learnedMemory.memoryCountOne")
+              : t("settings.learnedMemory.memoryCount", { count })}
             {memory && count > 0
-              ? ` · ${Math.round((memory.used_bytes / memory.max_bytes) * 100)}% full`
+              ? ` · ${t("settings.learnedMemory.capacity", {
+                  percent: Math.round((memory.used_bytes / memory.max_bytes) * 100),
+                })}`
               : ""}
           </span>
           <div className="ml-auto flex items-center gap-2">
@@ -335,7 +339,7 @@ function MemoryEditor({
                 disabled={busy}
                 onClick={() => setDraft(newMemoryDraft())}
               >
-                Cancel
+                {t("common.cancel")}
               </Button>
             )}
             <Button
@@ -344,19 +348,18 @@ function MemoryEditor({
               onClick={() => void saveDraft()}
             >
               {busy
-                ? "Saving…"
+                ? t("settings.learnedMemory.saving")
                 : draft.kind === "edit"
-                  ? "Save changes"
-                  : "Add memory"}
+                  ? t("settings.learnedMemory.saveChanges")
+                  : t("settings.learnedMemory.addMemory")}
             </Button>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
           {memory && !memory.enabled
-            ? "Memory is off. Turn it on to use these in your chats. "
-            : ""}
-          Deleting a chat doesn't delete its saved memories. Temporary chats
-          never use memory.
+            ? t("settings.learnedMemory.disabled")
+            : ""}{" "}
+          {t("settings.learnedMemory.retention")}
         </p>
         {count > 0 && (
           <div className="flex justify-end">
@@ -366,7 +369,7 @@ function MemoryEditor({
               disabled={busy}
               onClick={() => setConfirmClear(true)}
             >
-              Delete all memories
+              {t("settings.learnedMemory.deleteAll")}
             </Button>
           </div>
         )}
@@ -380,17 +383,18 @@ function MemoryEditor({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete all {projectId ? "project" : "personal"} memories?
+              {t(projectId
+                ? "settings.learnedMemory.deleteAllProjectTitle"
+                : "settings.learnedMemory.deleteAllPersonalTitle")}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This removes all saved memories{" "}
-              {projectId ? "for this project" : "from your personal memory"}.
-              Your chats and custom instructions will stay. This can't be
-              undone.
+              {t(projectId
+                ? "settings.learnedMemory.deleteAllProjectDescription"
+                : "settings.learnedMemory.deleteAllPersonalDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -399,7 +403,7 @@ function MemoryEditor({
                 });
               }}
             >
-              Delete memories
+              {t("settings.learnedMemory.deleteAction")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

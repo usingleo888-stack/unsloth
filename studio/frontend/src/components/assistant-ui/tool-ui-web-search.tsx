@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useT } from "@/i18n";
 import { partsHaveNonEmptyText } from "@/components/assistant-ui/message-derived";
 import {
   type ToolCallMessagePartComponent,
@@ -97,6 +98,7 @@ const WebSearchToolUIImpl: ToolCallMessagePartComponent = ({
   status,
   toolCallId,
 }) => {
+  const t = useT();
   // Coerced: local models emit numbers or objects here, and .trim() would crash the card.
   const query = toolArgText((args as { query?: unknown })?.query);
   const url = toolArgText((args as { url?: unknown })?.url).trim();
@@ -201,21 +203,18 @@ const WebSearchToolUIImpl: ToolCallMessagePartComponent = ({
             <span>
               {isFindInPage ? (
                 pattern ? (
-                  <>
-                    Finding &ldquo;{pattern}&rdquo; in {displayDomain || "page"}
-                    &hellip;
-                  </>
+                  t("chatActivity.findingOnPage", { query: pattern, page: displayDomain || t("chatActivity.page") })
                 ) : (
-                  <>Searching {displayDomain || "page"}&hellip;</>
+                  t("chatActivity.searchingPage", { page: displayDomain || t("chatActivity.page") })
                 )
               ) : isUrlFetch ? (
-                <>Reading {displayDomain || "page"}&hellip;</>
+                t("chatActivity.readingPage", { page: displayDomain || t("chatActivity.page") })
               ) : isImageOnly ? (
-                <>Finding images for &ldquo;{imageLabel}&rdquo;&hellip;</>
+                t("chatActivity.findingImages", { query: imageLabel })
               ) : query ? (
-                <>Searching for &ldquo;{query}&rdquo;&hellip;</>
+                t("chatActivity.searchingFor", { query })
               ) : (
-                <>Searching&hellip;</>
+                t("chatWorkspace.searching")
               )}
             </span>
           </div>
@@ -304,7 +303,7 @@ const WebSearchToolUIImpl: ToolCallMessagePartComponent = ({
             {argsText ? (
               <details data-slot="tool-web-search-args" className="text-xs">
                 <summary className="cursor-pointer select-none text-muted-foreground">
-                  Arguments
+                  {t("chatTools.arguments")}
                 </summary>
                 <ScrollPane
                   className="mt-1 rounded-lg bg-muted/50 px-2 py-1"

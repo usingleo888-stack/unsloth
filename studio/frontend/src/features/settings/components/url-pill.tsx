@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { LineBox } from "@/components/ui/line-box";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
 
 export function UrlPill({ url, className }: { url: string; className?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | null>(null);
   useEffect(() => {
@@ -29,8 +31,8 @@ export function UrlPill({ url, className }: { url: string; className?: string })
       </LineBox>
       <button
         type="button"
-        aria-label={copied ? "Copied" : `Copy ${url}`}
-        title={copied ? "Copied" : "Copy URL"}
+        aria-label={copied ? t("settings.apiKeys.copied") : t("settings.networkAccess.copyAddress", { url })}
+        title={copied ? t("settings.apiKeys.copied") : t("settings.networkAccess.copyRemoteUrl")}
         onClick={async () => {
           if (!(await copyToClipboard(url))) {
             return;

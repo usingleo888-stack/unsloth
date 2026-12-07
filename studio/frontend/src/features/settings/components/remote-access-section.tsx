@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { type TranslationKey, useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,21 +43,21 @@ import { UrlPill } from "./url-pill";
 
 type RemoteAccessOperation = "start" | "stop" | "auto";
 
-const STATE_LABEL: Record<RemoteAccessStatus["state"], string> = {
-  off: "Off",
-  starting: "Starting",
-  online: "Online",
-  stopping: "Stopping",
-  error: "Error",
+const STATE_LABEL: Record<RemoteAccessStatus["state"], TranslationKey> = {
+  off: "settings.networkAccess.off",
+  starting: "settings.networkAccess.startingState",
+  online: "settings.networkAccess.online",
+  stopping: "settings.networkAccess.stoppingState",
+  error: "settings.networkAccess.error",
 };
 
 const OWNER_LABEL: Record<
   Exclude<RemoteAccessStatus["managedBy"], null>,
-  string
+  TranslationKey
 > = {
-  launch: "Launch managed",
-  settings: "Settings managed",
-  colab: "Colab managed",
+  launch: "settings.networkAccess.launchManaged",
+  settings: "settings.networkAccess.settingsManaged",
+  colab: "settings.networkAccess.colabManaged",
 };
 
 function stateDotClass(state?: RemoteAccessStatus["state"]): string {
@@ -70,7 +71,8 @@ function stateDotClass(state?: RemoteAccessStatus["state"]): string {
 }
 
 function AccessStatus({ status }: { status: RemoteAccessStatus | null }) {
-  const owner = status?.managedBy ? OWNER_LABEL[status.managedBy] : null;
+  const t = useT();
+  const owner = status?.managedBy ? t(OWNER_LABEL[status.managedBy]) : null;
   return (
     <output
       className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground"
@@ -79,26 +81,27 @@ function AccessStatus({ status }: { status: RemoteAccessStatus | null }) {
       <span
         className={cn("size-2 rounded-full", stateDotClass(status?.state))}
       />
-      {status ? STATE_LABEL[status.state] : "Unavailable"}
+      {status ? t(STATE_LABEL[status.state]) : t("settings.networkAccess.unavailable")}
       {owner ? ` · ${owner}` : ""}
     </output>
   );
 }
 
 function RemoteUrlQrButton({ url }: { url: string }) {
+  const t = useT();
   return (
     <Dialog>
       <DialogTrigger asChild={true}>
         <Button type="button" size="sm" variant="outline" className="gap-1.5">
           <HugeiconsIcon icon={QrCode01Icon} className="size-3.5" />
-          QR
+          {t("settings.networkAccess.qr")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xs">
         <DialogHeader>
-          <DialogTitle>Open on your phone</DialogTitle>
+          <DialogTitle>{t("settings.networkAccess.openOnPhone")}</DialogTitle>
           <DialogDescription>
-            Scan to open the remote URL in your phone’s browser.
+            {t("settings.networkAccess.scanRemote")}
           </DialogDescription>
         </DialogHeader>
         <div className="mx-auto mt-2 rounded-lg bg-white p-3">
@@ -135,6 +138,7 @@ function StatusMessage({
 }
 
 function RemoteUrlPanel({ url }: { url: string | null }) {
+  const t = useT();
   const multi = useLoginMode() === "multi";
   if (!url) {
     return null;
@@ -142,18 +146,17 @@ function RemoteUrlPanel({ url }: { url: string | null }) {
   return (
     <div className="flex flex-col gap-1.5 py-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">Remote URL</span>
+        <span className="text-sm font-medium text-foreground">{t("settings.networkAccess.remoteUrl")}</span>
         <RemoteUrlQrButton url={url} />
       </div>
       <UrlPill url={url} />
       <span className="text-xs text-muted-foreground leading-snug">
         {multi
-          ? "Anyone with this URL reaches the sign-in page, and every account and API key works here. Signing in as the owner gives full control, including running code on this computer through tools."
-          : "Anyone with this URL reaches the sign-in page. Signing in gives full control, including running code on this computer through tools. API keys also work here."}
+          ? t("settings.networkAccess.remoteUrlMulti")
+          : t("settings.networkAccess.remoteUrlSingle")}
       </span>
       <span className="text-xs text-muted-foreground leading-snug">
-        While remote access is on, MCP servers that run local commands are
-        paused.
+        {t("settings.networkAccess.remoteMcpPaused")}
       </span>
     </div>
   );
@@ -167,17 +170,18 @@ function RemotePasswordRow({
   status: RemoteAccessStatus | null;
   onDone: () => void;
 }) {
+  const t = useT();
   const multi = useLoginMode() === "multi";
   if (!(isTauri && status)) {
     return null;
   }
   return (
     <SettingsRow
-      label="Remote password"
+      label={t("settings.networkAccess.remotePassword")}
       description={
         multi
-          ? "This changes the installation owner's password. Every other account signs in with its own."
-          : "Remote browsers sign in as unsloth. The Unsloth Desktop App keeps signing in automatically."
+          ? t("settings.networkAccess.remotePasswordMulti")
+          : t("settings.networkAccess.remotePasswordSingle")
       }
     >
       <ChangePasswordDialog initial={status.passwordPending} onDone={onDone} />
@@ -186,6 +190,7 @@ function RemotePasswordRow({
 }
 
 export function RemoteAccessSection() {
+  const t = useT();
   const [status, setStatus] = useState<RemoteAccessStatus | null>(null);
   const [busy, setBusy] = useState<RemoteAccessOperation | null>(null);
   const [pollRevision, setPollRevision] = useState(0);
@@ -305,6 +310,7 @@ export function RemoteAccessSection() {
   const blockMessage = remoteAccessBlockMessage(
     status?.blockReason ?? null,
     isTauri,
+    t,
   );
   const stopAction =
     status?.canStop === true ||
@@ -315,21 +321,21 @@ export function RemoteAccessSection() {
     busy !== null || (stopAction ? !status?.canStop : !status?.canStart);
   const actionLabel =
     busy === "start"
-      ? "Starting…"
+      ? t("settings.networkAccess.starting")
       : busy === "stop"
-        ? "Stopping…"
+        ? t("settings.networkAccess.stopping")
         : stopAction
-          ? "Stop"
-          : "Start";
+          ? t("settings.networkAccess.stop")
+          : t("settings.networkAccess.start");
 
   return (
     <SettingsSection
-      title="Remote access"
+      title={t("settings.networkAccess.remoteTitle")}
       badge={<AccessStatus status={status} />}
     >
       <SettingsRow
-        label="Cloudflare URL"
-        description="Use Unsloth and its APIs from other devices over a secure, temporary Cloudflare URL."
+        label={t("settings.networkAccess.cloudflare")}
+        description={t("settings.networkAccess.cloudflareDescription")}
       >
         <Button
           type="button"
@@ -355,7 +361,7 @@ export function RemoteAccessSection() {
       </SettingsRow>
 
       <StatusMessage
-        message={remoteAccessErrorMessage(status?.error)}
+        message={remoteAccessErrorMessage(status?.error, t)}
         destructive={true}
       />
       <StatusMessage message={blockMessage} />
@@ -364,14 +370,14 @@ export function RemoteAccessSection() {
       <RemotePasswordRow status={status} onDone={refreshStatus} />
 
       <SettingsRow
-        label="Start automatically"
-        description="Create a new remote URL each time Unsloth starts. Stopping now won’t turn this off."
+        label={t("settings.networkAccess.autoStart")}
+        description={t("settings.networkAccess.remoteAutoStart")}
       >
         <Switch
           checked={status?.autoStart ?? false}
           disabled={busy !== null || remoteAccessAutoStartReadOnly(status)}
           onCheckedChange={setAutoStart}
-          aria-label="Start automatically"
+          aria-label={t("settings.networkAccess.autoStart")}
         />
       </SettingsRow>
     </SettingsSection>
