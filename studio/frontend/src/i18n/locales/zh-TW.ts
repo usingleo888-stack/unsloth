@@ -5647,6 +5647,7 @@ export const zhTW = {
       terminalStart: "> unsloth 訓練開始…",
       preparingResources: "> 正在準備模型和資料集…",
       gettingReady: "> 正在為這次執行作業準備好一切…",
+      hide: "隱藏（訓練繼續進行）",
       resumingTraining: "正在繼續訓練…",
       startingTraining: "正在開始訓練…",
       dataset: "資料集",

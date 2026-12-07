@@ -5091,6 +5091,7 @@ export const fr = {
       terminalStart: "> l'entraînement unsloth démarre...",
       preparingResources: "> Préparation du modèle et du jeu de données...",
       gettingReady: "> Nous préparons tout pour votre entraînement...",
+      hide: "Masquer (l’entraînement continue)",
       resumingTraining: "Reprise de l'entraînement...",
       startingTraining: "démarrage de l'entraînement...",
       dataset: "Jeu de données",

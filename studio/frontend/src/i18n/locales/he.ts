@@ -5075,6 +5075,7 @@ export const he = {
       terminalStart: "> אימון unsloth מתחיל...",
       preparingResources: "> מכין מודל ומערך נתונים...",
       gettingReady: "> מכינים הכל לקראת ההרצה שלך...",
+      hide: "הסתרה (האימון ממשיך)",
       resumingTraining: "מחדש אימון...",
       startingTraining: "מתחיל אימון...",
       dataset: "מערך נתונים",

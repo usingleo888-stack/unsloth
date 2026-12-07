@@ -5379,6 +5379,7 @@ export const pl = {
       terminalStart: "> uruchamianie trenowania unsloth...",
       preparingResources: "> Przygotowywanie modelu i zbioru danych...",
       gettingReady: "> Przygotowujemy wszystko do Twojego przebiegu...",
+      hide: "Ukryj (trening trwa nadal)",
       resumingTraining: "Wznawianie trenowania...",
       startingTraining: "rozpoczynanie trenowania...",
       dataset: "Zbiór danych",

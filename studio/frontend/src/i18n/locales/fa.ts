@@ -5304,6 +5304,7 @@ export const fa = {
       terminalStart: "> آموزش unsloth شروع می‌شود...",
       preparingResources: "> در حال آماده‌سازی مدل و مجموعه‌داده...",
       gettingReady: "> در حال آماده کردن همه‌چیز برای اجرای شما هستیم...",
+      hide: "پنهان کردن (آموزش ادامه دارد)",
       resumingTraining: "در حال ازسرگیری آموزش...",
       startingTraining: "در حال شروع آموزش...",
       dataset: "مجموعه‌داده",

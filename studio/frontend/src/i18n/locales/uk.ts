@@ -5370,6 +5370,7 @@ export const uk = {
       terminalStart: "> unsloth починає навчання...",
       preparingResources: "> Підготовка моделі та набору даних...",
       gettingReady: "> Готуємо все для вашого запуску...",
+      hide: "Приховати (навчання триватиме)",
       resumingTraining: "Відновлення навчання...",
       startingTraining: "початок навчання...",
       dataset: "Набір даних",

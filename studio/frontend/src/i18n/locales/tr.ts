@@ -5328,6 +5328,7 @@ export const tr = {
       terminalStart: "> unsloth eğitimi başlıyor...",
       preparingResources: "> Model ve veri kümesi hazırlanıyor...",
       gettingReady: "> Çalıştırmanız için her şeyi hazırlıyoruz...",
+      hide: "Gizle (eğitim devam eder)",
       resumingTraining: "Eğitim sürdürülüyor...",
       startingTraining: "eğitim başlatılıyor...",
       dataset: "Veri kümesi",

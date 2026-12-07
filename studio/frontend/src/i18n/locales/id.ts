@@ -5331,6 +5331,7 @@ export const id = {
       terminalStart: "> pelatihan unsloth dimulai...",
       preparingResources: "> Menyiapkan model dan dataset...",
       gettingReady: "> Kami sedang menyiapkan semuanya untuk proses Anda...",
+      hide: "Sembunyikan (pelatihan tetap berjalan)",
       resumingTraining: "Melanjutkan pelatihan...",
       startingTraining: "memulai pelatihan...",
       dataset: "Dataset",

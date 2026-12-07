@@ -5379,6 +5379,7 @@ export const nl = {
       terminalStart: "> unsloth-training start...",
       preparingResources: "> Model en dataset voorbereiden...",
       gettingReady: "> We maken alles klaar voor je run...",
+      hide: "Verbergen (de training gaat door)",
       resumingTraining: "Training hervatten...",
       startingTraining: "training starten...",
       dataset: "Dataset",

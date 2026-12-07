@@ -5412,6 +5412,7 @@ export const es419 = {
       terminalStart: "> el entrenamiento de unsloth comienza...",
       preparingResources: "> Preparando modelo y conjunto de datos...",
       gettingReady: "> Estamos dejando todo listo para tu ejecución...",
+      hide: "Ocultar (el entrenamiento continúa)",
       resumingTraining: "Reanudando entrenamiento...",
       startingTraining: "iniciando entrenamiento...",
       dataset: "Conjunto de datos",

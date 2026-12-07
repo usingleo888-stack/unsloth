@@ -5112,6 +5112,7 @@ export const th = {
       terminalStart: "> unsloth กำลังเริ่มการเทรน...",
       preparingResources: "> กำลังเตรียมโมเดลและชุดข้อมูล...",
       gettingReady: "> กำลังเตรียมทุกอย่างให้พร้อมสำหรับการรันของคุณ...",
+      hide: "ซ่อน (การฝึกยังคงดำเนินต่อไป)",
       resumingTraining: "กำลังเทรนต่อ...",
       startingTraining: "กำลังเริ่มการเทรน...",
       dataset: "ชุดข้อมูล",

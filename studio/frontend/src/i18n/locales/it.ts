@@ -5075,6 +5075,7 @@ export const it = {
       terminalStart: "> avvio dell'addestramento con Unsloth...",
       preparingResources: "> Preparazione del modello e del dataset...",
       gettingReady: "> Stiamo preparando tutto per il tuo run...",
+      hide: "Nascondi (l’addestramento continua)",
       resumingTraining: "Ripresa dell'addestramento...",
       startingTraining: "avvio dell'addestramento...",
       dataset: "Dataset",

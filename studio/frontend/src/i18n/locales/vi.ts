@@ -5326,6 +5326,7 @@ export const vi = {
       preparingResources: "> Đang chuẩn bị mô hình và tập dữ liệu...",
       gettingReady:
         "> Chúng tôi đang chuẩn bị mọi thứ cho lượt chạy của bạn...",
+      hide: "Ẩn (quá trình huấn luyện vẫn tiếp tục)",
       resumingTraining: "Đang tiếp tục huấn luyện...",
       startingTraining: "đang bắt đầu huấn luyện...",
       dataset: "Tập dữ liệu",

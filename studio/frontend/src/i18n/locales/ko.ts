@@ -4991,6 +4991,7 @@ export const ko = {
       terminalStart: "> unsloth 학습을 시작합니다...",
       preparingResources: "> 모델과 데이터셋을 준비하는 중...",
       gettingReady: "> 실행을 위한 모든 준비를 하는 중...",
+      hide: "숨기기 (학습은 계속 진행됩니다)",
       resumingTraining: "학습을 재개하는 중...",
       startingTraining: "학습을 시작하는 중...",
       dataset: "데이터셋",

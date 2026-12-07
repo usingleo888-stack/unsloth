@@ -5346,6 +5346,7 @@ export const cs = {
       terminalStart: "> spouští se trénování unsloth...",
       preparingResources: "> Příprava modelu a datové sady...",
       gettingReady: "> Připravujeme vše pro váš běh...",
+      hide: "Skrýt (trénování pokračuje)",
       resumingTraining: "Obnovování trénování...",
       startingTraining: "spouštění trénování...",
       dataset: "Datová sada",
