@@ -473,6 +473,7 @@ class VisionImageAdapter implements AttachmentAdapter {
       externalSupportsVision = providerModelSupportsVision(
         provider?.providerType,
         externalSelection.modelId,
+        provider,
       );
       externalModelLabel = externalSelection.modelId;
     }

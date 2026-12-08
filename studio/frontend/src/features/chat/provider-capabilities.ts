@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import {
+  type ExternalProviderConfig,
   isVertexBaseUrl,
   normalizeProviderMaxOutputTokens,
   providerModelSupportsStudioTools,
@@ -17,8 +18,11 @@ import {
 } from "./model-catalog";
 
 import { normalizeCustomReasoningConfig } from "./custom-reasoning";
+import { resolveOmlxReasoningCapabilities } from "./omlx-adapter";
 
 export { modelCatalogVersion, subscribeModelCatalog } from "./model-catalog";
+
+type ExternalCatalogConnection = Pick<ExternalProviderConfig, "id" | "baseUrl">;
 
 /** Per-provider sampling matrix from provider docs (2026-05); null caps render everything. */
 
@@ -96,11 +100,15 @@ export function clampReasoningEffortToLevels(
   return effortLevels[0] ?? "low";
 }
 
-/** Only the reasoning_effort style sends a level; others send on/off. */
+/** These styles send a selected level; enable_thinking_effort also sends its on/off switch. */
 export function externalReasoningTakesEffort(
   caps: ExternalReasoningCapabilities,
 ): boolean {
-  return caps.supportsReasoning && caps.reasoningStyle === "reasoning_effort";
+  return (
+    caps.supportsReasoning &&
+    (caps.reasoningStyle === "reasoning_effort" ||
+      caps.reasoningStyle === "enable_thinking_effort")
+  );
 }
 
 /** Shared by switch, reload normalization and picker so they agree. `pinned: null` ignores pins. */
@@ -242,18 +250,27 @@ export function getExternalMaxOutputTokens(
   providerType: string | null | undefined,
   modelId: string | null | undefined,
   connectionMaxOutputTokens?: number | null,
+  connection?: ExternalCatalogConnection,
 ): number {
   const override = normalizeProviderMaxOutputTokens(connectionMaxOutputTokens);
   const documented = _documentedMaxOutputTokens(providerType, modelId);
+  const liveOmlxCap =
+    providerType === "omlx"
+      ? resolveModelCatalogEntry(providerType, modelId, connection)?.maxOutputTokens
+      : null;
+  const boundedOverride =
+    liveOmlxCap == null
+      ? override
+      : Math.min(override ?? liveOmlxCap, liveOmlxCap);
   // Hosted APIs may cap output below the window, so only Max-sends-none providers use it.
   const window =
     providerType != null && SERVER_WINDOW_BOUNDED_PROVIDERS.has(providerType)
-      ? resolveModelCatalogEntry(providerType, modelId)?.contextLength
+      ? resolveModelCatalogEntry(providerType, modelId, connection)?.contextLength
       : undefined;
   const resolved =
     documented != null
       ? Math.min(documented, override ?? documented)
-      : (override ?? window ?? EXTERNAL_MAX_OUTPUT_TOKENS);
+      : (boundedOverride ?? window ?? EXTERNAL_MAX_OUTPUT_TOKENS);
   return Math.max(resolved, getExternalMinOutputTokens(providerType));
 }
 
@@ -262,11 +279,14 @@ export function externalMaxTokensUnboundedAtMax(
   providerType: string | null | undefined,
   modelId: string | null | undefined,
   connectionMaxOutputTokens?: number | null,
+  connection?: ExternalCatalogConnection,
 ): boolean {
   return (
     providerType != null &&
     SERVER_WINDOW_BOUNDED_PROVIDERS.has(providerType) &&
     normalizeProviderMaxOutputTokens(connectionMaxOutputTokens) == null &&
+    !(providerType === "omlx" &&
+      resolveModelCatalogEntry(providerType, modelId, connection)?.maxOutputTokens != null) &&
     _documentedMaxOutputTokens(providerType, modelId) == null
   );
 }
@@ -277,11 +297,13 @@ export function externalRequestMaxTokens(
   modelId: string | null | undefined,
   connectionMaxOutputTokens: number | null | undefined,
   maxTokens: number,
+  connection?: ExternalCatalogConnection,
 ): number | null {
   const cap = getExternalMaxOutputTokens(
     providerType,
     modelId,
     connectionMaxOutputTokens,
+    connection,
   );
   if (
     maxTokens >= cap &&
@@ -289,6 +311,7 @@ export function externalRequestMaxTokens(
       providerType,
       modelId,
       connectionMaxOutputTokens,
+      connection,
     )
   ) {
     return null;
@@ -1184,6 +1207,7 @@ function resolveMistralReasoningCapabilities(modelId: string): ExternalReasoning
 
 export interface ExternalReasoningResolveOptions {
   isReasoningProvider?: boolean;
+  connectionId?: string;
   baseUrl?: string | null;
   apiType?: "chat_completions" | "responses";
   reasoningConfig?: unknown;
@@ -1202,18 +1226,14 @@ export function effectiveExternalReasoningProviderType(
 // Thinking off sends "none".
 const OLLAMA_EFFORT_LEVELS = ["low", "medium", "high", "max"] as const;
 
-// vLLM and oMLX have no per-model reasoning signal here: known models resolve by name, and the
-// connection's toggle opts in one the catalog misses. Ollama errors a thinking request at a
-// model without the /api/tags "thinking" capability, so gate on it (#9649).
+// The vLLM connection override retains known model constraints. Ollama errors a thinking
+// request at a model without the /api/tags "thinking" capability, so gate on it (#9649).
 function resolveProviderReasoning(
   normalizedProvider: string,
   modelId: string,
   options: ExternalReasoningResolveOptions | undefined,
 ): ExternalReasoningCapabilities | null {
-  if (
-    (normalizedProvider === "vllm" || normalizedProvider === "omlx") &&
-    options?.isReasoningProvider
-  ) {
+  if (normalizedProvider === "vllm" && options?.isReasoningProvider) {
     // A known model keeps its own rules (R1 cannot turn thinking off).
     const catalog = modelId
       ? catalogCapabilities(normalizedProvider, modelId.toLowerCase(), true)
@@ -1272,7 +1292,6 @@ const CATALOG_REASONING_WIRE: Record<string, ReasoningWire> = {
   ollama: { levels: null, off: "unified" },
   // A vLLM older than 0.21 400s on the wider levels; the backend then leaves them to the template default.
   vllm: { levels: null, off: "unified" },
-  omlx: { levels: [], off: "unified" },
   llama_cpp: LOCAL_SERVER_WIRE,
 };
 
@@ -1375,6 +1394,15 @@ export function getExternalReasoningCapabilities(
     providerType,
     options?.apiType,
   );
+  if (normalizedProvider === "omlx" && normalizedModel) {
+    const live = options?.connectionId
+      ? resolveModelCatalogEntry("omlx", catalogModel, {
+          id: options.connectionId,
+          baseUrl: options.baseUrl ?? "",
+        })
+      : null;
+    return resolveOmlxReasoningCapabilities(live) ?? withEnableThinkingStyle();
+  }
   const providerLevel = resolveProviderReasoning(
     normalizedProvider,
     catalogModel,
@@ -1453,7 +1481,6 @@ export function getExternalReasoningCapabilities(
         : (catalogCapabilities("vertex", normalizedModel) ?? table);
     }
     case "vllm":
-    case "omlx":
     case "llama_cpp":
       return catalogCapabilities(normalizedProvider, normalizedModel, true) ?? withEnableThinkingStyle();
     case "openai":
@@ -1510,6 +1537,7 @@ export function providerModelReplaysReasoning(
   modelId: string | null | undefined,
 ): boolean {
   return (
+    providerType === "omlx" ||
     providerType === "minimax" ||
     providerType === "deepseek" ||
     (providerType === "kimi" && isKimiK3(modelId))
@@ -1521,4 +1549,8 @@ export function providerSupportsPreserveThinking(
   providerType: string | null | undefined,
 ): boolean {
   return providerType === "llama_cpp" || providerType === "vllm";
+}
+
+export function providerSupportsSamplingSeed(providerType: string | null | undefined): boolean {
+  return providerType === "omlx";
 }

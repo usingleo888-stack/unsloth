@@ -56,6 +56,7 @@ from core.inference.external_provider import (
     _SERVED_WINDOW_PROVIDERS,
     ExternalProviderClient,
 )
+from core.inference.omlx_adapter import OMLX_ADAPTER
 
 from core.inference import openai_codex_auth, openai_codex_client
 from routes import github_copilot_auth
@@ -1708,6 +1709,12 @@ async def list_provider_models(
 
     try:
         models = await client.list_models()
+        model_adapter = OMLX_ADAPTER if payload.provider_type == "omlx" else None
+        omlx_status = (
+            await client.omlx_model_status()
+            if payload.provider_type == "omlx" and payload.include_chat_capabilities
+            else {}
+        )
         # Model-id filters only apply on the vendor's own host; proxies and Azure use other names.
         _NATIVE_HOSTS = {
             "gemini": ("generativelanguage.googleapis.com", "aiplatform.googleapis.com"),
@@ -1742,24 +1749,8 @@ async def list_provider_models(
                 models = [m for m in models if not denylist.search(m.get("id", ""))]
         if payload.provider_type == "ollama":
             models = [m for m in models if not _ollama_embedding_only(m)]
-        elif payload.provider_type == "omlx":
-            models = [
-                m
-                for m in models
-                if m.get("model_type")
-                not in (
-                    "embedding",
-                    "reranker",
-                    "decision",
-                    "audio_stt",
-                    "audio_tts",
-                    "audio_sts",
-                    "markitdown",
-                )
-            ]
-            for model in models:
-                if model.get("context_length") is None and model.get("max_model_len") is not None:
-                    model["context_length"] = model["max_model_len"]
+        elif model_adapter is not None:
+            models = model_adapter.filter_chat_models(models)
         if shared_models is not None:
             models = [m for m in models if m.get("id", "") in shared_models]
         limit = info.get("model_id_limit")
@@ -1773,16 +1764,33 @@ async def list_provider_models(
                 )
             models.sort(key = lambda m: (m.get("id", "") not in saved, m.get("id", "") not in newest))
             models = models[:limit]
-        return [
-            ProviderModelInfo(
+
+        def _model_info(m, status):
+            model_fields = {
+                "context_length": (
+                    m.get("context_length") or m.get("context_window") or m.get("max_model_len")
+                ),
+                "max_output_tokens": m.get("max_output_tokens"),
+                "vision": None,
+                "reasoning_levels": None,
+                "thinking_default": None,
+            }
+            if model_adapter is not None:
+                # oMLX exposes these capabilities on /v1/models/status, not always /v1/models.
+                model_fields.update(model_adapter.model_capability_fields(m, status))
+            return ProviderModelInfo(
                 id = m.get("id", ""),
                 display_name = _listed_display_name(m),
-                context_length = m.get("context_length") or m.get("context_window"),
+                context_length = model_fields["context_length"],
+                max_output_tokens = model_fields["max_output_tokens"],
                 owned_by = m.get("owned_by"),
+                vision = model_fields["vision"],
+                reasoning_levels = model_fields["reasoning_levels"],
+                thinking_default = model_fields["thinking_default"],
                 capabilities = _model_capability_names(m),
             )
-            for m in models
-        ]
+
+        return [_model_info(m, omlx_status.get(m.get("id"), {})) for m in models]
     except Exception as exc:
         _log_provider_failure(
             "providers.list_models_failed", exc, provider_type = payload.provider_type

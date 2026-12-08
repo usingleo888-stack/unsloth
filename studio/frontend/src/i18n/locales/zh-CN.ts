@@ -2892,6 +2892,7 @@ export const zhCN = {
       collapse: "收起输入框",
       expand: "展开输入框",
       thinkingSettings: "思考设置",
+      thinkingToggle: "思考",
       preserveThinking: "保留思考过程",
       thinkingRequired: "此模型要求保持思考功能开启。",
       stopDictation: "停止听写",

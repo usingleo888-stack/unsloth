@@ -53,7 +53,7 @@ def _proxy(provider_type: str, **payload_fields) -> tuple[list[dict], dict]:
         payload = ChatCompletionRequest(
             provider_type = provider_type,
             provider_base_url = server.base_url,
-            messages = [{"role": "user", "content": "hi"}],
+            messages = payload_fields.pop("messages", [{"role": "user", "content": "hi"}]),
             model = "a-model",
             stream = True,
             **payload_fields,
@@ -122,18 +122,40 @@ def test_an_omlx_connection_uses_native_sampling_and_receives_cache_usage():
         min_p = 0.05,
         repetition_penalty = 1.1,
         enable_thinking = False,
+        seed = 0,
+        preserve_thinking = True,
     )
     assert body["stream_options"] == {"include_usage": True}
     assert body["top_k"] == 40
     assert body["min_p"] == 0.05
     assert body["repetition_penalty"] == 1.1
     assert body["enable_thinking"] is False
+    assert body["seed"] == 0
+    assert "preserve_thinking" not in body.get("chat_template_kwargs", {})
     assert _usage_chunks(opted_in) == [_USAGE]
+
+
+def test_omlx_receives_the_selected_reasoning_effort():
+    _, body = _proxy("omlx", enable_thinking = True, reasoning_effort = "high")
+    assert body["enable_thinking"] is True
+    assert body["reasoning_effort"] == "high"
+
+
+def test_omlx_receives_prior_reasoning_without_an_override():
+    _, body = _proxy("omlx", enable_thinking = False, messages = [
+        {"role": "user", "content": "hi"},
+        {"role": "assistant", "content": "answer", "reasoning_content": "prior reasoning"},
+        {"role": "user", "content": "continue"},
+    ])
+    assert body["enable_thinking"] is False
+    prior = next(message for message in body["messages"] if message["role"] == "assistant")
+    assert prior["reasoning_content"] == "prior reasoning"
+    assert "preserve_thinking" not in body.get("chat_template_kwargs", {})
 
 
 def test_the_opt_in_does_not_reach_a_custom_endpoint():
     # strict custom endpoints reject upstream usage requests with HTTP 400.
-    _, opted_in = _proxy("custom", stream_options = {"include_usage": True})
+    _, opted_in = _proxy("custom", stream_options = {"include_usage": True}, seed = 0)
     _, plain = _proxy("custom")
     assert opted_in == plain
     assert "stream_options" not in opted_in

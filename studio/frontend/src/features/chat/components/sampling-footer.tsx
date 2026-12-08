@@ -7,6 +7,7 @@ import { authFetch } from "@/features/auth";
 import { readFastApiError } from "@/lib/format-fastapi-error";
 import type { toast } from "@/lib/toast";
 import { useEffect, useId, useState } from "react";
+import { isExternalModelId } from "../external-providers";
 import {
   type SavedSampling,
   fromApiSampling,
@@ -96,6 +97,7 @@ export default function SamplingFooter({
     setLoaded(false);
     readSavedSampling(modelId, controller.signal)
       .then((value) => {
+        if (controller.signal.aborted) return;
         setSaved(value);
         setRemember(value !== null);
       })
@@ -149,6 +151,10 @@ export default function SamplingFooter({
     });
 
   const readRecommended = async () => {
+    if (isExternalModelId(modelId)) {
+      const base = recommendedSampling(undefined, defaults);
+      return { status: null, recommendFor: () => base };
+    }
     const res = await authFetch(
       `/api/inference/status?${new URLSearchParams({ model: modelId })}`,
     );
@@ -198,7 +204,7 @@ export default function SamplingFooter({
       if (
         forgotten &&
         read &&
-        (read.status.active_model === modelId ||
+        (!read.status || read.status.active_model === modelId ||
           read.status.model_identifier === modelId)
       ) {
         await store

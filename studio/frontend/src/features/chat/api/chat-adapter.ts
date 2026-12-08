@@ -205,6 +205,7 @@ import {
   toExternalBackendProviderType,
   isGeminiApiProviderType,
 } from "../external-providers";
+import { omlxReasoningRequestFields } from "../omlx-adapter";
 
 import {
   localToolExchangeIndexes,
@@ -289,6 +290,7 @@ import {
   getExternalReasoningCapabilities,
   providerModelReplaysReasoning,
   providerSupportsPreserveThinking,
+  providerSupportsSamplingSeed,
   getProviderCapabilities,
   providerHostsCodeExecution,
   providerSupportsBuiltinCodeExecution,
@@ -5907,6 +5909,7 @@ export function createOpenAIStreamAdapter(
           externalSupportsVision: providerModelSupportsVision(
             externalProvider?.providerType,
             externalSelection?.modelId,
+            externalProvider ?? undefined,
           ),
           externalModelLabel: externalSelection?.modelId ?? null,
           loadedIsMultimodal: runtime.loadedIsMultimodal,
@@ -6720,6 +6723,7 @@ export function createOpenAIStreamAdapter(
               externalSelection.modelId,
               {
                 isReasoningProvider: externalProvider.isReasoningModel === true,
+                connectionId: externalProvider.id,
                 baseUrl: externalProvider.baseUrl ?? null,
                 apiType: externalProvider.apiType,
                 reasoningConfig: externalProvider.reasoningConfig,
@@ -6762,19 +6766,30 @@ export function createOpenAIStreamAdapter(
               externalReasoningEnabled,
               selectedExternalEffort,
             )
-          : externalReasoningCaps.supportsReasoning
-            ? externalReasoningCaps.reasoningStyle === "reasoning_effort"
-              ? externalReasoningEnabled
-                ? { reasoning_effort: selectedExternalEffort }
-                : externalReasoningCaps.supportsReasoningOff
-                  ? { reasoning_effort: "none" }
-                  : { reasoning_effort: fallbackExternalEffort }
-              : {
-                  thinking: {
-                    type: externalReasoningEnabled ? "enabled" : "disabled",
-                  },
-                }
-            : {};
+          : externalProvider?.providerType === "omlx"
+            ? omlxReasoningRequestFields({
+                supportsReasoning: externalReasoningCaps.supportsReasoning,
+                enabled: externalReasoningEnabled,
+                effort: selectedExternalEffort,
+                style:
+                  externalReasoningCaps.reasoningStyle ===
+                  "enable_thinking_effort"
+                    ? "enable_thinking_effort"
+                    : "enable_thinking",
+              })
+            : externalReasoningCaps.supportsReasoning
+              ? externalReasoningCaps.reasoningStyle === "reasoning_effort"
+                ? externalReasoningEnabled
+                  ? { reasoning_effort: selectedExternalEffort }
+                  : externalReasoningCaps.supportsReasoningOff
+                    ? { reasoning_effort: "none" }
+                    : { reasoning_effort: fallbackExternalEffort }
+                : {
+                    thinking: {
+                      type: externalReasoningEnabled ? "enabled" : "disabled",
+                    },
+                  }
+              : {};
       const localReasoningFields: ReasoningRequestFields = supportsReasoning
         ? reasoningStyle === "enable_thinking_effort"
           ? // GLM-5.2-style gate plus level, e.g. high|max.
@@ -7170,6 +7185,7 @@ export function createOpenAIStreamAdapter(
               externalSelection?.modelId,
               externalProvider?.maxOutputTokens,
               params.maxTokens,
+              externalProvider ?? undefined,
             );
             return {
               model: externalSelection.modelId,
@@ -7192,6 +7208,9 @@ export function createOpenAIStreamAdapter(
               ...(externalMaxTokens == null
                 ? {}
                 : { max_tokens: externalMaxTokens }),
+              ...(params.seed != null && providerSupportsSamplingSeed(externalProvider.providerType)
+                ? { seed: params.seed }
+                : {}),
 
               ...(externalCapabilities?.topK ? { top_k: params.topK } : {}),
               ...(externalCapabilities?.minP
@@ -7254,8 +7273,8 @@ export function createOpenAIStreamAdapter(
                     auto_heal_tool_calls: runtime.autoHealToolCalls,
                     // false, not omitted: omission follows UNSLOTH_TOOL_CALL_NUDGE, which the
                     // launchers set to 1 when unset, so this loop would keep nudging (#9686, #9125).
-                    // Browser and computer use are the exception: a step announced and not taken ends the task.
-                    nudge_tool_calls: stepwiseTools ? runtime.nudgeToolCalls : false,
+                    // oMLX exposes the same switch as local models. Stepwise tools also need a retry when an announced action is skipped.
+                    nudge_tool_calls: (stepwiseTools || externalProvider.providerType === "omlx") && runtime.nudgeToolCalls,
                     deduplicate_tool_calls: runtime.deduplicateToolCalls,
                     // This branch runs the tools here, so say so by name: enabled_tools ["web_search"] is
                     // byte-identical to an older bundle's hosted search.
@@ -7332,6 +7351,7 @@ export function createOpenAIStreamAdapter(
                 contextLength: resolveModelCatalogEntry(
                   externalProvider.providerType,
                   externalModelId,
+                  externalProvider,
                 )?.contextLength,
                 compactionMode: externalProvider.compactionMode,
                 autoCompactTokens: externalProvider.autoCompactTokens,

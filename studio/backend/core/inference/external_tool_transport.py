@@ -86,6 +86,7 @@ class OAICompatTransport:
         self.preserves_reasoning = client.provider_type in (
             "llama_cpp",
             "vllm",
+            "omlx",
             "minimax",
             "deepseek",
         ) or _is_kimi_k3(client.provider_type, model)

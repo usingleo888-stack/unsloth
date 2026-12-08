@@ -73,9 +73,13 @@ export interface ProviderModelInfo {
   id: string;
   display_name: string;
   context_length?: number | null;
+  max_output_tokens?: number | null;
   owned_by?: string | null;
-  /** Only the ChatGPT plan catalog reports this; the registry describes the rest. */
+  /** Reported by discovery when the server exposes the model's modality. */
   vision?: boolean | null;
+  reasoning_levels?: string[] | null;
+  /** oMLX's per-model default from GET /v1/models/status. */
+  thinking_default?: boolean | null;
   /** Only Ollama's /api/tags reports these; absent is not the same as none. */
   capabilities?: string[] | null;
 }
@@ -89,6 +93,7 @@ export interface ProviderModelReasoningInfo {
 
 export interface ProviderModelCapabilityInfo {
   id: string;
+  context_length?: number | null;
   input_modalities?: string[] | null;
   reasoning?: ProviderModelReasoningInfo | null;
   max_output_tokens?: number | null;
@@ -450,13 +455,16 @@ export async function listProviderModels(payload: {
   baseUrl?: string | null;
   apiType?: ConnectionApiType;
   extraHeaders?: Record<string, string>;
-}): Promise<ProviderModelInfo[]> {
+  includeChatCapabilities?: boolean;
+}, signal?: AbortSignal): Promise<ProviderModelInfo[]> {
   return withApiKeyEncryptionRetry(payload.apiKey, async (encryptedApiKey) => {
     const response = await authFetch("/api/providers/models", {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider_type: payload.providerType,
+        ...(payload.includeChatCapabilities ? { include_chat_capabilities: true } : {}),
 
         provider_id: payload.providerId ?? null,
         encrypted_api_key: encryptedApiKey,

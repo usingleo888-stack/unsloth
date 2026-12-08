@@ -8,6 +8,7 @@ import type {
   ProviderAuthStatus,
 } from "./api/providers-api";
 import { modelCatalogSupportsVision } from "./model-catalog.ts";
+import { omlxModelSupportsVision } from "./omlx-adapter";
 import { normalizeProviderBaseUrl } from "./provider-base-url.ts";
 import {
   normalizeAutoCompactTokens,
@@ -118,7 +119,7 @@ export function isPromptCacheTtl(value: unknown): value is "5m" | "1h" {
 }
 
 // These endpoints do not advertise reasoning per model.
-const REASONING_TOGGLE_PROVIDER_TYPES = new Set(["vllm", "omlx"]);
+const REASONING_TOGGLE_PROVIDER_TYPES = new Set(["vllm"]);
 
 export function supportsProviderReasoningToggle(
   providerType: string | null | undefined,
@@ -267,19 +268,25 @@ const IMAGE_STRIPPING_PROVIDER_TYPES = new Set<string>(["deepseek"]);
 export function providerModelSupportsVision(
   providerType: string | null | undefined,
   modelId: string | null | undefined,
+  connection?: Pick<ExternalProviderConfig, "id" | "baseUrl">,
 ): boolean | null {
 
   hydrateProviderModelCapabilities();
+  if (providerType === "omlx") {
+    // oMLX serves mixed model types; only its connection-scoped live status is authoritative.
+    return omlxModelSupportsVision(
+      modelCatalogSupportsVision(providerType, modelId, connection),
+    );
+  }
   if (providerType && modelId) {
     const capability = registryCapabilitiesFor(providerType)?.[modelId];
     if (typeof capability?.vision === "boolean") return capability.vision;
   }
   if (providerType != null && IMAGE_STRIPPING_PROVIDER_TYPES.has(providerType)) return false;
-  const catalogVision = modelCatalogSupportsVision(providerType, modelId);
+  const catalogVision = modelCatalogSupportsVision(providerType, modelId, connection);
   if (catalogVision != null) return catalogVision;
   return providerTypeSupportsVision(providerType);
 }
-
 
 // Mirrors _MIXED_CATALOG_PROVIDER_TYPES in studio/backend/routes/inference.py: vision for
 // the family, unknown for a given model, so an MCP picture is not sent to one the
@@ -318,6 +325,11 @@ export function providerModelTakesMcpImages(
   modelId: string | null | undefined,
   connection?: Pick<ExternalProviderConfig, "id" | "baseUrl">,
 ): boolean {
+  if (providerType === "omlx") {
+    return omlxModelSupportsVision(
+      modelCatalogSupportsVision(providerType, modelId, connection),
+    );
+  }
   if (providerTypeSupportsVision(providerType) === false) return false;
   hydrateProviderModelCapabilities();
   if (providerType && modelId) {

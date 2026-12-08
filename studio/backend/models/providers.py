@@ -434,7 +434,11 @@ class ProviderModelInfo(BaseModel):
     id: str = Field(..., description = "Model ID as expected by the provider API")
     display_name: str = Field("", description = "Human-readable model name")
     context_length: Optional[int] = Field(None, description = "Maximum context length in tokens")
+    max_output_tokens: Optional[int] = None
     owned_by: Optional[str] = Field(None, description = "Model owner/organization")
+    vision: Optional[bool] = Field(None, description = "Whether the listed model accepts images")
+    reasoning_levels: Optional[list[str]] = None
+    thinking_default: Optional[bool] = None
     capabilities: Optional[list[str]] = Field(
         None,
         description = "Per-model capability names (Ollama /api/tags: thinking, tools, vision, ...)",
@@ -471,6 +475,7 @@ class ProviderModelsRequest(ExtraHeadersMixin):
     """Request to list models from an external provider."""
 
     api_type: ProviderApiType = "chat_completions"
+    include_chat_capabilities: bool = False
 
     provider_id: Optional[str] = Field(
         None, description = "Saved provider config whose stored key may be used"

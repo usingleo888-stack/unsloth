@@ -209,7 +209,14 @@ import {
   type ChatModelSwitchTarget,
 } from "./components/chat-model-notice-switch";
 import { LiveContextUsageBar } from "./components/live-context-usage-bar";
-import { resolveModelCatalogEntry } from "./model-catalog";
+import { listProviderModels } from "./api/providers-api";
+import {
+  providerLiveCatalogKey,
+  providerModelCatalogFetchedAt,
+  resolveModelCatalogEntry,
+  setProviderModelCatalog,
+} from "./model-catalog";
+import { toOmlxCatalogCapability } from "./omlx-adapter";
 import {
   autoCompactPercentForModel,
   cloudCompactionTrigger,
@@ -221,6 +228,7 @@ import { EditProjectDialog } from "./components/edit-project-dialog";
 import { ProjectFolderChip } from "./components/project-folder-chip";
 import {
   buildExternalModelId,
+  getExternalProviderApiKey,
   isDecisionConnection,
   isExternalModelId,
   parseExternalModelId,
@@ -3371,16 +3379,44 @@ export function ChatPage({
   }, [externalProvidersForChat, inferenceCheckpoint]);
   const activeExternalProviderType =
     activeExternalProvider?.providerType ?? null;
+  const modelCatalogChange = useSyncExternalStore(
+    subscribeModelCatalog,
+    modelCatalogVersion,
+  );
+  useEffect(() => {
+    const provider = activeExternalProvider;
+    if (!provider || provider.providerType !== "omlx") return;
+    const catalogKey = providerLiveCatalogKey(provider.providerType, provider);
+    const fetchedAt = providerModelCatalogFetchedAt(catalogKey);
+    if (fetchedAt != null && Date.now() - fetchedAt < 60_000) return;
+    const controller = new AbortController();
+    void listProviderModels(
+      {
+        providerType: provider.providerType,
+        providerId: provider.id,
+        baseUrl: provider.baseUrl,
+        apiKey: provider.hasApiKey ? "" : getExternalProviderApiKey(provider.id),
+        extraHeaders: provider.extraHeaders,
+        includeChatCapabilities: true,
+      },
+      controller.signal,
+    )
+      .then((models) => {
+        if (controller.signal.aborted) return;
+        setProviderModelCatalog(
+          catalogKey,
+          models.map(toOmlxCatalogCapability),
+        );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [activeExternalProvider]);
   const autoCompactEnabled = useChatRuntimeStore((s) => s.autoCompactEnabled);
-  // A cloud model's window comes from the catalogue; the meter marks where the chat compacts.
-  const cloudContextWindow = useMemo(() => {
-    const selection = parseExternalModelId(inferenceCheckpoint);
-    if (!selection || !activeExternalProviderType) return null;
-    return (
-      resolveModelCatalogEntry(activeExternalProviderType, selection.modelId)
-        ?.contextLength ?? null
-    );
-  }, [activeExternalProviderType, inferenceCheckpoint]);
+  const cloudContextWindow = resolveModelCatalogEntry(
+    activeExternalProviderType,
+    parseExternalModelId(inferenceCheckpoint)?.modelId,
+    activeExternalProvider ?? undefined,
+  )?.contextLength ?? null;
   const cloudCompactAt =
     isExternalModel && autoCompactEnabled && activeExternalProviderType !== "openai_codex"
       ? cloudCompactionTrigger({
@@ -3440,6 +3476,7 @@ export function ChatPage({
       selection.modelId,
       {
         isReasoningProvider: provider?.isReasoningModel === true,
+        connectionId: provider?.id,
         baseUrl: provider?.baseUrl ?? null,
         apiType: provider?.apiType,
         reasoningConfig: provider?.reasoningConfig,
@@ -3643,6 +3680,7 @@ export function ChatPage({
       selection.modelId,
       {
         isReasoningProvider: provider?.isReasoningModel === true,
+        connectionId: provider?.id,
         baseUrl: provider?.baseUrl ?? null,
         apiType: provider?.apiType,
         reasoningConfig: provider?.reasoningConfig,
@@ -3657,10 +3695,6 @@ export function ChatPage({
   }, [activePinnedEffort, externalProvidersForChat, inferenceCheckpoint]);
   // A catalog that lands after selection refreshes only the stored reasoning fields (the effort shortcut reads them),
   // never the selection defaults above, so a chosen effort and the pills survive the refresh.
-  const modelCatalogChange = useSyncExternalStore(
-    subscribeModelCatalog,
-    modelCatalogVersion,
-  );
   const appliedCatalogChange = useRef(modelCatalogChange);
   useEffect(() => {
     if (appliedCatalogChange.current === modelCatalogChange) return;
@@ -3676,6 +3710,7 @@ export function ChatPage({
       selection.modelId,
       {
         isReasoningProvider: provider?.isReasoningModel === true,
+        connectionId: provider?.id,
         baseUrl: provider?.baseUrl ?? null,
         apiType: provider?.apiType,
         reasoningConfig: provider?.reasoningConfig,
@@ -4342,6 +4377,7 @@ export function ChatPage({
           selectedExternal?.modelId,
           {
             isReasoningProvider: selectedProvider?.isReasoningModel === true,
+            connectionId: selectedProvider?.id,
             baseUrl: selectedProvider?.baseUrl ?? null,
             apiType: selectedProvider?.apiType,
             reasoningConfig: selectedProvider?.reasoningConfig,
@@ -5371,7 +5407,7 @@ export function ChatPage({
             {showContextWindowUsage &&
             (view.mode === "single" ||
               (view.mode === "project" && activeThreadId != null)) &&
-            (contextUsage || contextWindowKnown) ? (
+            (contextUsage || contextWindowKnown || cloudContextWindow != null) ? (
               <LiveContextUsageBar
                 // Keyed like the adapter's run (resolvedThreadId || "__default"), local ids included.
                 liveThreadKey={activeThreadId ?? "__default"}

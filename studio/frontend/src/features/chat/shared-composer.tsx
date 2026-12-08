@@ -985,12 +985,17 @@ export function SharedComposer({
     externalSelection != null
       ? externalProviders.find((p) => p.id === externalSelection.providerId)
       : undefined;
+  const isOmlxConnection = selectedExternalProvider?.providerType === "omlx";
+  const thinkingToggleLabel = t(isOmlxConnection
+    ? "settings.composerUi.thinkingToggle"
+    : "settings.chat.thinking.visibility");
   const imageUnavailableReason = getImageInputUnavailableReason({
     activeModel,
     isExternalModel,
     externalSupportsVision: providerModelSupportsVision(
       selectedExternalProvider?.providerType,
       externalSelection?.modelId,
+      selectedExternalProvider,
     ),
     externalModelLabel: externalSelection?.modelId ?? null,
     loadedIsMultimodal,
@@ -1016,6 +1021,7 @@ export function SharedComposer({
           {
             isReasoningProvider:
               selectedExternalProvider?.isReasoningModel === true,
+            connectionId: selectedExternalProvider?.id,
             baseUrl: selectedExternalProvider?.baseUrl ?? null,
             apiType: selectedExternalProvider?.apiType,
             reasoningConfig: selectedExternalProvider?.reasoningConfig,
@@ -3475,6 +3481,7 @@ export function SharedComposer({
                   type="button"
                   disabled={reasoningDisabled || reasoningLockedOn}
                   aria-disabled={reasoningDisabled || reasoningLockedOn}
+                  aria-pressed={effectiveReasoningEnabled}
                   title={
                     reasoningLockedOn
                       ? t("settings.composerUi.thinkingRequired")
@@ -3489,7 +3496,7 @@ export function SharedComposer({
                     });
                   }}
                   className="unsloth-thinking-pill"
-                  data-pill-label={t("settings.chat.thinking.visibility")}
+                  data-pill-label={thinkingToggleLabel}
                   data-active={thinkingActiveLook ? "true" : "false"}
                   aria-label={thinkToggleAriaLabel({
                     reasoningLockedOn,
@@ -3501,8 +3508,8 @@ export function SharedComposer({
                   <PillGlyph>
                     <BulbIcon className="size-[calc(15.5px*var(--ui-space-scale,1))]" />
                   </PillGlyph>
-                  {thinkingActiveLook ? (
-                    <span className="unsloth-thinking-label">{t("settings.chat.thinking.visibility")}</span>
+                  {thinkingActiveLook || isOmlxConnection ? (
+                    <span className="unsloth-thinking-label">{thinkingToggleLabel}</span>
                   ) : null}
                 </button>
               )

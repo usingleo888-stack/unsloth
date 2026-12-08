@@ -91,8 +91,8 @@ test("the Sampling section ends with the footer, not a lone Save button", () => 
     "utf8",
   );
   const sampling = sheet.slice(
-    sheet.indexOf('<CollapsibleSection label="Sampling"'),
-    sheet.indexOf('<CollapsibleSection label="Tools"'),
+    sheet.indexOf('<CollapsibleSection label={t("chatRunSettings.sampling")}'),
+    sheet.indexOf('<CollapsibleSection label={t("settings.chat.menu.tools")}'),
   );
   assert.match(
     sampling,
@@ -126,6 +126,13 @@ test("a save or forget that finishes after a model switch leaves the new model's
     footer,
     /await store\.getState\(\)\.hydratePersistedSettings\(\)[^;]*;\s*store\.getState\(\)\.forgetRememberedSamplingForModel\(/,
   );
+});
+
+test("connection models can remember sampling without reading the local model's defaults", () => {
+  const sheet = readFileSync(new URL("../src/features/chat/chat-settings-sheet.tsx", import.meta.url), "utf8");
+  const footer = readFileSync(new URL("../src/features/chat/components/sampling-footer.tsx", import.meta.url), "utf8");
+  assert.match(sheet, /\{currentCheckpoint \? \(\s*<Suspense fallback=\{null\}>\s*<SamplingFooter/);
+  assert.match(footer, /if \(isExternalModelId\(modelId\)\)[\s\S]*?recommendedSampling\(undefined, defaults\)[\s\S]*?\/api\/inference\/status/);
 });
 
 test("Reset layers Qwen3's thinking-mode table over the base recommendation", async () => {

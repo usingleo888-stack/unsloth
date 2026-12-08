@@ -12,6 +12,7 @@ installLocalStorageFake();
 const {
   clearProviderModelCatalog,
   providerModelCatalogFetchedAt,
+  providerLiveCatalogKey,
   resolveModelCatalogEntry,
   setProviderModelCatalog,
 } = await import("../src/features/chat/model-catalog.ts");
@@ -19,6 +20,8 @@ const {
   externalStopWindow,
   getExternalReasoningCapabilities,
   getPublishedExternalMaxOutputTokens,
+  providerModelReplaysReasoning,
+  providerSupportsPreserveThinking,
   reasoningFieldsAfterCatalogRefresh,
 } = await import("../src/features/chat/provider-capabilities.ts");
 const {
@@ -27,6 +30,65 @@ const {
   providerModelSupportsVision,
   setProviderModelCapabilities,
 } = await import("../src/features/chat/external-providers.ts");
+
+test("oMLX catalogs keep the reported window and vision scoped to the connection", () => {
+  const first = { id: "omlx-a", baseUrl: "http://127.0.0.1:8000/v1" };
+  const second = { id: "omlx-b", baseUrl: "http://127.0.0.1:8001/v1" };
+  const model = "my-local-model";
+  setProviderModelCatalog(providerLiveCatalogKey("omlx", first), [
+    {
+      id: model, context_length: 32768, input_modalities: ["text", "image"],
+      reasoning: { supported_efforts: ["none", "low", "high"] },
+    },
+  ]);
+  setProviderModelCatalog(providerLiveCatalogKey("omlx", second), [
+    { id: model, context_length: 8192, input_modalities: ["text"] },
+  ]);
+  assert.equal(resolveModelCatalogEntry("omlx", model, first)?.contextLength, 32768);
+  assert.equal(resolveModelCatalogEntry("omlx", model, second)?.contextLength, 8192);
+  assert.equal(providerModelSupportsVision("omlx", model, first), true);
+  assert.equal(providerModelSupportsVision("omlx", model, second), false);
+  const caps = getExternalReasoningCapabilities("omlx", model, { connectionId: first.id, baseUrl: first.baseUrl });
+  assert.equal(caps.reasoningStyle, "enable_thinking");
+  assert.equal(caps.supportsReasoningOff, true);
+  assert.deepEqual([...caps.reasoningEffortLevels], []);
+  assert.equal(resolveModelCatalogEntry("omlx", model, { ...first, baseUrl: second.baseUrl }), null);
+});
+
+test("oMLX retains reasoning history without a separate template override", () => {
+  assert.equal(providerSupportsPreserveThinking("omlx"), false);
+  assert.equal(providerModelReplaysReasoning("omlx", "my-chat-alias"), true);
+  assert.equal(providerSupportsPreserveThinking("llama_cpp"), true);
+  assert.equal(providerSupportsPreserveThinking("custom"), false);
+});
+
+test("an oMLX alias without reasoning metadata exposes the thinking switch", () => {
+  const caps = getExternalReasoningCapabilities("omlx", "my-chat-alias");
+  assert.equal(caps.supportsReasoning, true);
+  assert.equal(caps.supportsReasoningOff, true);
+  assert.equal(caps.reasoningStyle, "enable_thinking");
+  assert.equal(getExternalReasoningCapabilities("custom", "my-chat-alias").supportsReasoning, false);
+});
+
+test("the oMLX fallback does not add an off switch to a known always-on model", () => {
+  const connection = { id: "omlx-locked", baseUrl: "http://127.0.0.1:8002/v1" };
+  const key = providerLiveCatalogKey("omlx", connection);
+  setProviderModelCatalog(key, [{
+    id: "my-always-thinking-alias",
+    reasoning: { mandatory: true, supported_efforts: ["low", "high"] },
+  }]);
+  try {
+    const caps = getExternalReasoningCapabilities("omlx", "my-always-thinking-alias", {
+      connectionId: connection.id,
+      baseUrl: connection.baseUrl,
+    });
+    assert.equal(caps.reasoningAlwaysOn, true);
+    assert.equal(caps.supportsReasoningOff, false);
+    assert.deepEqual([...caps.reasoningEffortLevels], []);
+  } finally {
+    clearProviderModelCatalog(key);
+  }
+});
 
 test("an OpenRouter route exposes the snapshot's effort ladder", () => {
   const caps = getExternalReasoningCapabilities("openrouter", "deepseek/deepseek-v4-pro");

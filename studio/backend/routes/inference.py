@@ -31257,7 +31257,8 @@ def _build_external_messages(
         return None
 
     replays_reasoning = (
-        provider_type == "llama_cpp"
+        # oMLX applies its template's own preserve-thinking default to the supplied history.
+        provider_type in ("llama_cpp", "omlx")
         or (provider_type == "vllm" and preserve_thinking is True)
         or _is_kimi_k3(provider_type, model)
         # Thinking mode with tools answers 400 without it, and ignores it elsewhere
@@ -33093,6 +33094,15 @@ async def _proxy_to_external_provider(
     # Metadata preflights (served context window, template) run before streaming starts.
     if extra_headers:
         client.set_header_context(payload.thread_id, model)
+    _omlx_served_vision = None
+    if provider_type == "omlx" and (
+        _request_has_attached_image(payload)
+        or studio_tool_loop
+        or _messages_mention_mcp_images(payload.messages)
+    ):
+        # oMLX serves both LLMs and VLMs. Its per-model status is the only reliable signal.
+        _omlx_served_vision = await client.served_model_reads_images(model)
+        _supports_vision = _omlx_served_vision is True
     _live_inputs = None
     if (
         provider_type == "openrouter"
@@ -33109,7 +33119,11 @@ async def _proxy_to_external_provider(
         and (studio_tool_loop or _messages_mention_mcp_images(payload.messages))
     ):
         # An unread flag keeps the image: a vision model must not lose it to a silent server.
-        _takes_tool_images = await client.served_model_reads_images(model) is not False
+        _takes_tool_images = (
+            _omlx_served_vision is True
+            if provider_type == "omlx"
+            else await client.served_model_reads_images(model) is not False
+        )
     _external_promoted_parts: list = []
     chat_messages = await _build_external_messages_async(
         payload.messages,
@@ -33616,6 +33630,7 @@ async def _proxy_to_external_provider(
             fast_mode = payload.fast_mode,
             response_format = _extract_response_format(payload),
             thread_id = payload.thread_id,
+            seed = payload.seed,
         )
         # A managed runtime that drops a reply still closes with [DONE]; it is cut short, not done.
         managed_finish = _TurnFinish()

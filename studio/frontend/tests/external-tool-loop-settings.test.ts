@@ -20,7 +20,10 @@ const SHEET = ts.createSourceFile(
   ts.ScriptKind.TSX,
 );
 
-type Gates = { isExternalModel: boolean; showStudioToolLoopControls: boolean };
+type Gates = {
+  showStudioToolLoopControls: boolean;
+  showToolNudge: boolean;
+};
 
 function find<T extends ts.Node>(
   root: ts.Node,
@@ -49,7 +52,7 @@ function toolsSection(): ts.JsxElement {
         (a) =>
           ts.isJsxAttribute(a) &&
           a.name.getText() === "label" &&
-          a.initializer?.getText() === '"Tools"',
+          a.initializer?.getText() === '{t("settings.chat.menu.tools")}',
       ),
   );
   assert.ok(section, "Tools section not found");
@@ -92,32 +95,35 @@ function rendered(gates: Gates): string[] {
   return out.filter((name) => /Toggle$|Slider$/.test(name));
 }
 
-test("external models with Unsloth tools see the tool loop's budget, duration and dedupe", () => {
+test("connections with Studio tools see the controls supported by their tool loop", () => {
   const external = rendered({
-    isExternalModel: true,
     showStudioToolLoopControls: true,
+    showToolNudge: false,
   });
   for (const control of [
     "MaxToolCallsSlider",
     "ToolCallTimeoutSlider",
     "DeduplicateToolCallsToggle",
+    "AutoHealToolCallsToggle",
+    "ConfirmToolCallsToggle",
+    "BypassPermissionsToggle",
   ]) {
     assert.ok(external.includes(control), `${control} hidden for external`);
   }
-  // Nudge is forced off on external turns, so its toggle would do nothing there.
   assert.ok(!external.includes("NudgeToolCallsToggle"));
+  assert.ok(rendered({ showStudioToolLoopControls: true, showToolNudge: true }).includes("NudgeToolCallsToggle"));
 });
 
 test("external providers without Unsloth tools get no Tools section", () => {
   assert.deepEqual(
-    rendered({ isExternalModel: true, showStudioToolLoopControls: false }),
+    rendered({ showStudioToolLoopControls: false, showToolNudge: false }),
     [],
   );
 });
 
 test("local models keep every tool control", () => {
   assert.deepEqual(
-    rendered({ isExternalModel: false, showStudioToolLoopControls: true }),
+    rendered({ showStudioToolLoopControls: true, showToolNudge: true }),
     [
       "AutoHealToolCallsToggle",
       "NudgeToolCallsToggle",
@@ -136,6 +142,7 @@ test("the gate matches the external request's own Unsloth-tools test", () => {
     sheet,
     /showStudioToolLoopControls =\s*!isExternalModel \|\|\s*providerModelSupportsStudioTools\([^)]*\) === true;/,
   );
+  assert.match(sheet, /showToolNudge = !isExternalModel \|\| externalProviderType === "omlx"/);
   const adapter = readSrc("features/chat/api/chat-adapter.ts");
   assert.match(
     adapter,

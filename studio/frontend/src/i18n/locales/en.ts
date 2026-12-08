@@ -2822,6 +2822,7 @@ export const en = {
       collapse: "Collapse composer",
       expand: "Expand composer",
       thinkingSettings: "Thinking settings",
+      thinkingToggle: "Thinking",
       preserveThinking: "Preserve thinking",
       thinkingRequired: "This model requires reasoning to stay on.",
       stopDictation: "Stop dictation",

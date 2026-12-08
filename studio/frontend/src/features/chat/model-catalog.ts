@@ -205,6 +205,7 @@ function snapshotNamespace(
 function fromLiveModel(model: ProviderModelCapabilityInfo): ModelCatalogEntry {
   const reasoning = model.reasoning ?? null;
   const defaultEffort = reasoning?.default_effort;
+  const contextLength = model.context_length;
   return {
     reasoning: reasoning != null,
     efforts: sortReasoningEfforts(reasoning?.supported_efforts ?? []),
@@ -217,7 +218,10 @@ function fromLiveModel(model: ProviderModelCapabilityInfo): ModelCatalogEntry {
       typeof model.max_output_tokens === "number" && model.max_output_tokens > 0
         ? model.max_output_tokens
         : null,
-    contextLength: null,
+    contextLength:
+      typeof contextLength === "number" && Number.isSafeInteger(contextLength) && contextLength > 0
+        ? contextLength
+        : null,
   };
 }
 
@@ -240,6 +244,9 @@ type CatalogConnection = Pick<ExternalProviderConfig, "id" | "baseUrl">;
 
 export function providerLiveCatalogKey(providerType: string, connection?: CatalogConnection): string {
   const baseUrl = connection?.baseUrl?.trim().replace(/\/+$/, "");
+  if (providerType === "omlx" && connection) {
+    return JSON.stringify([providerType, connection.id, baseUrl ?? ""]);
+  }
   if (providerType !== "openrouter" || !connection || !baseUrl || baseUrl === "https://openrouter.ai/api/v1") {
     return providerType;
   }
@@ -338,8 +345,17 @@ export function resolveModelCatalogEntry(
   const candidates = lookupCandidates(normalizedProvider, modelId);
   if (candidates.length === 0) return null;
   hydrateLiveCatalog();
-  const snapshot = snapshotNamespace(normalizedProvider);
   const live = LIVE_CATALOG.get(providerLiveCatalogKey(normalizedProvider, connection))?.models;
+  if (normalizedProvider === "omlx") {
+    // oMLX inventories are connection-specific; never fill gaps from a machine-local model catalog.
+    if (!live) return null;
+    for (const candidate of candidates) {
+      const entry = live[candidate];
+      if (entry) return entry;
+    }
+    return null;
+  }
+  const snapshot = snapshotNamespace(normalizedProvider);
   if (live) {
     for (const candidate of candidates) {
       const entry = live[candidate];

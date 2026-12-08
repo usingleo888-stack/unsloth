@@ -197,7 +197,7 @@ test("thinking without effort levels is a switch, as Preserve thinking is", () =
     picker,
     /const showThinkingSwitch =\s*!pane && reasoning\.supportsReasoning && !showEffort;/,
   );
-  assert.match(picker, /<SwitchRow\s+label=\{t\("settings\.chat\.thinking\.visibility"\)\}/);
+  assert.match(picker, /<SwitchRow\s+label=\{thinkingLabel\}/);
   assert.match(picker, /<SwitchRow\s+label=\{t\("settings\.composerUi\.preserveThinking"\)\}/);
   assert.match(picker, /<EffortSlider\s+title=\{t\("chatPicker\.effort"\)\}/);
   const slider = readSrc(
@@ -209,6 +209,15 @@ test("thinking without effort levels is a switch, as Preserve thinking is", () =
     css,
     /\.composer-effort-fill \{\s*background-color: var\(--control-accent\);/,
   );
+});
+
+test("the main picker labels the oMLX switch and reads reasoning from the selected connection", () => {
+  const picker = readSrc("components/assistant-ui/composer-model-picker/composer-model-picker.tsx");
+  const reasoning = readSrc("components/assistant-ui/composer-model-picker/use-composer-reasoning.ts");
+  assert.match(picker, /reasoning\.isOmlxConnection\s*\? "settings\.composerUi\.thinkingToggle"/);
+  assert.match(reasoning, /connectionId: provider\?\.id/);
+  assert.match(reasoning, /providerSupportsPreserveThinking\(provider\?\.providerType\)/);
+  assert.match(reasoning, /if \(isOmlxConnection\) \{\s*setReasoningEnabled\(next\);\s*return;/);
 });
 
 test("a loaded row ejects from its menu and the collapsed view, never its dot", () => {

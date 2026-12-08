@@ -116,6 +116,7 @@ import {
   modelCatalogVersion,
   providerSupportsBuiltinCodeExecution,
   providerSupportsFastMode,
+  providerSupportsSamplingSeed,
   resolveExternalMaxTokensClamp,
   subscribeModelCatalog,
 } from "./provider-capabilities";
@@ -559,7 +560,9 @@ export function ChatSettingsPanel({
   );
   const loadedEngine = useChatRuntimeStore((s) => s.loadedEngine);
   // Same call the request body makes, so the panel cannot offer a seed the body drops.
-  const showSeed = modelReadsSamplingSeed(activeModel, loadedEngine);
+  const showSeed = isExternalModel
+    ? providerSupportsSamplingSeed(externalProviderType)
+    : modelReadsSamplingSeed(activeModel, loadedEngine);
   const platformDeviceType = usePlatformStore((s) => s.deviceType);
   // Unified memory, not just Darwin: an Intel Mac spills to system RAM like a PC.
   const isUnifiedMemory = usePlatformStore((s) => s.appleSilicon);
@@ -840,6 +843,7 @@ export function ChatSettingsPanel({
       externalProviderType,
       externalSelection?.modelId,
     ) === true;
+  const showToolNudge = !isExternalModel || externalProviderType === "omlx";
 
   const showPromptCacheTtlControl = Boolean(
     activeExternalProvider &&
@@ -1683,7 +1687,7 @@ export function ChatSettingsPanel({
                 />
               </div>
             ) : null}
-            {!isExternalModel && currentCheckpoint ? (
+            {currentCheckpoint ? (
               <Suspense fallback={null}>
                 <SamplingFooter
                   store={useChatRuntimeStore}
@@ -1700,30 +1704,22 @@ export function ChatSettingsPanel({
             {showStudioToolLoopControls ? (
           <CollapsibleSection label={t("settings.chat.menu.tools")}>
             <div className="flex flex-col gap-5">
-              {isExternalModel ? null : (
-                <>
-                  <AutoHealToolCallsToggle />
-                  <NudgeToolCallsToggle />
-                </>
-              )}
+              <AutoHealToolCallsToggle />
+              {showToolNudge ? <NudgeToolCallsToggle /> : null}
               <DeduplicateToolCallsToggle />
-              {isExternalModel ? null : (
-                <>
-                  <ConfirmToolCallsToggle />
-                  <BypassPermissionsToggle />
-                </>
-              )}
+              <ConfirmToolCallsToggle />
+              <BypassPermissionsToggle />
               <MaxToolCallsSlider />
               <ToolCallTimeoutSlider />
             </div>
           </CollapsibleSection>
             ) : null}
 
-            {isExternalModel ? null : (
+            {showStudioToolLoopControls ? (
           <CollapsibleSection label={t("chatRunSettings.retrieval")}>
             <RetrievalSettingsSection />
           </CollapsibleSection>
-            )}
+            ) : null}
 
         {modelInfo && (
           <CollapsibleSection label={t("chatRunSettings.information")}>{modelInfo}</CollapsibleSection>

@@ -3959,6 +3959,9 @@ export function ComposerModelPicker({
     !pane && reasoning.supportsReasoning && !showEffort;
   const showFastSwitch = !pane && reasoning.supportsFast && !showEffort;
   const showPreserve = !pane && reasoning.supportsPreserve;
+  const thinkingLabel = t(reasoning.isOmlxConnection
+    ? "settings.composerUi.thinkingToggle"
+    : "settings.chat.thinking.visibility");
   const reasoningChip = pane ? null : reasoning.chipLabel;
   const hasFoot =
     showThinkingSwitch || showPreserve || showEffort || showFastSwitch;
@@ -6177,7 +6180,7 @@ export function ComposerModelPicker({
           >
             {showThinkingSwitch ? (
               <SwitchRow
-                label={t("settings.chat.thinking.visibility")}
+                label={thinkingLabel}
                 hint={
                   reasoning.lockedOn
                     ? t("chatPicker.alwaysOn")

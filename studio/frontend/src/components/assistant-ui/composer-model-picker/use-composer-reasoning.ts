@@ -8,6 +8,7 @@ import {
   kimiSearchExcludesThinking,
   modelCatalogVersion,
   providerSupportsFastMode,
+  providerSupportsPreserveThinking,
   subscribeModelCatalog,
 } from "@/features/chat/provider-capabilities";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/features/chat/stores/chat-runtime-store";
 import { useExternalProvidersStore } from "@/features/chat/stores/external-providers-store";
 import { applyQwenThinkingParams } from "@/features/chat/utils/qwen-params";
+import { useT } from "@/i18n";
 import { useSyncExternalStore } from "react";
 import {
   OFF_LEVEL,
@@ -26,6 +28,7 @@ import {
 } from "./picker-model";
 
 export interface ComposerReasoning {
+  isOmlxConnection: boolean;
   disabled: boolean;
   supportsReasoning: boolean;
   isEffort: boolean;
@@ -45,6 +48,7 @@ export interface ComposerReasoning {
 }
 
 export function useComposerReasoning(): ComposerReasoning {
+  const t = useT();
   const modelLoaded = useChatRuntimeStore(
     (s) => !!s.params.checkpoint && !s.modelLoading,
   );
@@ -64,7 +68,7 @@ export function useComposerReasoning(): ComposerReasoning {
   const setReasoningEffort = useChatRuntimeStore((s) => s.setReasoningEffort);
   const toolsEnabled = useChatRuntimeStore((s) => s.toolsEnabled);
   const setToolsEnabled = useChatRuntimeStore((s) => s.setToolsEnabled);
-  const supportsPreserve = useChatRuntimeStore(
+  const localSupportsPreserve = useChatRuntimeStore(
     (s) => s.supportsPreserveThinking,
   );
   const preserve = useChatRuntimeStore((s) => s.preserveThinking);
@@ -81,6 +85,10 @@ export function useComposerReasoning(): ComposerReasoning {
     externalSelection != null && connectionsEnabled
       ? providers.find((p) => p.id === externalSelection.providerId)
       : undefined;
+  const isOmlxConnection = provider?.providerType === "omlx";
+  const supportsPreserve = externalSelection
+    ? providerSupportsPreserveThinking(provider?.providerType)
+    : localSupportsPreserve;
   const isKimiExternal = kimiSearchExcludesThinking(
     provider?.providerType,
     externalSelection?.modelId,
@@ -92,6 +100,7 @@ export function useComposerReasoning(): ComposerReasoning {
           externalSelection.modelId,
           {
             isReasoningProvider: provider?.isReasoningModel === true,
+            connectionId: provider?.id,
             baseUrl: provider?.baseUrl ?? null,
             apiType: provider?.apiType,
             reasoningConfig: provider?.reasoningConfig,
@@ -142,6 +151,10 @@ export function useComposerReasoning(): ComposerReasoning {
   };
   const setEnabled = (next: boolean) => {
     if (lockedOn) return;
+    if (isOmlxConnection) {
+      setReasoningEnabled(next);
+      return;
+    }
     if (next) turnOn();
     else turnOff();
   };
@@ -171,11 +184,12 @@ export function useComposerReasoning(): ComposerReasoning {
           ? null
           : effortLabel(value, externalSelection?.modelId)
         : enabled
-          ? "Thinking"
+          ? isOmlxConnection ? t("settings.composerUi.thinkingToggle") : "Thinking"
           : null
       : null;
 
   return {
+    isOmlxConnection,
     disabled: !modelLoaded,
     supportsReasoning: supports,
     isEffort,

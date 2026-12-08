@@ -427,19 +427,16 @@ test("the oMLX preset is searchable, discovers models, and keeps its identity wh
   );
 });
 
-test("oMLX exposes native sampling and lets a connection opt into its thinking switch", async () => {
+test("oMLX exposes native sampling and needs no connection setting for the chat's thinking switch", async () => {
   const providers = await vite.ssrLoadModule("/src/features/chat/external-providers.ts");
   const capabilities = await vite.ssrLoadModule("/src/features/chat/provider-capabilities.ts");
-  assert.equal(providers.supportsProviderReasoningToggle("omlx"), true);
+  assert.equal(providers.supportsProviderReasoningToggle("omlx"), false);
   const sampling = capabilities.getProviderCapabilities("omlx");
   assert.equal(sampling.topK, true);
   assert.equal(sampling.minP, true);
   assert.equal(sampling.repetitionPenalty, true);
   const model = "my-local-alias";
-  assert.equal(capabilities.getExternalReasoningCapabilities("omlx", model).supportsReasoning, false);
-  const reasoning = capabilities.getExternalReasoningCapabilities("omlx", model, {
-    isReasoningProvider: true,
-  });
+  const reasoning = capabilities.getExternalReasoningCapabilities("omlx", model);
   assert.equal(reasoning.supportsReasoning, true);
   assert.equal(reasoning.reasoningStyle, "enable_thinking");
   assert.equal(reasoning.supportsReasoningOff, true);

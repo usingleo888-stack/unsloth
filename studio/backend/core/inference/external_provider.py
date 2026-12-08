@@ -35,6 +35,7 @@ from core.inference.openai_responses_shared import (
 )
 from core.inference.sse_control_frames import sanitize_provider_sse_line
 from core.inference.http_stream import aiter_sse_lines
+from core.inference.omlx_adapter import OMLX_ADAPTER
 from core.inference.openai_realtime_speech import (
     create_openai_realtime_speech,
     uses_openai_realtime_speech,
@@ -1635,6 +1636,7 @@ class ExternalProviderClient:
         if provider_type == "github_copilot" and base_url.rstrip("/") != "https://github.com":
             raise ValueError("GitHub Copilot subscription routing is fixed.")
         self.provider_type = provider_type
+        self._protocol_adapter = OMLX_ADAPTER if provider_type == "omlx" else None
         self.api_type = api_type if provider_type == "custom" else "chat_completions"
         self.reasoning_config = (
             normalize_provider_reasoning_config(reasoning_config)
@@ -1800,6 +1802,7 @@ class ExternalProviderClient:
         thread_id: Optional[str] = None,
         read_timeout: Optional[float] = None,
         on_prompt: Optional[Callable[[dict[str, Any]], None]] = None,
+        seed: Optional[int] = None,
     ) -> AsyncGenerator[str, None]:
         """tool_choice none disables all tools so they cannot bill or leak; top_k and penalties are opt-in.
         read_timeout widens the read timeout for a server that is silent while it reads a long prompt."""
@@ -1992,6 +1995,8 @@ class ExternalProviderClient:
                 body["max_completion_tokens"] = max_tokens
             else:
                 body["max_tokens"] = max_tokens
+        if self._protocol_adapter is not None:
+            self._protocol_adapter.apply_sampling_options(body, seed = seed)
         if top_k is not None:
             body["top_k"] = top_k
         if min_p is not None:
@@ -2007,7 +2012,11 @@ class ExternalProviderClient:
 
         if preserve_thinking is not None and (
             self.provider_type in ("llama_cpp", "vllm")
-            or (self._engine is not None and self.reasoning_config is None)
+            or (
+                self._protocol_adapter is None
+                and self._engine is not None
+                and self.reasoning_config is None
+            )
         ):
             body["chat_template_kwargs"] = {"preserve_thinking": preserve_thinking}
 
@@ -2054,8 +2063,12 @@ class ExternalProviderClient:
                 body["reasoning_effort"] = effort
         elif self.provider_type == "ollama":
             _apply_ollama_reasoning_controls(body, enable_thinking, reasoning_effort)
-        elif self.provider_type == "omlx" and enable_thinking is not None:
-            body["enable_thinking"] = enable_thinking
+        elif self._protocol_adapter is not None:
+            self._protocol_adapter.apply_reasoning_options(
+                body,
+                enable_thinking = enable_thinking,
+                reasoning_effort = reasoning_effort,
+            )
         elif self.provider_type == "lemonade":
             _apply_fastflowlm_reasoning_controls(body, enable_thinking, reasoning_effort)
         elif self.provider_type == "custom":
@@ -7688,6 +7701,19 @@ class ExternalProviderClient:
                 )
             return models
 
+    async def omlx_model_status(self) -> dict[str, dict]:
+        try:
+            response = await _client().get(
+                _append_provider_path(self.base_url, OMLX_ADAPTER.model_status_path),
+                headers = self._auth_headers(),
+                timeout = _SERVED_WINDOW_TIMEOUT_S,
+            )
+            response.raise_for_status()
+            data = response.json()
+        except (httpx.HTTPError, ValueError):
+            return {}
+        return OMLX_ADAPTER.index_model_status(data)
+
     async def _models_payload(self, timeout: Any) -> tuple[Any, list[dict[str, Any]]]:
         response = await _client().get(
             _append_provider_path(self.base_url, "/models"),
@@ -8024,10 +8050,8 @@ class ExternalProviderClient:
 
     async def _read_served_vision(self, model: str) -> Optional[bool]:
         if self.provider_type == "omlx":
-            _, entries = await self._models_payload(_SERVED_WINDOW_TIMEOUT_S)
-            entry = next((entry for entry in entries if entry.get("id") == model), None)
-            model_type = entry.get("model_type") if entry is not None else None
-            return model_type == "vlm" if model_type in ("llm", "vlm") else None
+            entries = await self.omlx_model_status()
+            return OMLX_ADAPTER.model_vision(entries.get(model))
         if self.provider_type == "ollama":
             response = await _client().post(
                 _native_server_path(self.base_url, "/api/show"),
