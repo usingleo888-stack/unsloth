@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { InferenceStatusResponse } from "@/features/chat";
 import type { LoadModelRequest } from "@/features/chat/types/api";
 import type { ModelSelectorChangeMeta } from "@/features/model-picker/components/model-selector/types";
@@ -22,11 +23,12 @@ import {
 export function audioCppRuntimeProblem(
   id: string | null | undefined,
   runtime: AudioCppRuntimeStatus | null | undefined,
+  t: Translator = translateEnglish,
 ): string | null {
   const model = audioCppModelFor(id);
   if (!model || model.task === "asr" || !runtime) return null;
   if (!runtime.available) {
-    return "The audio runtime is not installed. Run `unsloth studio update` to install it.";
+    return t("audioPage.audioRuntimeNotInstalled");
   }
   if (model.needsEspeak && !runtime.espeak) {
     return (
@@ -85,36 +87,37 @@ export type AudioGenerationPresentation = {
 export function audioGenerationPresentation(
   phase: AudioGenerationPhase,
   detail?: string | null,
+  t: Translator = translateEnglish,
 ): AudioGenerationPresentation | null {
   switch (phase) {
     case "preparing":
       return {
-        status: "Preparing audio…",
-        actionLabel: "Preparing…",
+        status: t("audioPage.preparingAudioPending"),
+        actionLabel: t("audioPage.preparingPending"),
         canStop: false,
       };
     case "switching":
       return {
-        status: detail || "Switching model…",
-        actionLabel: "Stop",
+        status: detail || t("audioPage.switchingModelPending"),
+        actionLabel: t("audioPage.stop"),
         canStop: true,
       };
     case "generating":
       return {
-        status: "Generating audio…",
-        actionLabel: "Stop",
+        status: t("audioPage.generatingAudioPending"),
+        actionLabel: t("audioPage.stop"),
         canStop: true,
       };
     case "stopping":
       return {
-        status: "Stopping audio…",
-        actionLabel: "Stopping…",
+        status: t("audioPage.stoppingAudioPending"),
+        actionLabel: t("audioPage.stoppingPending"),
         canStop: false,
       };
     case "finishing":
       return {
-        status: "Finishing audio…",
-        actionLabel: "Finishing…",
+        status: t("audioPage.finishingAudioPending"),
+        actionLabel: t("audioPage.finishingPending"),
         canStop: false,
       };
     case null:

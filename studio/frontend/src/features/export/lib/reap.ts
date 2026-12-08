@@ -2,12 +2,17 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { MoeInfo, ReapOptions } from "../api/export-api";
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 
 export const REAP_SPARSITIES = [0.25, 0.5] as const;
-export const REAP_SAMPLES = [
-  { value: 128, label: "Quick", hint: "128 samples" },
-  { value: 512, label: "Standard", hint: "512 samples, recommended" },
-] as const;
+export function reapSamples(t: Translator = translateEnglish) {
+  return [
+    { value: 128, label: t("exportPage.quick"), hint: t("exportPage.text128Samples") },
+    { value: 512, label: t("exportPage.standard"), hint: t("exportPage.text512SamplesRecommended") },
+  ] as const;
+}
+
+export const REAP_SAMPLES = reapSamples();
 
 export interface ReapSettings {
   enabled: boolean;
@@ -99,6 +104,7 @@ export function reapRequest(
 export function reapSummaryLabel(
   settings: ReapSettings,
   moe: MoeInfo,
+  t: Translator = translateEnglish,
 ): string | null {
   const sparsity = reapEffectiveSparsity(settings, moe);
   if (!settings.enabled || sparsity === null) return null;
@@ -106,7 +112,7 @@ export function reapSummaryLabel(
   // From the experts Core actually drops: grouped routers round per group (12 in 4 groups at 25%
   // drops 4, i.e. 33%).
   const removed = Math.round(((moe.num_experts - kept) / moe.num_experts) * 100);
-  return `${removed}% of experts removed (${kept} of ${moe.num_experts} kept)`;
+  return t("exportPage.ofExpertsRemovedOfKept", { removed, kept, num_experts: moe.num_experts });
 }
 
 /** REAP on, probe still unanswered: an export started now would go out unpruned, so it waits. */

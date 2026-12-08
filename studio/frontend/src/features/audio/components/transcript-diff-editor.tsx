@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { type Ref, useMemo } from "react";
 import { EDIT_DIFF_MAX_WORDS, countChanges, diffSegments } from "../edit-diff";
-import { EDIT_COPY } from "../edit-policy";
+import { editCopy } from "../edit-policy";
 import { FieldLabel } from "./field";
 
 export function TranscriptDiffEditor({
@@ -28,6 +29,8 @@ export function TranscriptDiffEditor({
   textareaRef?: Ref<HTMLTextAreaElement>;
   dataTour?: string;
 }) {
+  const t = useT();
+  const copy = editCopy(t);
   const segments = useMemo(
     () => diffSegments(transcript, value),
     [transcript, value],
@@ -46,14 +49,14 @@ export function TranscriptDiffEditor({
           htmlFor={id}
           className="whitespace-nowrap text-ui-13 font-medium text-foreground"
         >
-          {EDIT_COPY.changesLabel}
+          {copy.changesLabel}
         </FieldLabel>
         <div className="flex shrink-0 items-center gap-1.5">
           {changes === null ? (
-            <Badge variant="outline">Too long</Badge>
+            <Badge variant="outline">{t("audioPage.tooLong")}</Badge>
           ) : changes > 0 ? (
             <Badge variant="outline">
-              {changes === 1 ? "1 change" : `${changes} changes`}
+              {changes === 1 ? t("audioPage.label1Change") : t("audioPage.changeCount", { count: changes })}
             </Badge>
           ) : null}
           <Button
@@ -63,7 +66,7 @@ export function TranscriptDiffEditor({
             disabled={disabled || value === transcript}
             onClick={onReset}
           >
-            {EDIT_COPY.resetLabel}
+            {copy.resetLabel}
           </Button>
         </div>
       </div>
@@ -74,13 +77,13 @@ export function TranscriptDiffEditor({
         disabled={disabled}
         aria-describedby={`${hintId} ${diffId}`}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={disabled && !transcript.trim() ? EDIT_COPY.changesPlaceholder : undefined}
+        placeholder={disabled && !transcript.trim() ? copy.changesPlaceholder : undefined}
         className="min-h-16"
       />
       {segments && changes ? (
         <p
           id={diffId}
-          aria-label="Changes from the transcript"
+          aria-label={t("audioPage.changesFromTheTranscript")}
           className="rounded-lg bg-muted/50 px-3 py-2 text-ui-13 leading-relaxed text-foreground [overflow-wrap:anywhere]"
         >
           {segments.map((segment, index) => {
@@ -113,10 +116,10 @@ export function TranscriptDiffEditor({
         className="min-w-0 text-ui-12 leading-normal text-muted-foreground"
       >
         {changes === null
-          ? `Diff shown for up to ${EDIT_DIFF_MAX_WORDS} words.`
+          ? t("audioPage.editDiffWordLimit", { count: EDIT_DIFF_MAX_WORDS })
           : changes === 0
-            ? EDIT_COPY.changesHint
-            : "Underlined words are new, struck-through words are removed."}
+            ? copy.changesHint
+            : t("audioPage.underlinedWordsAreNewStruckThroughWords")}
       </p>
     </div>
   );

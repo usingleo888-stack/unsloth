@@ -19,6 +19,7 @@ import {
   type ReapOptions,
 } from "../api/export-api";
 import type { ExportMethod } from "../constants";
+import { translate } from "@/i18n";
 
 // Here, not in export-api: tests swap that module for a stub of its request functions.
 function exportDrafterFrom(
@@ -61,7 +62,7 @@ async function recoverViaStatus(
   let sawActive = false;
 
   while (Date.now() - start < RECOVERY_MAX_MS) {
-    if (!isCurrent()) throw new Error("Export run superseded");
+    if (!isCurrent()) throw new Error(translate("exportPage.exportRunSuperseded"));
     await sleep(RECOVERY_POLL_INTERVAL_MS);
 
     let st: ExportStatus;
@@ -74,7 +75,7 @@ async function recoverViaStatus(
         Date.now() - start > RECOVERY_GRACE_MS &&
         statusFails >= RECOVERY_MAX_STATUS_FAILS
       ) {
-        throw new Error("Lost connection to the export server.");
+        throw new Error(translate("exportPage.lostConnectionToTheExportServer"));
       }
       continue;
     }
@@ -94,14 +95,14 @@ async function recoverViaStatus(
         return { outputPath: st.last_op_output_path ?? null };
       }
       if (st.last_op_status === "cancelled") throw new ExportCanceledError();
-      throw new Error(st.last_op_error || "Export failed");
+      throw new Error(st.last_op_error || translate("exportPage.exportFailed"));
     }
 
     if (Date.now() - start > RECOVERY_GRACE_MS) {
-      throw new Error("Could not confirm the export operation on the server.");
+      throw new Error(translate("exportPage.couldNotConfirmTheExportOperation"));
     }
   }
-  throw new Error("Timed out waiting for the export to finish.");
+  throw new Error(translate("exportPage.timedOutWaitingForTheExport"));
 }
 
 /** Every quant in the run folder's gguf/export.json, else the ones requested. */
@@ -439,7 +440,7 @@ export const useExportRuntimeStore = create<ExportRuntimeStore>()((set, get) => 
       } catch {
         baseline = null;
       }
-      if (!isCurrent()) throw new Error("Export run superseded");
+      if (!isCurrent()) throw new Error(translate("exportPage.exportRunSuperseded"));
       if (get().cancelRequested) throw new ExportCanceledError();
       try {
         const resp = await post(opId);
@@ -464,7 +465,7 @@ export const useExportRuntimeStore = create<ExportRuntimeStore>()((set, get) => 
     try {
       if (params.sourceMode === "checkpoint") {
         if (!loadedPath) {
-          throw new Error("No checkpoint selected");
+          throw new Error(translate("exportPage.noCheckpointSelected"));
         }
         await runRecoverableOp((op_id) =>
           loadCheckpoint({
@@ -502,7 +503,7 @@ export const useExportRuntimeStore = create<ExportRuntimeStore>()((set, get) => 
         const selections =
           params.mergedSelections && params.mergedSelections.length > 0
             ? params.mergedSelections
-            : [{ formatType: "16-bit (FP16)", compressedMethod: null, label: "16-bit" }];
+            : [{ formatType: "16-bit (FP16)", compressedMethod: null, label: translate("exportPage.text16Bit") }];
         for (let i = 0; i < selections.length; i += 1) {
           if (!isCurrent()) return;
           set({ quantIndex: i });
@@ -586,7 +587,7 @@ export const useExportRuntimeStore = create<ExportRuntimeStore>()((set, get) => 
         );
         if (outputPath) {
           outputs.push({
-            label: params.loraGguf ? "GGUF LoRA adapter" : "LoRA adapter",
+            label: params.loraGguf ? translate("exportPage.ggufLoraAdapter") : translate("exportPage.loraAdapter"),
             path: outputPath,
           });
         }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { ClosedCaptionIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { PlayIcon } from "lucide-react";
@@ -49,11 +50,6 @@ import {
 import { FieldLabel } from "./field";
 import { Waveform, type WaveformControl } from "./waveform";
 import { decodePeaks } from "./waveform-decode";
-
-const VIEW_TABS = [
-  { value: "text", label: "Text" },
-  { value: "segments", label: "Segments" },
-];
 
 const SPEAKER_COLORS = 5;
 
@@ -109,6 +105,7 @@ function SpeakerChip({
   names: Readonly<Record<string, string>>;
   onRename: (id: string, name: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const inputId = useId();
@@ -130,8 +127,8 @@ function SpeakerChip({
       <PopoverTrigger asChild={true}>
         <button
           type="button"
-          title="Rename speaker"
-          aria-label={`Rename ${label}`}
+          title={t("audioPage.renameSpeaker")}
+          aria-label={t("audioPage.renameNamed", { name: label })}
           className="inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-ui-11p5 font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span
@@ -144,7 +141,7 @@ function SpeakerChip({
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 gap-2 p-3">
         <FieldLabel htmlFor={inputId} className="text-ui-13 font-medium">
-          Name
+          {t("audioPage.name")}
         </FieldLabel>
         <Input
           id={inputId}
@@ -161,7 +158,7 @@ function SpeakerChip({
           }}
         />
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          Renames every line by this speaker.
+          {t("audioPage.renamesEveryLineByThisSpeaker")}
         </p>
         <div className="flex justify-end gap-2">
           <Button
@@ -170,10 +167,10 @@ function SpeakerChip({
             size="sm"
             onClick={() => setOpen(false)}
           >
-            Cancel
+            {t("audioPage.cancel")}
           </Button>
           <Button type="button" variant="secondary" size="sm" onClick={save}>
-            Save
+            {t("audioPage.save")}
           </Button>
         </div>
       </PopoverContent>
@@ -200,6 +197,7 @@ export function TranscriptView({
   meta: ReactNode;
   actions: ReactNode;
 }) {
+  const t = useT();
   const { segments, speakers, source } = details;
   const view = useAudioTranscribeStore((state) => state.view);
   const audio = useSourceAudio(source);
@@ -228,10 +226,10 @@ export function TranscriptView({
   );
   // Without segments the tabs explain themselves on hover, so the note doesn't sit between them and the text.
   const noSegmentsHint =
-    "No timestamps in this transcript. Turn on Timestamps with a model that supports them and transcribe again.";
+    t("audioPage.noTimestampsInThisTranscriptTurnOn");
   const tabsHint =
     hasSegments && shown === "segments" && player
-      ? "Select a time to play from there."
+      ? t("audioPage.selectATimeToPlayFromThere")
       : null;
   const activeRow = useRef<HTMLLIElement | null>(null);
 
@@ -263,8 +261,8 @@ export function TranscriptView({
             variant="ghost"
             size="icon"
             className={cn(CLIP_PLAY_BUTTON, CLIP_ICON_COLUMN)}
-            title={playing ? "Pause" : "Play"}
-            aria-label={playing ? "Pause the audio" : "Play the audio"}
+            title={playing ? t("audioPage.pause") : t("audioPage.play")}
+            aria-label={playing ? t("audioPage.pauseTheAudio") : t("audioPage.playTheAudio")}
             disabled={!ready}
             onClick={() => control.current?.toggle()}
           >
@@ -288,15 +286,14 @@ export function TranscriptView({
       <div className={cn("flex flex-col gap-3", CLIPS_TITLE_INSET)}>
       {!source ? null : audio.status === "missing" ? (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          The audio for this transcript is no longer available. Timestamps still
-          export.
+          {t("audioPage.theAudioForThisTranscriptIsNo")}
         </p>
       ) : (
         <Waveform
           peaks={ready?.peaks ?? null}
           durationS={ready?.durationS ?? durationS}
           src={ready?.url ?? null}
-          label={source.name || "Transcript audio"}
+          label={source.name || t("audioPage.transcriptAudio")}
           size="lg"
           hidePlay={true}
           controlRef={control}
@@ -310,8 +307,11 @@ export function TranscriptView({
             title={hasSegments ? undefined : noSegmentsHint}
           >
           <PillTabs
-            ariaLabel="Transcript view"
-            tabs={VIEW_TABS}
+            ariaLabel={t("audioPage.transcriptView")}
+            tabs={[
+                { value: "text", label: t("audioPage.text") },
+                { value: "segments", label: t("audioPage.segments") },
+              ]}
             value={shown}
             onValueChange={(next) =>
               useAudioTranscribeStore.setState({
@@ -350,8 +350,8 @@ export function TranscriptView({
                   {player ? (
                     <button
                       type="button"
-                      title={`Play from ${stamp}`}
-                      aria-label={`Play from ${stamp}`}
+                      title={t("audioPage.playFromTime", { time: stamp })}
+                      aria-label={t("audioPage.playFromTime", { time: stamp })}
                       onClick={() => player.current?.seek(segment.start, true)}
                       className={cn(
                         stampClass,

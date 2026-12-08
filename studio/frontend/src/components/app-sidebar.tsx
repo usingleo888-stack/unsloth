@@ -89,10 +89,11 @@ import {
   isWorkflowEnabled,
   useImageWorkflowStore,
 } from "@/features/images/stores/image-workflow-store";
-import { WORKFLOW_TABS, type WorkflowId } from "@/features/images/workflows";
+import { localizedImageWorkflowTabs, type WorkflowId } from "@/features/images/workflows";
 import { useAudioWorkspaceStore } from "@/features/audio/stores/audio-workspace-store";
 import {
   AUDIO_WORKFLOWS,
+  audioWorkflowText,
   type AudioWorkflowId,
 } from "@/features/audio/workflows";
 /* eslint-enable no-restricted-imports */
@@ -778,8 +779,6 @@ function ApprovalMark({ className, testId }: { className: string; testId?: strin
   );
 }
 
-const WORKFLOW_UNAVAILABLE = "The loaded model cannot do this";
-
 // Re-read cadences for the hardware verdict below. An unmeasured verdict holds Train and Video on
 // a spinner, so it is re-read sooner than the background MLX self-heal check. A re-read outstanding
 // longer than the stall window is given up on rather than latching the poll off.
@@ -818,11 +817,12 @@ function WorkflowChoice({
   enabled: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       disabled={!enabled}
-      title={enabled ? undefined : WORKFLOW_UNAVAILABLE}
+      title={enabled ? undefined : t("mediaNavigation.workflowUnavailable")}
       onClick={onSelect}
       className={cn(
         "flex h-[calc(29px*var(--ui-space-scale,1))] w-full items-center gap-2 rounded-full pl-3 pr-2.5 text-left font-medium text-nav-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -936,6 +936,7 @@ function ImagesWorkflowList({
   collapsed: boolean;
   onPick: (id: WorkflowId) => void;
 }) {
+  const t = useT();
   const workflow = useImageWorkflowStore((s) => s.workflow);
   const supported = useImageWorkflowStore((s) => s.supported);
   const pageMode = useImageWorkflowStore((s) => s.pageMode);
@@ -943,7 +944,7 @@ function ImagesWorkflowList({
   const current = active && pageMode === "create" ? workflow : null;
   return (
     <MediaWorkflowList
-      tabs={WORKFLOW_TABS}
+      tabs={localizedImageWorkflowTabs(t)}
       current={current}
       enabled={(id) => isWorkflowEnabled(id, supported)}
       listed={!collapsed && (active ? pageMode !== "train" : expanded)}
@@ -966,6 +967,10 @@ function AudioNavDisclosure() {
 
 const audioWorkflowAlwaysEnabled = () => true;
 
+function localizedAudioWorkflowTabs(t: ReturnType<typeof useT>) {
+  return AUDIO_WORKFLOWS.map((tab) => ({ ...tab, ...audioWorkflowText(tab.id, t) }));
+}
+
 function AudioWorkflowList({
   active,
   collapsed,
@@ -975,13 +980,14 @@ function AudioWorkflowList({
   collapsed: boolean;
   onPick: (id: AudioWorkflowId) => void;
 }) {
+  const t = useT();
   const workflow = useAudioWorkspaceStore((s) => s.workflow);
   const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
   const expanded = useAudioWorkspaceStore((s) => s.navExpanded);
   const current = active ? (requested ?? workflow) : null;
   return (
     <MediaWorkflowList
-      tabs={AUDIO_WORKFLOWS}
+      tabs={localizedAudioWorkflowTabs(t)}
       current={current}
       enabled={audioWorkflowAlwaysEnabled}
       listed={!collapsed && (active || expanded)}
@@ -1093,6 +1099,7 @@ function MediaMoreSubmenu<Id extends string>({
   current: Id | null;
   enabled: (id: Id) => boolean;
 }) {
+  const t = useT();
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
@@ -1120,7 +1127,7 @@ function MediaMoreSubmenu<Id extends string>({
           <DropdownMenuItem
             key={tab.id}
             disabled={!enabled(tab.id)}
-            title={enabled(tab.id) ? undefined : WORKFLOW_UNAVAILABLE}
+            title={enabled(tab.id) ? undefined : t("mediaNavigation.workflowUnavailable")}
             onSelect={() => onPick(tab.id)}
             className={cn(current === tab.id && "bg-accent/60")}
           >
@@ -1134,6 +1141,7 @@ function MediaMoreSubmenu<Id extends string>({
 }
 
 function ImagesMoreSubmenu(props: MediaMoreSubmenuProps<WorkflowId>) {
+  const t = useT();
   const workflow = useImageWorkflowStore((s) => s.workflow);
   const supported = useImageWorkflowStore((s) => s.supported);
   const pageMode = useImageWorkflowStore((s) => s.pageMode);
@@ -1141,7 +1149,7 @@ function ImagesMoreSubmenu(props: MediaMoreSubmenuProps<WorkflowId>) {
   return (
     <MediaMoreSubmenu
       {...props}
-      tabs={WORKFLOW_TABS}
+      tabs={localizedImageWorkflowTabs(t)}
       current={current}
       enabled={(id) => isWorkflowEnabled(id, supported)}
     />
@@ -1149,13 +1157,14 @@ function ImagesMoreSubmenu(props: MediaMoreSubmenuProps<WorkflowId>) {
 }
 
 function AudioMoreSubmenu(props: MediaMoreSubmenuProps<AudioWorkflowId>) {
+  const t = useT();
   const workflow = useAudioWorkspaceStore((s) => s.workflow);
   const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
   const current = props.active ? (requested ?? workflow) : null;
   return (
     <MediaMoreSubmenu
       {...props}
-      tabs={AUDIO_WORKFLOWS}
+      tabs={localizedAudioWorkflowTabs(t)}
       current={current}
       enabled={audioWorkflowAlwaysEnabled}
     />
@@ -1178,6 +1187,7 @@ function MediaRailFlyout<Id extends string>({
   onPick: (id: Id) => void;
   children: ReactNode;
 }) {
+  const t = useT();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const hover = useHoverFlyout(NAV_FLYOUT_INTENT, contentRef);
@@ -1262,7 +1272,7 @@ function MediaRailFlyout<Id extends string>({
           <DropdownMenuItem
             key={tab.id}
             disabled={!enabled(tab.id)}
-            title={enabled(tab.id) ? undefined : WORKFLOW_UNAVAILABLE}
+            title={enabled(tab.id) ? undefined : t("mediaNavigation.workflowUnavailable")}
             onSelect={() => onPick(tab.id)}
             className={cn(current === tab.id && "bg-accent/60")}
           >
@@ -1283,6 +1293,7 @@ type RailFlyoutProps<Id extends string> = {
 };
 
 function ImagesRailFlyout(props: RailFlyoutProps<WorkflowId>) {
+  const t = useT();
   const workflow = useImageWorkflowStore((s) => s.workflow);
   const supported = useImageWorkflowStore((s) => s.supported);
   const pageMode = useImageWorkflowStore((s) => s.pageMode);
@@ -1290,7 +1301,7 @@ function ImagesRailFlyout(props: RailFlyoutProps<WorkflowId>) {
   return (
     <MediaRailFlyout
       {...props}
-      tabs={WORKFLOW_TABS}
+      tabs={localizedImageWorkflowTabs(t)}
       current={current}
       enabled={(id) => isWorkflowEnabled(id, supported)}
     />
@@ -1298,13 +1309,14 @@ function ImagesRailFlyout(props: RailFlyoutProps<WorkflowId>) {
 }
 
 function AudioRailFlyout(props: RailFlyoutProps<AudioWorkflowId>) {
+  const t = useT();
   const workflow = useAudioWorkspaceStore((s) => s.workflow);
   const requested = useAudioWorkspaceStore((s) => s.requestedWorkflow);
   const current = props.active ? (requested ?? workflow) : null;
   return (
     <MediaRailFlyout
       {...props}
-      tabs={AUDIO_WORKFLOWS}
+      tabs={localizedAudioWorkflowTabs(t)}
       current={current}
       enabled={audioWorkflowAlwaysEnabled}
     />
@@ -3447,7 +3459,7 @@ export function AppSidebar() {
         ? "Training is not installed. It needs at least 5 GB of disk space."
         : trainDisabledHint,
       tooltipAction: fullInstall
-        ? { label: "Install Training", onClick: () => setFullInstallOpen(true) }
+        ? { label: t("mediaNavigation.installTraining"), onClick: () => setFullInstallOpen(true) }
         : undefined,
       spinner: trainingInProgress,
       pending: capabilitiesUnknown && !detectionDeferred,

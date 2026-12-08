@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { type NpuCompat, type NpuTag, npuFit } from "../../npu/compat.ts";
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 
 // Mirrors SOURCE_QUANTS in backend core/export/q4nx.py; any other quant is dequantized and rounded again.
 const DIRECT_QUANTS = ["q4_0", "q4_1", "q4_k_m"];
@@ -277,13 +278,14 @@ export interface Q4nxMemory {
 export function q4nxNpuMemory(
   weights: Q4nxWeights | null,
   windowGb: number | null | undefined,
+  t: Translator = translateEnglish,
 ): Q4nxMemory | null {
   if (!weights) return null;
   const weightsGb = weights.bytes / GIB;
   const neededGb = weightsGb + NPU_LOAD_MARGIN_GB;
   const need = `${weights.estimated ? "~" : ""}${neededGb.toFixed(1)}`;
   if (!windowGb || windowGb <= 0) {
-    return { weightsGb, neededGb, fits: null, weightsPct: 0, marginPct: 0, label: `${need} GB NPU` };
+    return { weightsGb, neededGb, fits: null, weightsPct: 0, marginPct: 0, label: t("exportPage.npuNeeded", { need }) };
   }
   const weightsPct = Math.min((weightsGb / windowGb) * 100, 100);
   return {
@@ -293,7 +295,7 @@ export function q4nxNpuMemory(
     fits: Number(neededGb.toFixed(1)) <= windowGb,
     weightsPct,
     marginPct: Math.min((NPU_LOAD_MARGIN_GB / windowGb) * 100, 100 - weightsPct),
-    label: `${need} of ${windowGb.toFixed(1)} GB NPU`,
+    label: t("exportPage.ofGbNpu", { need, value2: windowGb.toFixed(1) }),
   };
 }
 
@@ -301,9 +303,10 @@ export function q4nxNpuMemory(
 export function q4nxMemoryWarning(
   memory: Q4nxMemory | null,
   windowGb: number | null | undefined,
+  t: Translator = translateEnglish,
 ): string | null {
   if (memory?.fits !== false || windowGb == null) return null;
-  return `Needs about ${memory.neededGb.toFixed(1)} GB of NPU memory; this PC can give the NPU about ${windowGb.toFixed(1)} GB.`;
+  return t("exportPage.q4nxNpuMemoryWarning", { needed: memory.neededGb.toFixed(1), available: windowGb.toFixed(1) });
 }
 
 export function q4nxQuantName(quant: string): string {
@@ -312,18 +315,33 @@ export function q4nxQuantName(quant: string): string {
   return match ? match[1].toUpperCase() : label;
 }
 
-export const Q4NX_GUIDE_STEPS = [
-  "Pick a GGUF model from Hugging Face or from this device",
-  "Choose its GGUF file: Q4_K_M always works, Q4_0 or Q4_1 only where it matches the model",
-  "Check the original model and save directory in the convert settings",
-  "Click Convert to write the Q4NX files",
-] as const;
+export function q4nxGuideSteps(t: Translator = translateEnglish) {
+  return [
+    t("exportPage.q4nxGuidePick"),
+    t("exportPage.q4nxGuideFile"),
+    t("exportPage.q4nxGuideSettings"),
+    t("exportPage.q4nxGuideConvert"),
+  ] as const;
+}
+
+export const Q4NX_GUIDE_STEPS = q4nxGuideSteps();
+
+const Q4NX_PACKING_LABELS = {
+  direct: "exportPage.q4nxPacksDirectly",
+  "by-architecture": "exportPage.q4nxPacksQwenOnly",
+  requantized: "exportPage.q4nxRequantized",
+  mismatch: "exportPage.q4nxNotReadable",
+} as const;
+
+export function q4nxPackingText(packing: Q4nxPacking, t: Translator = translateEnglish): string {
+  return t(Q4NX_PACKING_LABELS[packing]);
+}
 
 export const Q4NX_PACKING_TEXT: Record<Q4nxPacking, string> = {
-  direct: "packs directly",
-  "by-architecture": "packs directly for Qwen3.5 only",
-  requantized: "re-quantized to 4-bit",
-  mismatch: "not readable by this model",
+  direct: q4nxPackingText("direct"),
+  "by-architecture": q4nxPackingText("by-architecture"),
+  requantized: q4nxPackingText("requantized"),
+  mismatch: q4nxPackingText("mismatch"),
 };
 
 export interface Q4nxSummaryInput {
@@ -340,38 +358,39 @@ export interface Q4nxSummaryInput {
 
 export function q4nxSummaryRows(
   input: Q4nxSummaryInput,
+  t: Translator = translateEnglish,
 ): { label: string; value: string; mono?: boolean }[] {
   const { archFit, memory, quant } = input;
   const dash = "\u2014";
   return [
-    { label: "Model", value: input.model || dash },
-    { label: "GGUF file", value: input.file || dash },
+    { label: t("exportPage.model"), value: input.model || dash },
+    { label: t("exportPage.ggufFile"), value: input.file || dash },
     {
-      label: "Quant",
+      label: t("exportPage.quant"),
       value:
         quant && input.packing
-          ? `${q4nxQuantName(quant)}, ${Q4NX_PACKING_TEXT[input.packing]}`
+          ? `${q4nxQuantName(quant)}, ${q4nxPackingText(input.packing, t)}`
           : dash,
     },
-    { label: "Original model", value: input.baseModel.trim() || dash },
-    { label: "Save directory", value: input.saveDirectory.trim() || dash },
-    { label: "Est. Q4NX size", value: input.size ?? dash },
+    { label: t("exportPage.originalModel"), value: input.baseModel.trim() || dash },
+    { label: t("exportPage.saveDirectory"), value: input.saveDirectory.trim() || dash },
+    { label: t("exportPage.estQ4nxSize"), value: input.size ?? dash },
     {
-      label: "NPU memory",
+      label: t("exportPage.npuMemory"),
       value: memory
         ? memory.fits === false
-          ? `May not fit: ${memory.label}`
+          ? t("exportPage.q4nxMayNotFit", { memory: memory.label })
           : memory.label
         : dash,
     },
     {
-      label: "Convertible",
+      label: t("exportPage.convertible"),
       value: !archFit
         ? dash
         : archFit.status === "unsupported" || input.packing === "mismatch"
-          ? "No"
+          ? t("exportPage.q4nxCannotConvert")
           : archFit.status === "unknown"
-            ? "Checked during conversion"
+            ? t("exportPage.q4nxCheckDuringConversion")
             : (archFit.note ?? "Yes"),
     },
   ];

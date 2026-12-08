@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,6 +38,7 @@ export function LyricsEditor({
   placeholder?: string;
   describedBy?: string;
 }) {
+  const t = useT();
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const inserted = useRef(false);
   const tags = sectionTags(sectionCase);
@@ -62,7 +64,7 @@ export function LyricsEditor({
           className="text-ui-13 font-medium text-foreground"
         >
           {label}
-          {optional ? <FieldTag>Optional</FieldTag> : null}
+          {optional ? <FieldTag>{t("audioPage.optional")}</FieldTag> : null}
         </FieldLabel>
         <DropdownMenu>
           <DropdownMenuTrigger asChild={true}>
@@ -74,7 +76,7 @@ export function LyricsEditor({
               className="h-auto gap-1 px-0 py-0 text-ui-12 text-muted-foreground hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
             >
               <HugeiconsIcon icon={PlusSignIcon} className="size-3" />
-              Add section
+              {t("audioPage.addSection")}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

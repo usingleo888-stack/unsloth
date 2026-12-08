@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";;
 import { useCallback, useEffect, useState } from "react";
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -35,6 +36,7 @@ function ShowcaseTile({
   onBrowse: () => void;
   onRemove: (filename: string) => void;
 }) {
+  const localize = useT();
   const [url, setUrl] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -65,7 +67,7 @@ function ShowcaseTile({
       await deleteDiffusionDatasetImage(dataset, filename);
       onRemove(filename);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to delete image");
+      toast.error(e instanceof Error ? e.message : translate("imagesPage.failedToDeleteImage"));
       setDeleting(false);
     }
   }, [dataset, filename, onRemove]);
@@ -92,7 +94,7 @@ function ShowcaseTile({
             )}
           </button>
         </TooltipTrigger>
-        <TooltipContent>Browse and caption these images</TooltipContent>
+        <TooltipContent>{localize("imagesPage.browseAndCaptionTheseImages")}</TooltipContent>
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild={true}>
@@ -100,7 +102,7 @@ function ShowcaseTile({
             type="button"
             onClick={remove}
             disabled={deleting}
-            aria-label={`Remove ${filename}`}
+            aria-label={localize("imagesPage.remove2", { value1: filename })}
             className="absolute right-0.5 top-0.5 flex size-5 items-center justify-center rounded-full bg-background/90 text-muted-foreground opacity-0 any-pointer-coarse:opacity-100 shadow-sm backdrop-blur-sm transition-opacity hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/thumb:opacity-100"
           >
             {deleting ? (
@@ -110,7 +112,7 @@ function ShowcaseTile({
             )}
           </button>
         </TooltipTrigger>
-        <TooltipContent>Remove this image from the dataset</TooltipContent>
+        <TooltipContent>{localize("imagesPage.removeThisImageFromTheDataset")}</TooltipContent>
       </Tooltip>
     </div>
   );
@@ -129,6 +131,7 @@ export function DatasetShowcase({
   onBrowse: () => void;
   onChanged?: () => void;
 }) {
+  const localize = useT();
   const [names, setNames] = useState<string[] | null>(null);
 
   useEffect(() => {
@@ -172,7 +175,7 @@ export function DatasetShowcase({
       <div className="flex flex-wrap items-center gap-2.5">
         {names === null ? (
           <div className="flex h-14 items-center gap-2 px-2 text-ui-11 text-muted-foreground">
-            <Spinner className="size-3.5" /> Loading preview...
+            <Spinner className="size-3.5" /> {localize("imagesPage.loadingPreview")}
           </div>
         ) : (
           <>
@@ -192,7 +195,7 @@ export function DatasetShowcase({
                 className="flex size-14 shrink-0 flex-col items-center justify-center rounded-md bg-muted text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="text-sm font-medium">+{remaining}</span>
-                <span className="text-ui-9">more</span>
+                <span className="text-ui-9">{localize("imagesPage.more")}</span>
               </button>
             )}
           </>

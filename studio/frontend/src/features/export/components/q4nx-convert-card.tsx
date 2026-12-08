@@ -56,7 +56,7 @@ import {
 import {
   localGgufPath,
   Q4NX_INFO_FIELDS,
-  Q4NX_PACKING_TEXT,
+  q4nxPackingText,
   type Q4nxMemory,
   q4nxArchFit,
   q4nxBaseModel,
@@ -77,6 +77,7 @@ import {
   q4nxWeights,
   sortQ4nxVariants,
 } from "../lib/q4nx-source";
+import { useT, translate } from "@/i18n";
 
 type Source = "hub" | "local";
 const SOURCE_TABS = [
@@ -87,7 +88,7 @@ const SOURCE_TABS = [
   },
   {
     value: "local",
-    label: "On Device",
+    get label() { return translate("exportPage.onDevice"); },
     icon: <HugeiconsIcon icon={Download01Icon} className="size-3.5 shrink-0" />,
   },
 ];
@@ -216,6 +217,7 @@ export function Q4nxConvertCard({
   /** Feeds the export page's summary panel; pass a stable function. */
   onSummary?: (summary: Q4nxSummary) => void;
 }) {
+  const t = useT();
   const hfToken = useHfTokenStore((s) => s.token);
   const accessToken = hfApiToken(hfToken);
   const expandQuantizations = useChatRuntimeStore((s) => s.expandQuantizations);
@@ -342,7 +344,7 @@ export function Q4nxConvertCard({
         label: row.display_name,
         listingKey: single ? null : q4nxVariantLookup("local", "", row.path).key,
         folder: single ? null : row.path,
-        hint: LOCAL_SOURCE_HINT[row.source] ?? "Local dir",
+        hint: LOCAL_SOURCE_HINT[row.source] ?? t("exportPage.localDir"),
         sizeBytes: row.size_bytes,
         totalParams: q4nxParamsFromName(row.display_name),
       };
@@ -371,7 +373,7 @@ export function Q4nxConvertCard({
       );
     }
     return rows;
-  }, [localModels, localById, localQuery, localId]);
+  }, [t, localModels, localById, localQuery, localId]);
 
   const rows = source === "hub" ? hubRows : localRows;
   const selectedId = source === "hub" ? repoId : localId;
@@ -581,7 +583,7 @@ export function Q4nxConvertCard({
       (row.id === selectedId ? selectedVariant : null) ??
       filesOf(row)[0] ??
       null;
-    return q4nxNpuMemory(weightsOf(row, variant), windowGb);
+    return q4nxNpuMemory(weightsOf(row, variant), windowGb, t);
   }
 
   const selectedQuant =
@@ -594,8 +596,8 @@ export function Q4nxConvertCard({
   const selectedFit = q4nxFitQuant(selectedArchitecture, selectedRow?.id);
   const selectedWeights =
     sourceReady && selectedRow ? weightsOf(selectedRow, selectedVariant) : null;
-  const selectedMemory = q4nxNpuMemory(selectedWeights, windowGb);
-  const memoryWarning = q4nxMemoryWarning(selectedMemory, windowGb);
+  const selectedMemory = q4nxNpuMemory(selectedWeights, windowGb, t);
+  const memoryWarning = q4nxMemoryWarning(selectedMemory, windowGb, t);
   const selectedFile = sourceReady
     ? fileName(source === "hub" ? filename : (ggufPath ?? ""))
     : null;
@@ -616,7 +618,7 @@ export function Q4nxConvertCard({
         : null,
       memory: selectedMemory,
       archFit,
-    }),
+    }, t),
   } satisfies Q4nxSummary);
   useEffect(() => {
     onSummary?.(JSON.parse(summaryJson));
@@ -655,10 +657,10 @@ export function Q4nxConvertCard({
     return packing === "direct" ? null : (
       <span className="ml-1.5 font-sans text-ui-9 font-medium text-muted-foreground">
         {packing === "requantized"
-          ? "re-quantized"
+          ? t("exportPage.reQuantized")
           : packing === "mismatch"
-            ? "won't convert"
-            : "direct for Qwen3.5"}
+            ? t("exportPage.wonTConvert")
+            : t("exportPage.directForQwen35")}
       </span>
     );
   };
@@ -668,7 +670,7 @@ export function Q4nxConvertCard({
     if (!listing) {
       return (
         <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
-          <Spinner className="size-3.5" /> Loading files...
+          <Spinner className="size-3.5" /> {t("exportPage.loadingFiles")}
         </div>
       );
     }
@@ -682,8 +684,8 @@ export function Q4nxConvertCard({
           )}
         >
           {listing.error
-            ? `Could not list the files: ${listing.error}`
-            : "No single-file GGUF found"}
+            ? t("exportPage.couldNotListTheFiles", { error: listing.error })
+            : t("exportPage.noSingleFileGgufFound")}
         </p>
       );
     }
@@ -708,7 +710,7 @@ export function Q4nxConvertCard({
           onClick={() => setAllFilesOf((ids) => [...ids, row.id])}
           className="w-full rounded-full py-1 pl-2 text-left text-xs text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          {more} more {more === 1 ? "file" : "files"}, re-quantized or not readable by this model
+          {more} {t("exportPage.more")} {more === 1 ? t("exportPage.file") : t("exportPage.files")}{t("exportPage.reQuantizedOrNotReadableBy")}
         </button>
       ),
     ];
@@ -716,7 +718,7 @@ export function Q4nxConvertCard({
 
   const renderFile = (row: SourceRow, v: GgufVariantDetail) => {
     const picked = row.id === selectedId && v.filename === filename;
-    const memory = q4nxNpuMemory(weightsOf(row, v), windowGb);
+    const memory = q4nxNpuMemory(weightsOf(row, v), windowGb, t);
     return (
       <div key={v.filename}>
         <button
@@ -777,8 +779,8 @@ export function Q4nxConvertCard({
             }
             placeholder={
               source === "hub"
-                ? "Search GGUF models or type owner/name"
-                : "Search local models or type a .gguf path"
+                ? t("exportPage.searchGgufModelsOrTypeOwner")
+                : t("exportPage.searchLocalModelsOrTypeA")
             }
             data-model-picker-search-input={true}
             className="field-soft h-(--picker-control-h) border-0 pl-8 pr-8 text-sm"
@@ -791,7 +793,7 @@ export function Q4nxConvertCard({
       <div className="-mr-2 flex flex-wrap items-center gap-2">
         <PillTabs
           className="[&_[role=tab]]:px-[calc(0.75rem*var(--ui-space-scale,1)_+_var(--picker-tab-pad)/2)]"
-          ariaLabel="GGUF source"
+          ariaLabel={t("exportPage.ggufSource")}
           tabs={SOURCE_TABS}
           value={source}
           onValueChange={(next) => {
@@ -808,7 +810,7 @@ export function Q4nxConvertCard({
         className="model-list-scroll max-h-[calc(335px*var(--ui-space-scale,1))] overflow-y-auto overflow-x-hidden scroll-py-1.5 pl-0.5"
       >
         <div className="model-list-gutter pb-4">
-          <ListLabel>{source === "hub" ? "Hugging Face" : "On device"}</ListLabel>
+          <ListLabel>{source === "hub" ? "Hugging Face" : t("exportPage.onDevice2")}</ListLabel>
           {rows.map((row) => {
             const memory = rowMemory(row);
             const selected = row.id === selectedId;
@@ -875,13 +877,13 @@ export function Q4nxConvertCard({
           {loadingRows ? (
             <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
               <Spinner className="size-4" />
-              {source === "hub" ? "Searching..." : "Scanning..."}
+              {source === "hub" ? t("exportPage.searching2") : t("exportPage.scanning")}
             </div>
           ) : rows.length === 0 ? (
             <p className="py-4 text-center text-xs text-muted-foreground">
               {source === "hub"
-                ? "No GGUF models found"
-                : "No local GGUF models found"}
+                ? t("exportPage.noGgufModelsFound")
+                : t("exportPage.noLocalGgufModelsFound")}
             </p>
           ) : null}
         </div>
@@ -914,28 +916,24 @@ export function Q4nxConvertCard({
       )}
       {selectedQuant && selectedPacking === "requantized" && (
         <p className="text-xs text-muted-foreground">
-          {q4nxQuantName(selectedQuant)} is dequantized and rounded again to
-          4-bit, so it loses some quality. Q4_K_M packs directly for Qwen3.5,
-          and Q4_0 or Q4_1 does where it matches the model.
+          {q4nxQuantName(selectedQuant)} {t("exportPage.isDequantizedAndRoundedAgainTo")}
         </p>
       )}
       {selectedQuant && selectedPacking === "mismatch" && (
         <p className="text-xs text-destructive">
-          {q4nxQuantName(selectedQuant)} is packed as is, and this model reads
-          another layout, so the converter refuses it. Pick{" "}
+          {q4nxQuantName(selectedQuant)} {t("exportPage.isPackedAsIsAndThis")}{" "}
           {!selectedFit || selectedFit === "q4_k_m"
             ? "a Q4_K_M"
             : q4nxPacking("Q4_K_M", selectedArchitecture, selectedRow?.id) ===
                 "mismatch"
               ? `a ${q4nxQuantName(selectedFit)}`
-              : `a ${q4nxQuantName(selectedFit)} or Q4_K_M`}{" "}
-          file instead.
+              : t("exportPage.aOrQ4KM", { value1: q4nxQuantName(selectedFit) })}{" "}
+          {t("exportPage.fileInstead")}
         </p>
       )}
       {selectedQuant && selectedPacking === "by-architecture" && (
         <p className="text-xs text-muted-foreground">
-          Q4_K_M packs directly only for Qwen3.5 models. For any other model it
-          is dequantized and rounded again to 4-bit.
+          {t("exportPage.q4KMPacksDirectlyOnly")}
         </p>
       )}
     </div>
@@ -949,7 +947,7 @@ export function Q4nxConvertCard({
             type="button"
             onClick={() => setSettingsOpen(false)}
             className="nav-icon-btn -ml-2.75 shrink-0 text-nav-icon-idle hover:bg-panel-surface-hover hover:text-black dark:hover:text-white"
-            aria-label="Back to model list"
+            aria-label={t("exportPage.backToModelList")}
           >
             <HugeiconsIcon
               icon={ChevronLeftStandardIcon}
@@ -959,7 +957,7 @@ export function Q4nxConvertCard({
           </button>
           <div className="min-w-0 flex-1">
             <div className="text-ui-10 font-semibold uppercase leading-none tracking-wider text-muted-foreground">
-              Convert settings
+              {t("exportPage.convertSettings")}
             </div>
             <div className="mt-1.5 truncate text-ui-14 font-semibold leading-tight text-foreground">
               {selectedLabel}
@@ -971,11 +969,11 @@ export function Q4nxConvertCard({
         </div>
         <div className="space-y-5">
           <div className="flex flex-col gap-2">
-            <span className={FIELD_LABEL}>Source quant</span>
+            <span className={FIELD_LABEL}>{t("exportPage.sourceQuant")}</span>
             {selectedRow?.listingKey ? (
               <Select value={filename} onValueChange={setFilename}>
-                <SelectTrigger className="w-full" aria-label="Source quant">
-                  <SelectValue placeholder="Select a file" />
+                <SelectTrigger className="w-full" aria-label={t("exportPage.sourceQuant")}>
+                  <SelectValue placeholder={t("exportPage.selectAFile")} />
                 </SelectTrigger>
                 <SelectContent>
                   {selectedFiles.map((v) => (
@@ -996,14 +994,14 @@ export function Q4nxConvertCard({
             {selectedQuant && selectedPacking && (
               <p className="text-ui-11 text-muted-foreground">
                 {q4nxQuantName(selectedQuant)},{" "}
-                {Q4NX_PACKING_TEXT[selectedPacking]}
+                {q4nxPackingText(selectedPacking, t)}
               </p>
             )}
             <NpuMemoryBar memory={selectedMemory} windowGb={windowGb} />
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="q4nx-base" className={FIELD_LABEL}>
-              Original model (config and tokenizer)
+              {t("exportPage.originalModelConfigAndTokenizer")}
             </label>
             <Input
               id="q4nx-base"
@@ -1014,7 +1012,7 @@ export function Q4nxConvertCard({
           </div>
           <div className="flex flex-col gap-2">
             <label htmlFor="q4nx-save" className={FIELD_LABEL}>
-              Save directory
+              {t("exportPage.saveDirectory")}
             </label>
             <Input
               id="q4nx-save"
@@ -1036,7 +1034,7 @@ export function Q4nxConvertCard({
               void handleConvert();
             }}
           >
-            Convert
+            {t("exportPage.convert")}
           </Button>
           <Button
             type="button"
@@ -1051,7 +1049,7 @@ export function Q4nxConvertCard({
               setSaveDirectory(DEFAULT_SAVE_DIRECTORY);
             }}
           >
-            Reset all
+            {t("exportPage.resetAll")}
           </Button>
         </div>
       </div>
@@ -1065,12 +1063,12 @@ export function Q4nxConvertCard({
       dataTour={Q4NX_CARD_MARK}
       icon={CpuIcon}
       chipTint="var(--chart-1)"
-      title="Convert a GGUF to Q4NX (AMD NPU)"
-      description="Convert a Q4_K_M GGUF, or a Q4_0 or Q4_1 that matches the model's layout, to Q4NX. Only supported on AMD NPUs."
+      title={t("exportPage.convertAGgufToQ4nxAmd")}
+      description={t("exportPage.convertAQ4KMGguf")}
     >
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <span className={FIELD_LABEL}>GGUF model</span>
+          <span className={FIELD_LABEL}>{t("exportPage.ggufModel")}</span>
           <div className="flex min-w-0 items-center gap-2">
             <Popover
               open={open}
@@ -1087,13 +1085,13 @@ export function Q4nxConvertCard({
                         name: selectedRow.label,
                         description: selectedQuant
                           ? q4nxQuantName(selectedQuant)
-                          : "Pick a GGUF file",
+                          : t("exportPage.pickAGgufFile"),
                         descriptionSuffix: selectedMemory?.label,
                       }
                     : undefined
                 }
                 isLoaded={canConvert}
-                placeholder="Select GGUF model"
+                placeholder={t("exportPage.selectGgufModel")}
                 className="min-w-0 max-w-full"
               />
               <PopoverContent
@@ -1103,7 +1101,7 @@ export function Q4nxConvertCard({
                 data-tour={Q4NX_CARD_MARK}
                 aria-label={
                   showSettings
-                    ? `Convert settings for ${selectedLabel}`
+                    ? t("exportPage.convertSettingsFor", { selectedLabel })
                     : undefined
                 }
                 className={cn(
@@ -1124,8 +1122,8 @@ export function Q4nxConvertCard({
             </Popover>
             {sourceReady && (
               <ModelLoadSettingsAction
-                ariaLabel="Convert settings"
-                tooltip="Original model and save directory"
+                ariaLabel={t("exportPage.convertSettings")}
+                tooltip={t("exportPage.originalModelAndSaveDirectory")}
                 onConfigure={() => {
                   setSettingsOpen(true);
                   setOpen(true);
@@ -1145,12 +1143,12 @@ export function Q4nxConvertCard({
           >
             {result?.text ??
               (selectedFile
-                ? `Converts ${selectedFile} with ${effectiveBase.trim() || "no original model"} into ${saveDirectory.trim() || "no save directory"}. No training or GPU needed.`
-                : "Pick a GGUF file. No training or GPU needed.")}
+                ? t("exportPage.convertsWithIntoNoTrainingOr", { selectedFile, value2: effectiveBase.trim() || "no original model", value3: saveDirectory.trim() || "no save directory" })
+                : t("exportPage.pickAGgufFileNoTraining"))}
           </p>
           <Button variant="dark" disabled={!canConvert} onClick={handleConvert}>
             {running && <Spinner />}
-            Convert
+            {t("exportPage.convert")}
           </Button>
         </div>
       </div>

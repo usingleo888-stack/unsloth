@@ -19,6 +19,7 @@ import {
 import { useRecipeStudioStore } from "../stores/recipe-studio";
 import { importRecipePayload, type RecipeSnapshot } from "../utils/import";
 import type { RecipePayloadResult } from "../utils/payload/types";
+import { useT } from "@/i18n";
 
 type SaveTone = "success" | "error";
 
@@ -236,6 +237,7 @@ export function useRecipePersistence({
   loadRecipe,
   getCurrentPayloadFromStore,
 }: UseRecipePersistenceParams): UseRecipePersistenceResult {
+  const t = useT();
   const [initialRecipeReady, setInitialRecipeReady] = useState(false);
   const [workflowName, setWorkflowName] = useState("Unnamed");
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
@@ -259,7 +261,7 @@ export function useRecipePersistence({
     savedSignature.length > 0 && currentSignature !== savedSignature;
   const saveTone: SaveTone =
     !isDirty && Boolean(lastSavedAt) ? "success" : "error";
-  const savedAtLabel = formatSavedLabel(lastSavedAt);
+  const savedAtLabel = formatSavedLabel(lastSavedAt, t);
   useTimeFormat();
 
   useEffect(() => {
@@ -371,8 +373,8 @@ export function useRecipePersistence({
             savedRef.current.failed = signature;
             setFailedSignature(signature);
             toastError(
-              "Save failed",
-              error instanceof Error ? error.message : "Could not save recipe.",
+              t("recipeStudioPage.saveFailed"),
+              error instanceof Error ? error.message : t("recipeStudioPage.couldNotSaveRecipe"),
             );
           },
         )
@@ -384,7 +386,7 @@ export function useRecipePersistence({
       inFlight.current = { signature, done };
       return done;
     },
-    [],
+    [t],
   );
 
   const persistRecipe = useCallback(async (): Promise<void> => {
@@ -470,16 +472,16 @@ export function useRecipePersistence({
       );
       const ok = await copyToClipboard(JSON.stringify(safePayload, null, 2));
       if (!ok) {
-        throw new Error("Clipboard not available.");
+        throw new Error(t("recipeStudioPage.clipboardNotAvailable"));
       }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
-      toastSuccess("👨‍🍳 Recipe copied");
+      toastSuccess(t("recipeStudioPage.recipeCopied"));
     } catch (error) {
       console.error("Copy failed:", error);
-      toastError("Copy failed", "Could not copy payload.");
+      toastError(t("recipeStudioPage.copyFailed"), t("recipeStudioPage.couldNotCopyPayload"));
     }
-  }, [payloadResult.payload]);
+  }, [t, payloadResult.payload]);
 
   const importRecipe = useCallback(
     (value: string): string | null => {
@@ -488,10 +490,10 @@ export function useRecipePersistence({
         return result.errors[0] ?? "Invalid payload.";
       }
       loadRecipe(result.snapshot);
-      toastSuccess("Recipe imported");
+      toastSuccess(t("recipeStudioPage.recipeImported"));
       return null;
     },
-    [loadRecipe],
+    [t, loadRecipe],
   );
 
   return {

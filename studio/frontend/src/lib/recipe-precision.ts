@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../i18n/message-format.ts";
+
 interface RecipeBuild {
   model?: string | null;
   model_kind?: string | null;
@@ -55,7 +57,9 @@ export function recipeModelToReload(
   return model;
 }
 
-export function recipeModelReloadNote(recipe: RecipeBuild, what: "image" | "clip"): string {
-  const file = recipe.model_kind === "gguf" && recipe.gguf_filename ? `${recipe.gguf_filename} is not loaded. ` : "";
-  return `${file}Load it from the model picker to reproduce this ${what}; the restored precision applies to that load.`;
+export function recipeModelReloadNote(recipe: RecipeBuild, what: "image" | "clip", t: Translator = translateEnglish): string {
+  const file = recipe.model_kind === "gguf" && recipe.gguf_filename ? t("videoPage.recipeFileNotLoaded", { filename: recipe.gguf_filename }) : "";
+  return what === "image"
+    ? t("videoPage.recipeReloadImage", { file })
+    : t("videoPage.recipeReloadClip", { file });
 }

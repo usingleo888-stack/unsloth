@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AUTH_SESSION_ENDING_EVENT } from "@/features/auth";
 import { useVoiceSettingsStore } from "@/features/settings";
@@ -89,6 +90,7 @@ export function useTranscription({
     | "readSttResidency"
     | "sttLoadGeneration"
   >) {
+  const t = useT();
   const [draftKey] = useState(transcriptDraftKey);
   const [recoveredTranscript] = useState(() => readTranscriptDraft(draftKey));
   const [transcript, setTranscript] = useState(recoveredTranscript?.text ?? "");
@@ -129,10 +131,10 @@ export function useTranscription({
       transcriptRecord !== null ||
       transcriptExported ||
       window.confirm(
-        "This transcript could not be saved. Download it before continuing, or continue and discard it?",
+        t("audioPage.thisTranscriptCouldNotBeSavedDownload"),
       )
     );
-  }, [transcript, transcriptRecord, transcriptExported]);
+  }, [t, transcript, transcriptRecord, transcriptExported]);
 
   useEffect(() => {
     const unsaved = Boolean(
@@ -142,13 +144,13 @@ export function useTranscription({
       draftKey,
       unsaved ? {
         text: transcript,
-        title: transcribedName ?? "Transcript",
+        title: transcribedName ?? t("audioPage.transcript"),
         model: transcriptModel,
         details: transcriptDetails,
         speakerNames,
       } : null,
     )) {
-      toast.error("Could not update transcript recovery. Download unsaved text before leaving.");
+      toast.error(t("audioPage.couldNotUpdateTranscriptRecoveryDownloadUnsaved"));
     }
     if (isTauri) {
       void import("@tauri-apps/api/core")
@@ -159,7 +161,7 @@ export function useTranscription({
           }),
         )
         .catch(() =>
-          toast.error("Could not update transcript close protection."),
+          toast.error(t("audioPage.couldNotUpdateTranscriptCloseProtection")),
         );
     }
     if (!unsaved) return;
@@ -170,13 +172,13 @@ export function useTranscription({
     const confirmLogout = (event: Event) => {
       if (
         !window.confirm(
-          "This transcript could not be saved. Download it before logging out, or log out and discard it?",
+          t("audioPage.confirmLogOutWithUnsavedTranscript"),
         )
       ) {
         event.preventDefault();
       } else if (!writeTranscriptDraft(draftKey, null)) {
         event.preventDefault();
-        toast.error("Could not discard the transcript recovery copy. Try again.");
+        toast.error(t("audioPage.couldNotDiscardTheTranscriptRecoveryCopy"));
       }
     };
     window.addEventListener("beforeunload", warn);
@@ -185,12 +187,12 @@ export function useTranscription({
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener(AUTH_SESSION_ENDING_EVENT, confirmLogout);
     };
-  }, [draftKey, transcript, transcribedName, transcriptModel, transcriptRecord, transcriptExported, transcriptDetails, speakerNames]);
+  }, [t, draftKey, transcript, transcribedName, transcriptModel, transcriptRecord, transcriptExported, transcriptDetails, speakerNames]);
 
   const prepareTranscriptionModel = useCallback(async () => {
     const repo = selectedSttRepoRef.current ?? lastSttRepo;
     if (!repo) {
-      toast.info("Pick a speech-to-text model first.");
+      toast.info(t("audioPage.pickASpeechToTextModelFirst"));
       return null;
     }
     selectedSttRepoRef.current = repo;
@@ -230,6 +232,7 @@ export function useTranscription({
     setLastSttRepo(repo);
     return { model, engine };
   }, [
+    t,
     lastSttRepo,
     sttLoadedModel,
     sttLoadedEngine,
@@ -298,14 +301,14 @@ export function useTranscription({
         setTranscriptRecord(result.record);
         setTranscriptDetails(detailsFrom(result));
         if (!result.text)
-          toast.info("The model heard no speech in that audio.");
+          toast.info(t("audioPage.theModelHeardNoSpeechInThat"));
         else if (!result.record)
           toast.error(
-            "Transcript could not be saved. Download a copy to keep it.",
+            t("audioPage.transcriptCouldNotBeSavedDownloadA"),
           );
       } catch (error) {
         if (controller.signal.aborted) {
-          setTranscriptError("Transcription cancelled.");
+          setTranscriptError(t("audioPage.transcriptionCancelled"));
           return;
         }
         if (
@@ -317,7 +320,7 @@ export function useTranscription({
           return;
         }
         const message =
-          error instanceof Error ? error.message : "Transcription failed.";
+          error instanceof Error ? error.message : t("audioPage.transcriptionFailedGeneric");
         setTranscriptError(message);
         toast.error(message);
       } finally {
@@ -330,6 +333,7 @@ export function useTranscription({
       }
     },
     [
+      t,
       clearTranscript,
       confirmTranscriptReplacement,
       prepareTranscriptionModel,
@@ -359,9 +363,9 @@ export function useTranscription({
       })
       .catch((error: unknown) => {
         if (transcriptVersion.current === version)
-          toastFailure("Could not load this transcript's timing", error);
+          toastFailure(t("audioPage.couldNotLoadThisTranscriptSTiming"), error);
       });
-  }, []);
+  }, [t]);
 
   const renameSpeaker = useCallback(
     (id: string, name: string) => {
@@ -377,10 +381,10 @@ export function useTranscription({
         setSpeakerNames((current) =>
           (current[id] ?? "") === name ? withName(current, id, previous) : current,
         );
-        toastFailure("Could not rename the speaker", error);
+        toastFailure(t("audioPage.couldNotRenameTheSpeaker"), error);
       });
     },
-    [speakerNames, transcriptRecord],
+    [t, speakerNames, transcriptRecord],
   );
 
   const handleCopyTranscript = useCallback(async () => {
@@ -398,9 +402,9 @@ export function useTranscription({
             details: transcriptDetails,
             names: speakerNames,
           }));
-    if (ok) toast.success("Transcript copied");
-    else toast.error("Could not copy the transcript.");
-  }, [speakerNames, transcript, transcriptDetails, transcriptModel, transcriptRecord, transcribedName]);
+    if (ok) toast.success(t("audioPage.transcriptCopied"));
+    else toast.error(t("audioPage.couldNotCopyTheTranscript"));
+  }, [t, speakerNames, transcript, transcriptDetails, transcriptModel, transcriptRecord, transcribedName]);
 
   const handleDownloadTranscript = useCallback(
     async (format: TranscriptExportFormat) => {
@@ -419,7 +423,7 @@ export function useTranscription({
           details = detailsFrom(full);
           names = full.speaker_names ?? {};
         } catch (error) {
-          toastFailure("Could not load this transcript's timing", error);
+          toastFailure(t("audioPage.couldNotLoadThisTranscriptSTiming"), error);
           return;
         }
       }
@@ -435,7 +439,7 @@ export function useTranscription({
       )
         setTranscriptExported(true);
     },
-    [transcript, transcribedName, transcriptModel, transcriptDetails, transcriptRecord, speakerNames],
+    [t, transcript, transcribedName, transcriptModel, transcriptDetails, transcriptRecord, speakerNames],
   );
 
   return {

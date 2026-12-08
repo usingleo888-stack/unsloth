@@ -140,8 +140,8 @@ test("the load panel shows the picker on pipeline loads, the baked set, and Relo
   // Catalog filtered to the loaded family, as on Images.
   assert.match(page, /listDiffusionLoras\(loraFamily \?\? undefined\)/);
   const field = readSrc("features/video/video-lora-field.tsx");
-  assert.match(field, /Reload to apply/);
-  assert.match(field, /Baked into the loaded model: \{baked\.join\(", "\)\}/);
+  assert.match(field, /t\("videoPage\.reloadToApply"\)/);
+  assert.match(field, /t\("videoPage\.bakedIntoTheLoadedModel"\)[^\n]*baked\.join\(", "\)/);
   assert.match(field, /<LoraAddMenu/);
 });
 
@@ -149,7 +149,7 @@ test("video-family adapters get Deploy to Video; image families keep Deploy to C
   const src = readSrc("features/images/train/diffusion-train-panel.tsx");
   assert.match(src, /\?\.is_video === true/);
   assert.match(src, /!isVideoFamily\(famName\) \|\| Boolean\(onDeployVideo\)/);
-  assert.match(src, /isVideoFamily\(famName\) \? "Deploy to Video" : "Deploy to Create"/);
+  assert.match(src, /isVideoFamily\(famName\) \? localize\("imagesPage\.deployToVideo"\) : localize\("imagesPage\.deployToCreate"\)/);
   assert.match(
     src,
     /viewRun\.catalog_path && canDeployFamily\(viewRun\.family \|\| ""\) && \(\s*<Button[\s\S]{0,200}onClick=\{\(\) => deployRun\(viewRun\)\}/,

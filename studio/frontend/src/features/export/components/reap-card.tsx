@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { MoeInfo } from "../api/export-api";
 import {
-  REAP_SAMPLES,
+  reapSamples,
   REAP_SPARSITIES,
   type ReapSettings,
   reapEffectiveSparsity,
   reapKeptExperts,
   reapSparsityAllowed,
 } from "../lib/reap";
+import { useT } from "@/i18n";
 
 export function ReapCard({
   moe,
@@ -25,6 +26,7 @@ export function ReapCard({
   onChange: (next: ReapSettings) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   const sparsity = reapEffectiveSparsity(settings, moe) ?? settings.sparsity;
   const kept = reapKeptExperts(moe, sparsity);
   const set = (patch: Partial<ReapSettings>) =>
@@ -33,16 +35,15 @@ export function ReapCard({
     <div className="space-y-3 rounded-lg border p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <div className="text-sm font-medium">Prune experts (REAP)</div>
+          <div className="text-sm font-medium">{t("exportPage.pruneExpertsReap")}</div>
           <div className="text-xs text-muted-foreground">
-            This model routes each token to {moe.top_k} of {moe.num_experts}{" "}
-            experts. REAP scores every expert on calibration chats and removes
-            the least used ones, for a smaller model that needs less memory.
+            {t("exportPage.thisModelRoutesEachTokenTo")} {moe.top_k} {t("exportPage.of")} {moe.num_experts}{" "}
+            {t("exportPage.expertsReapScoresEveryExpertOn")}
           </div>
         </div>
         <Switch
           className="mt-[var(--ui-title-cap-inset)]"
-          aria-label="Prune experts (REAP)"
+          aria-label={t("exportPage.pruneExpertsReap")}
           checked={settings.enabled}
           onCheckedChange={(enabled) => set({ enabled })}
           disabled={disabled}
@@ -51,7 +52,7 @@ export function ReapCard({
       {settings.enabled && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <div className="text-sm font-medium">Experts to remove</div>
+            <div className="text-sm font-medium">{t("exportPage.expertsToRemove")}</div>
             <div className="flex flex-wrap gap-2">
               {REAP_SPARSITIES.map((s) => (
                 <Button
@@ -64,7 +65,7 @@ export function ReapCard({
                   title={
                     reapSparsityAllowed(moe, s)
                       ? undefined
-                      : `Would keep fewer than the ${moe.top_k} experts each token is routed to`
+                      : t("exportPage.wouldKeepFewerThanTheExperts", { top_k: moe.top_k })
                   }
                 >
                   {Math.round(s * 100)}%
@@ -72,14 +73,13 @@ export function ReapCard({
               ))}
             </div>
             <div className="text-xs text-muted-foreground">
-              Keeps {kept} of {moe.num_experts} experts in every MoE layer.
-              Quality drops more the more you remove; 25% is the safer start.
+              {t("exportPage.keeps")} {kept} {t("exportPage.of")} {moe.num_experts} {t("exportPage.expertsInEveryMoeLayerQuality")}
             </div>
           </div>
           <div className="space-y-1.5">
-            <div className="text-sm font-medium">Calibration</div>
+            <div className="text-sm font-medium">{t("exportPage.calibration")}</div>
             <div className="flex flex-wrap gap-2">
-              {REAP_SAMPLES.map((o) => (
+              {reapSamples(t).map((o) => (
                 <Button
                   key={o.value}
                   type="button"
@@ -94,21 +94,18 @@ export function ReapCard({
               ))}
             </div>
             <Input
-              aria-label="Calibration dataset"
-              placeholder="mlabonne/open-perfectblend (default)"
+              aria-label={t("exportPage.calibrationDataset")}
+              placeholder={t("exportPage.mlabonneOpenPerfectblendDefault")}
               value={settings.dataset}
               onChange={(e) => set({ dataset: e.target.value })}
               disabled={disabled}
             />
             <div className="text-xs text-muted-foreground">
-              Optional Hugging Face dataset with chat or text rows. Use data
-              like what the model will see, for example your training set.
+              {t("exportPage.optionalHuggingFaceDatasetWithChat")}
             </div>
           </div>
           <div className="text-xs text-muted-foreground">
-            The model is loaded in 16-bit to score the experts, so this needs
-            more memory than a 4-bit export. Your checkpoint is not changed; the
-            export folder gets a reap_report.json listing the kept experts.
+            {t("exportPage.theModelIsLoadedIn16")}
           </div>
         </div>
       )}

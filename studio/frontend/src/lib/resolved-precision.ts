@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../i18n/message-format.ts";
+
 /** Badges decide from both requested and engaged values, so a declined explicit request is visible. */
 
 // Shared by image and video status payloads; declared here to avoid importing either feature.
@@ -29,7 +31,8 @@ export interface ResolvedBadgeInfo {
 }
 
 // Toast title for an explicit precision the backend refuses (409 or load-progress error).
-export const PRECISION_REFUSAL_TITLE = "Requested precision is not available";
+export const PRECISION_REFUSAL_TITLE_KEY = "videoPage.precisionUnavailable";
+export const PRECISION_REFUSAL_TITLE = translateEnglish(PRECISION_REFUSAL_TITLE_KEY);
 
 /** Mirrors the backend constant. */
 export const DENSE_QUANT_KINDS = ["gguf", "pipeline"] as const;
@@ -51,21 +54,21 @@ function isOff(value: string | boolean | null | undefined): boolean {
   return text === "" || text === "none" || text === "off" || text === "0";
 }
 
-const ENGINE_LABELS: Record<string, string> = { sd_cpp: "Native", diffusers: "Diffusers", mlx: "MLX" };
+const ENGINE_LABELS: Record<string, string> = { diffusers: "Diffusers", mlx: "MLX" };
 
 /** The engaged value of a resolved Advanced control, formatted for its badge. */
-export function formatResolvedValue(key: string, value: string | boolean | null | undefined): string {
-  if (key === "cpu_offload") return value ? "On" : "Off";
+export function formatResolvedValue(key: string, value: string | boolean | null | undefined, t: Translator = translateEnglish): string {
+  if (key === "cpu_offload") return value ? t("videoPage.on") : t("videoPage.off");
   if (key === "engine" && typeof value === "string") {
-    return ENGINE_LABELS[value] ?? value.toUpperCase();
+    return value === "sd_cpp" ? t("videoPage.native") : (ENGINE_LABELS[value] ?? value.toUpperCase());
   }
-  if (value === null || value === undefined || value === "") return "Off";
-  if (typeof value === "boolean") return value ? "On" : "Off";
+  if (value === null || value === undefined || value === "") return t("videoPage.off");
+  if (typeof value === "boolean") return value ? t("videoPage.on") : t("videoPage.off");
   if (value === "_native_cudnn" || value.toLowerCase() === "cudnn") return "cuDNN";
   if (value === "sage_hub") return "SAGE";
   if (value === "unsloth_int8") return "INT8";
   // Deferred speed auto: the dense pipe compiles on the 3rd image.
-  if (value === "deferred") return "On from 3rd image";
+  if (value === "deferred") return t("videoPage.onFromThirdImage");
   return value.toUpperCase();
 }
 
@@ -91,22 +94,24 @@ export function isResolvedHonored(resolved: ResolvedControl | undefined | null):
 export function resolvedBadge(
   key: string,
   resolved: ResolvedControl | undefined | null,
+  t: Translator = translateEnglish,
 ): ResolvedBadgeInfo | null {
   if (!resolved) return null;
-  const engaged = formatResolvedValue(key, resolved.value);
+  const engaged = formatResolvedValue(key, resolved.value, t);
   if (!isResolvedHonored(resolved)) {
-    const asked = formatResolvedValue(key, resolved.requested ?? null);
-    const verb = resolved.status === "unsupported" ? "not supported" : "not applied";
+    const asked = formatResolvedValue(key, resolved.requested ?? null, t);
     return {
       label: `${asked} → ${engaged}`,
       tone: "warn",
       tooltip: resolved.reason
-        ? `You requested ${asked}; ${engaged} was used because ${resolved.reason}.`
-        : `You requested ${asked}, but it was ${verb} here; ${engaged} was used instead.`,
+        ? t("videoPage.precisionFallbackReason", { requested: asked, engaged, reason: resolved.reason })
+        : resolved.status === "unsupported"
+          ? t("videoPage.precisionFallbackUnsupported", { requested: asked, engaged })
+          : t("videoPage.precisionFallbackUnapplied", { requested: asked, engaged }),
     };
   }
   if (resolved.source !== "auto") return null;
-  return { label: `Auto: ${engaged}`, tone: "auto", tooltip: resolved.reason };
+  return { label: t("videoPage.autoResolved", { value: engaged }), tone: "auto", tooltip: resolved.reason };
 }
 
 /** A declined explicit request maps to the engaged value, so the select stops showing a stale ask. */

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -70,6 +71,7 @@ function SaveVoiceForm({
   onCancel: () => void;
   onSubmit: (details: VoiceDetails) => Promise<void>;
 }) {
+  const t = useT();
   const [name, setName] = useState(initial.name.slice(0, 80));
   const [transcript, setTranscript] = useState(initial.transcript);
   const [language, setLanguage] = useState(initial.language);
@@ -97,7 +99,7 @@ function SaveVoiceForm({
       await onSubmit({ name: clean, transcript: transcript.trim(), language });
     } catch (reason) {
       setError(
-        reason instanceof Error ? reason.message : "Could not save the voice.",
+        reason instanceof Error ? reason.message : t("audioPage.couldNotSaveTheVoice"),
       );
       setSaving(false);
     }
@@ -113,15 +115,15 @@ function SaveVoiceForm({
     >
       <DialogHeader>
         <DialogTitle className="text-ui-21">
-          {mode === "create" ? "Save voice" : "Edit voice"}
+          {mode === "create" ? t("audioPage.saveVoice") : t("audioPage.editVoice")}
         </DialogTitle>
         <DialogDescription>
           {mode === "create"
-            ? "Keep this reference to use again on Clone and Speak. Its first 30 seconds are saved."
-            : "Change how this voice is listed and what its clip says."}
+            ? t("audioPage.keepThisReferenceToUseAgainOn")
+            : t("audioPage.changeHowThisVoiceIsListedAnd")}
         </DialogDescription>
       </DialogHeader>
-      <Field label="Name" htmlFor="save-voice-name">
+      <Field label={t("audioPage.name")} htmlFor="save-voice-name">
         <Input
           id="save-voice-name"
           value={name}
@@ -130,13 +132,13 @@ function SaveVoiceForm({
           autoFocus={true}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => setName(event.target.value)}
-          placeholder="Narrator"
+          placeholder={t("audioPage.narrator")}
         />
       </Field>
       <Field
-        label="What's said in the clip"
+        label={t("audioPage.whatSSaidInTheClip")}
         htmlFor="save-voice-transcript"
-        hint="Optional. Saves transcribing the clip again next time."
+        hint={t("audioPage.optionalSavesTranscribingTheClipAgainNext")}
       >
         <Textarea
           id="save-voice-transcript"
@@ -148,14 +150,14 @@ function SaveVoiceForm({
       </Field>
       <LanguageSelect
         id="save-voice-language"
-        label="Language"
+        label={t("audioPage.language")}
         value={language}
         onChange={setLanguage}
-        emptyLabel="Not set"
+        emptyLabel={t("audioPage.notSet")}
       />
       {taken ? (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          You already have a voice named {clean}. Pick another name.
+          {t("audioPage.voiceNameAlreadyExists", { name: clean })}
         </p>
       ) : null}
       {error ? (
@@ -165,10 +167,10 @@ function SaveVoiceForm({
       ) : null}
       <DialogFooter className="flex-wrap gap-2 sm:justify-end">
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t("audioPage.cancel")}
         </Button>
         <Button type="submit" disabled={!clean || taken || saving}>
-          {saving ? "Saving…" : mode === "create" ? "Save voice" : "Save"}
+          {saving ? t("audioPage.savingPending") : mode === "create" ? t("audioPage.saveVoice") : t("audioPage.save")}
         </Button>
       </DialogFooter>
     </form>

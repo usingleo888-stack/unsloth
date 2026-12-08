@@ -19,6 +19,7 @@ import {
 } from "../handles";
 import { readNodeHeight, readNodeWidth } from "../rf-node-dimensions";
 import { isSemanticRelation } from "./relations";
+import { translate } from "@/i18n";
 
 type DisplayGraphInput = {
   nodes: RecipeNode[];
@@ -474,7 +475,7 @@ export function deriveDisplayGraph({
           kind: "llm-prompt-input",
           llmId: config.id,
           field: "system_prompt",
-          title: "System Prompt",
+          title: translate("recipeStudioPage.systemPrompt"),
           executionLocked,
         },
       });
@@ -487,7 +488,7 @@ export function deriveDisplayGraph({
           kind: "llm-prompt-input",
           llmId: config.id,
           field: "prompt",
-          title: "Prompt",
+          title: translate("recipeStudioPage.prompt"),
           executionLocked,
         },
       });

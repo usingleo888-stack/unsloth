@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -46,6 +47,7 @@ export function AudioOptionFields({
   disabled?: boolean;
   family?: string | null;
 }) {
+  const t = useT();
   return (
     <>
       {specs.map((spec) => {
@@ -101,7 +103,7 @@ export function AudioOptionFields({
                 disabled={disabled}
               >
                 <SelectTrigger id={id} size="sm" className="w-full">
-                  <SelectValue placeholder="Model default" />
+                  <SelectValue placeholder={t("audioPage.modelDefault")} />
                 </SelectTrigger>
                 <SelectContent>
                   {(spec.values ?? []).map((choice) => (
@@ -133,7 +135,7 @@ export function AudioOptionFields({
                 values[spec.name] === undefined ? "" : String(values[spec.name])
               }
               placeholder={
-                spec.default != null ? String(spec.default) : "Model default"
+                spec.default != null ? String(spec.default) : t("audioPage.modelDefault")
               }
               disabled={disabled}
               onChange={(event) => {

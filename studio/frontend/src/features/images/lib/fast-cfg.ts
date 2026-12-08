@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 /** Measured preset (FLUX.3 Klein base, 50 steps): ~10% faster, LPIPS 0.016; 0.7 visibly drifted. */
 export const FAST_CFG_INTERVAL_END = 0.8;
 
 export const FAST_CFG_STORAGE_KEY = "unsloth_images_fast_cfg";
 
-export const FAST_CFG_HINT =
-  "Lossy speed-up: skips the unconditional (negative prompt) pass for the last 20% of the steps, about 10% faster " +
-  "on FLUX.3 Klein base. Images change slightly; off keeps full CFG.";
+export const FAST_CFG_HINT = translateEnglish("imagesPage.fastCfgHint");
 
 export function fastCfgAvailable(
   status: { loaded?: boolean; supports_cfg_interval?: boolean } | null | undefined,
@@ -40,12 +40,12 @@ export function fastCfgEndFromRecipe(r: { cfg_interval_end?: unknown }): number 
   return intervalOf(r.cfg_interval_end) ?? null;
 }
 
-export function fastCfgNotApplied(value: unknown, supported: boolean): string[] {
+export function fastCfgNotApplied(value: unknown, supported: boolean, t: Translator = translateEnglish): string[] {
   const end = intervalOf(value);
-  return end !== undefined && !supported ? [`Fast CFG ${end} (not available for this model)`] : [];
+  return end !== undefined && !supported ? [t("imagesPage.fastCfgUnavailableForModel", { end })] : [];
 }
 
-export function fastCfgLabel(end: number | null | undefined): string | null {
+export function fastCfgLabel(end: number | null | undefined, t: Translator = translateEnglish): string | null {
   const value = intervalOf(end);
-  return value === undefined ? null : `On (CFG for the first ${Math.round(value * 100)}% of steps)`;
+  return value === undefined ? null : t("imagesPage.fastCfgEnabledAt", { percentage: Math.round(value * 100) });
 }

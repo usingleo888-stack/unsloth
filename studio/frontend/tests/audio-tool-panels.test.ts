@@ -75,8 +75,8 @@ test("a model gets the instruction field it always got, and nothing else", () =>
 });
 
 test("the panels keep the rail's exact copy", () => {
-  assert.match(panels, /\? "Scene description"/);
-  assert.match(panels, /"Voice or style description"/);
+  assert.match(panels, /\? t\("audioPage\.sceneDescription"\)/);
+  assert.match(panels, /"audioPage\.voiceOrStyleDescription"/);
   assert.match(
     panels,
     /instructionsKind === "music"\s*\? musicNeedsDescription/,

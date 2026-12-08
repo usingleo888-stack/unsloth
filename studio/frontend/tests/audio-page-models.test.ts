@@ -236,7 +236,7 @@ test("the blocker menu offers the empty pane's picks, under the same names", () 
   const page = readSrc("features/audio/audio-page.tsx");
   assert.match(
     page,
-    /emptyStateModels\(page, MODELS_BY_MODE\.speak, pagePrefs\)\.map\(\s*\(model\) => \(\{\s*label: `use \$\{pickLabel\(model\.name\)\}`,/,
+    /emptyStateModels\(page, MODELS_BY_MODE\.speak, pagePrefs\)\.map\(\s*\(model\) => \(\{\s*label: t\("audioPage\.useModel", \{ model: pickLabel\(model\.name\) \}\),/,
   );
   assert.doesNotMatch(page, /recommendedPageModels/);
   const picks = readSrc("features/audio/components/recommended-model-picks.tsx");

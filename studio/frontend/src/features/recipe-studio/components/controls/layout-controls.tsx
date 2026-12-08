@@ -9,6 +9,7 @@ import {
 } from "@xyflow/react";
 import { Button } from "@/components/ui/button";
 import { buildFitViewOptions } from "../../utils/graph/fit-view";
+import { useT } from "@/i18n";
 
 type LayoutControlsProps = {
   direction: "LR" | "TB";
@@ -21,6 +22,7 @@ export function LayoutControls({
   onLayout,
   onToggleDirection,
 }: LayoutControlsProps): ReactElement {
+  const t = useT();
   const { fitView, getNodes } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
 
@@ -57,7 +59,7 @@ export function LayoutControls({
   return (
     <Panel position="top-left" className="m-3 flex items-center gap-2">
       <Button size="sm" className="corner-squircle" variant="secondary" onClick={handleLayout}>
-        Auto layout
+        {t("recipeStudioPage.autoLayout")}
       </Button>
       <Button size="sm" className="corner-squircle" variant="outline" onClick={handleToggleDirection}>
         {direction}

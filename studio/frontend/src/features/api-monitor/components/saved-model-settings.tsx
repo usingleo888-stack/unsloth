@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { forgetModelOverride } from "../forget-model-override";
 import { useSingleLine } from "../use-single-line";
+import { useT } from "@/i18n";
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -134,6 +135,7 @@ function describeOverride(
 }
 
 export function SavedModelSettingsPanel(): ReactElement {
+  const t = useT();
   const [overrides, setOverrides] = useState<ApiModelOverrides | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [engines, setEngines] = useState<EngineStatus[]>();
@@ -161,10 +163,10 @@ export function SavedModelSettingsPanel(): ReactElement {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not load saved model settings",
+          : t("apiMonitorPage.couldNotLoadSavedModelSettings"),
       );
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -214,11 +216,10 @@ export function SavedModelSettingsPanel(): ReactElement {
     <section className="flex flex-col gap-3 pt-2">
       <div className="flex flex-col gap-1">
         <h2 className="text-ui-16 font-semibold tracking-[-0.01em] text-foreground">
-          Saved load settings
+          {t("apiMonitorPage.savedLoadSettings")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Requests naming these models load them with their saved Run settings.
-          Forgetting one also removes it from the picker.
+          {t("apiMonitorPage.requestsNamingTheseModelsLoadThem")}
         </p>
       </div>
 
@@ -246,8 +247,7 @@ export function SavedModelSettingsPanel(): ReactElement {
             emptySingle ? "rounded-full py-3" : "rounded-xl py-6",
           )}
         >
-          No saved settings yet. Turn on &quot;Remember for this model&quot; in
-          a model&apos;s Run settings and API loads will use them too.
+          {t("apiMonitorPage.noSavedSettingsYetTurnOn")}
         </p>
       ) : (
         <ul className="elevated-card flex flex-col divide-y divide-border/60 overflow-hidden bg-card dark:divide-background">
@@ -263,20 +263,20 @@ export function SavedModelSettingsPanel(): ReactElement {
                     {modelId}
                   </span>
                   <span className="min-w-0 break-words text-ui-11 text-muted-foreground">
-                    {summary.length > 0 ? summary.join(" · ") : "App defaults"}
+                    {summary.length > 0 ? summary.join(" · ") : t("apiMonitorPage.appDefaults")}
                   </span>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   className="shrink-0 text-destructive hover:text-destructive"
-                  aria-label={`Forget settings for ${modelId}`}
-                  title="Forget these settings"
+                  aria-label={t("apiMonitorPage.forgetSettingsFor", { modelId })}
+                  title={t("apiMonitorPage.forgetTheseSettings")}
                   disabled={forgetting.has(modelId)}
                   onClick={() => void forget(modelId)}
                 >
                   {forgetting.has(modelId) ? (
-                    <Spinner label="Forgetting" />
+                    <Spinner label={t("apiMonitorPage.forgetting")} />
                   ) : (
                     <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} />
                   )}

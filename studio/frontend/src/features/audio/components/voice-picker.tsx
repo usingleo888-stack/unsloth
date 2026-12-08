@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,6 +43,7 @@ export function VoicePicker({
   disabled?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const voices = useAudioVoicesStore((state) => state.voices);
   const loaded = useAudioVoicesStore((state) => state.loaded);
   const loading = useAudioVoicesStore((state) => state.loading);
@@ -92,7 +94,7 @@ export function VoicePicker({
     } catch {
       if (request !== previewRequest.current) return;
       setPlayingId(null);
-      toast.error(`Could not play ${voice.name}.`);
+      toast.error(t("audioPage.playVoiceFailed", { name: voice.name }));
     }
   };
 
@@ -105,12 +107,12 @@ export function VoicePicker({
       await remove(voice.id);
       voiceUrls.delete(voice.id);
       if (voice.id === selectedId) onDeselect?.();
-      toast.success(`Deleted ${voice.name}.`);
+      toast.success(t("audioPage.voiceDeleted", { name: voice.name }));
     } catch (reason) {
       toast.error(
         reason instanceof Error
           ? reason.message
-          : "Could not delete the voice.",
+          : t("audioPage.couldNotDeleteTheVoice"),
       );
     }
   };
@@ -135,13 +137,13 @@ export function VoicePicker({
                 className="h-auto p-0 text-ui-12 font-medium text-foreground"
                 onClick={() => void refresh()}
               >
-                Try again
+                {t("audioPage.tryAgain")}
               </Button>
             </>
           ) : loading || !loaded ? (
-            "Loading saved voices…"
+            t("audioPage.loadingSavedVoicesPending")
           ) : (
-            "No saved voices yet. Add a reference on Clone, then press Save voice."
+            t("audioPage.noSavedVoicesYetAddAReference")
           )}
         </p>
       ) : (
@@ -162,9 +164,9 @@ export function VoicePicker({
                   variant="ghost"
                   size="icon"
                   className="size-[calc(28px*var(--ui-space-scale,1))] shrink-0"
-                  title={playing ? "Pause" : "Play"}
+                  title={playing ? t("audioPage.pause") : t("audioPage.play")}
                   aria-label={
-                    playing ? `Pause ${voice.name}` : `Play ${voice.name}`
+                    playing ? t("audioPage.pauseNamed", { name: voice.name }) : t("audioPage.playNamed", { name: voice.name })
                   }
                   onClick={() => void togglePlay(voice)}
                 >
@@ -204,7 +206,7 @@ export function VoicePicker({
                     <HugeiconsIcon
                       icon={Tick02Icon}
                       className="size-3.5 shrink-0 text-foreground"
-                      aria-label="Selected"
+                      aria-label={t("audioPage.selected")}
                     />
                   ) : null}
                 </button>
@@ -215,8 +217,8 @@ export function VoicePicker({
                       variant="ghost"
                       size="icon"
                       className="size-[calc(28px*var(--ui-space-scale,1))] shrink-0"
-                      title="More"
-                      aria-label={`More for ${voice.name}`}
+                      title={t("audioPage.more")}
+                      aria-label={t("audioPage.moreForNamed", { name: voice.name })}
                       disabled={disabled}
                     >
                       <HugeiconsIcon
@@ -232,7 +234,7 @@ export function VoicePicker({
                         strokeWidth={1.75}
                         className="size-icon"
                       />
-                      Rename…
+                      {t("audioPage.renamePending")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       variant="destructive"
@@ -243,7 +245,7 @@ export function VoicePicker({
                         strokeWidth={1.75}
                         className="size-icon"
                       />
-                      Delete
+                      {t("audioPage.delete")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

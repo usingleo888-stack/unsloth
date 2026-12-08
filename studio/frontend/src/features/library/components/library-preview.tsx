@@ -29,7 +29,7 @@ import {
   fetchLibraryText,
   writeLibraryText,
 } from "../api";
-import { audioDetail, audioWorkflow } from "../audio-items";
+import { audioDetail, audioWorkflow, audioWorkflowText } from "../audio-items";
 import { stopLibraryAudio } from "../audio-playback";
 import {
   fileKind,
@@ -628,7 +628,7 @@ export function LibraryPreview({
         item.threadId
           ? t("library.preview.fromChat")
           : workflow
-            ? workflow.label
+            ? audioWorkflowText(workflow.id, t).label
             : t(
                 modelLabelKey(item) ??
                   (item.source === "generated" ? "library.toolbar.generated" : "library.toolbar.uploaded"),

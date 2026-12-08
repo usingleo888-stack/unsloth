@@ -10,6 +10,7 @@ import { RECIPE_FLOATING_ICON_BUTTON_CLASS } from "../recipe-floating-icon-butto
 import { CenterFocusIcon, MinusSignIcon, PlusSignIcon, SquareUnlock02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ContractArrowsIcon, ExpandArrowsIcon } from "@/lib/expand-icons";
+import { useT } from "@/i18n";
 
 type ViewportControlsProps = {
   interactive: boolean;
@@ -26,6 +27,7 @@ export function ViewportControls({
   maximized,
   onToggleMaximize,
 }: ViewportControlsProps): ReactElement {
+  const t = useT();
   const { zoomIn, zoomOut, fitView, getNodes } = useReactFlow();
 
   const handleZoomIn = useCallback(() => {
@@ -51,7 +53,7 @@ export function ViewportControls({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={handleZoomIn}
-        aria-label="Zoom in"
+        aria-label={t("recipeStudioPage.zoomIn")}
       >
         <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
       </Button>
@@ -61,7 +63,7 @@ export function ViewportControls({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={handleZoomOut}
-        aria-label="Zoom out"
+        aria-label={t("recipeStudioPage.zoomOut")}
       >
         <HugeiconsIcon icon={MinusSignIcon} className="size-4" />
       </Button>
@@ -71,7 +73,7 @@ export function ViewportControls({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={handleFitView}
-        aria-label="Center view"
+        aria-label={t("recipeStudioPage.centerView")}
       >
         <HugeiconsIcon icon={CenterFocusIcon} className="size-4" />
       </Button>
@@ -81,7 +83,7 @@ export function ViewportControls({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={onToggleMaximize}
-        aria-label={maximized ? "Exit full view" : "Expand to full view"}
+        aria-label={maximized ? t("recipeStudioPage.exitFullView") : t("recipeStudioPage.expandToFullView")}
       >
         {maximized ? (
           <HugeiconsIcon icon={ContractArrowsIcon} className="size-4" />
@@ -96,7 +98,7 @@ export function ViewportControls({
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         disabled={lockDisabled}
         onClick={onToggleInteractive}
-        aria-label={interactive ? "Lock interaction" : "Unlock interaction"}
+        aria-label={interactive ? t("recipeStudioPage.lockInteraction") : t("recipeStudioPage.unlockInteraction")}
       >
         {interactive ? (
           <HugeiconsIcon icon={SquareUnlock02Icon} className="size-4" />

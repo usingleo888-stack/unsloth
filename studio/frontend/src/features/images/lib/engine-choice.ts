@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 // GGUF engine pick per checkpoint; a refused load is not recorded, so it never replays.
 
 export type EngineChoice = "auto" | "diffusers" | "sd_cpp";
 
-export const ENGINE_OPTIONS: Array<[EngineChoice, string]> = [
-  ["auto", "Auto"],
-  ["diffusers", "Diffusers"],
-  ["sd_cpp", "Native (sd.cpp)"],
-];
+function allEngineOptions(localize: Translator): Array<[EngineChoice, string]> {
+  return [
+    ["auto", localize("imagesPage.auto")],
+    ["diffusers", "Diffusers"],
+    ["sd_cpp", localize("imagesPage.nativeSdCpp")],
+  ];
+}
 
-export const ENGINE_HINT =
-  "Which engine runs this GGUF. Auto keeps the host's choice: diffusers on a GPU, native sd.cpp on CPU. Native usually needs less VRAM, but has no torch.compile or quantised fast paths and is often slower on CUDA. Applies on the next load (Reapply).";
+export const ENGINE_OPTIONS = allEngineOptions(translateEnglish);
 
-export const ENGINE_HINT_CPU_ONLY =
-  "Which engine runs this GGUF. This device has no GPU PyTorch can use, so GGUF image models run on the native sd.cpp engine only. Applies on the next load (Reapply).";
+export const ENGINE_HINT = translateEnglish("imagesPage.engineHint");
+
+export const ENGINE_HINT_CPU_ONLY = translateEnglish("imagesPage.engineHintCpuOnly");
 
 const KEY = "unsloth:images:engine-by-model";
 
@@ -87,8 +91,12 @@ export function diffusersEngineOffered(status: EngineStatus | null | undefined):
   return status?.gguf_diffusers_allowed !== false;
 }
 
-export function engineOptionsFor(status: EngineStatus | null | undefined): Array<[EngineChoice, string]> {
-  return diffusersEngineOffered(status) ? ENGINE_OPTIONS : ENGINE_OPTIONS.filter(([value]) => value !== "diffusers");
+export function engineOptionsFor(
+  status: EngineStatus | null | undefined,
+  localize: Translator = translateEnglish,
+): Array<[EngineChoice, string]> {
+  const options = allEngineOptions(localize);
+  return diffusersEngineOffered(status) ? options : options.filter(([value]) => value !== "diffusers");
 }
 
 /** A Diffusers pick reads as Auto on a CPU-only host (the backend would refuse it). */

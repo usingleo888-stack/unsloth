@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import type { ReactNode } from "react";
 import { InfoHint } from "@/components/ui/info-hint";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,7 @@ export function HiresControls({
   width: number;
   height: number;
 }) {
+  const localize = useT();
   const target = hiresTargetSize(width, height, choice.scale, capability.max_side);
   const upscaler = effectiveUpscaler(choice, capability);
   const minDenoise = hiresMinDenoiseFor(choice, capability);
@@ -92,8 +94,8 @@ export function HiresControls({
     <div className="flex flex-col gap-2 pt-2">
       <div className="flex items-center justify-between">
         <Label
-          label="Hires fix"
-          hint="Render, enlarge, then redraw the enlarged image at a denoise, in one run (AUTOMATIC1111 Hires. fix, ComfyUI 2-pass). Adds detail a single pass at the large size would not."
+          label={localize("imagesPage.hiresFix")}
+          hint={localize("imagesPage.renderEnlargeThenRedrawTheEnlarged")}
         />
         <Switch
           checked={choice.enabled}
@@ -109,15 +111,15 @@ export function HiresControls({
                 : { ...choice, enabled },
             )
           }
-          aria-label="Hires fix"
+          aria-label={localize("imagesPage.hiresFix")}
         />
       </div>
       {choice.enabled && (
         <div className="flex flex-col gap-2 rounded-lg border border-border/60 p-2">
           <div className="flex items-center justify-between gap-2">
-            <Label label="Upscale by" hint="Output size is the base size times this factor, rounded to a multiple of 16." />
+            <Label label={localize("imagesPage.upscaleBy")} hint={localize("imagesPage.outputSizeIsTheBaseSize")} />
             <NumberInput
-              ariaLabel="Hires upscale by"
+              ariaLabel={localize("imagesPage.hiresUpscaleBy")}
               value={choice.scale}
               min={1}
               max={4}
@@ -127,15 +129,15 @@ export function HiresControls({
           </div>
           <div className="flex items-center justify-between gap-2">
             <Label
-              label="Denoise"
+              label={localize("imagesPage.denoise")}
               hint={
                 minDenoise > 0
-                  ? "How much the second pass redraws. 0.5 is ComfyUI's two-pass default; the latent upscaler needs about 0.5 or more."
-                  : "How much the second pass redraws. 0.5 is ComfyUI's two-pass default; the latent upscaler needs about 0.5 or more. 0 only upscales."
+                  ? localize("imagesPage.howMuchTheSecondPassRedraws")
+                  : localize("imagesPage.howMuchTheSecondPassRedraws2")
               }
             />
             <NumberInput
-              ariaLabel="Hires denoise"
+              ariaLabel={localize("imagesPage.hiresDenoise")}
               value={choice.denoise}
               min={minDenoise}
               max={1}
@@ -144,11 +146,11 @@ export function HiresControls({
             />
           </div>
           <div className="flex items-center justify-between gap-2">
-            <Label label="Hires steps" hint="Exactly how many steps the second pass runs. Empty uses the base Steps." />
+            <Label label={localize("imagesPage.hiresSteps")} hint={localize("imagesPage.exactlyHowManyStepsTheSecond")} />
             <NumberInput
-              ariaLabel="Hires steps"
+              ariaLabel={localize("imagesPage.hiresSteps")}
               value={choice.steps}
-              placeholder="Same"
+              placeholder={localize("imagesPage.same")}
               min={1}
               max={100}
               step={1}
@@ -158,8 +160,8 @@ export function HiresControls({
           </div>
           <div className="flex items-center justify-between gap-2">
             <Label
-              label="Upscaler"
-              hint="Latent enlarges the latents (SDXL), Lanczos the pixels, R-ESRGAN runs an upscaling model first (downloaded on first use)."
+              label={localize("imagesPage.upscaler")}
+              hint={localize("imagesPage.latentEnlargesTheLatentsSDXLLanczos")}
             />
             <Select
               value={upscaler}
@@ -168,7 +170,7 @@ export function HiresControls({
                 onChange({ ...next, denoise: Math.max(next.denoise, hiresMinDenoiseFor(next, capability)) });
               }}
             >
-              <SelectTrigger className="h-8 w-44 text-xs" aria-label="Hires upscaler">
+              <SelectTrigger className="h-8 w-44 text-xs" aria-label={localize("imagesPage.hiresUpscaler")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -182,11 +184,11 @@ export function HiresControls({
           </div>
           {hiresGuidanceSupported(capability) && (
             <div className="flex items-center justify-between gap-2">
-              <Label label="Hires CFG" hint="Guidance for the second pass. Empty uses the base guidance." />
+              <Label label={localize("imagesPage.hiresCFG")} hint={localize("imagesPage.guidanceForTheSecondPassEmpty")} />
               <NumberInput
-                ariaLabel="Hires CFG"
+                ariaLabel={localize("imagesPage.hiresCFG")}
                 value={choice.guidance}
-                placeholder="Same"
+                placeholder={localize("imagesPage.same")}
                 min={0}
                 max={20}
                 step={0.5}
@@ -194,7 +196,7 @@ export function HiresControls({
               />
             </div>
           )}
-          <p className="text-xs text-muted-foreground" aria-label="Hires output size">
+          <p className="text-xs text-muted-foreground" aria-label={localize("imagesPage.hiresOutputSize")}>
             {width}x{height} {"->"} {target.width}x{target.height}
           </p>
         </div>
@@ -212,16 +214,17 @@ export function UpscaleModelField({
   value: string | null;
   onChange: (id: string | null) => void;
 }) {
+  const localize = useT();
   if (!models || models.length === 0) return null;
   const current = value && models.some((m) => m.id === value) ? value : "lanczos";
   return (
     <div className="flex items-center justify-between gap-2 pt-2">
       <Label
-        label="Upscaler"
-        hint="Lanczos resizes the pixels. A model upscaler (R-ESRGAN) enlarges first and keeps edges sharper; it downloads on first use."
+        label={localize("imagesPage.upscaler")}
+        hint={localize("imagesPage.lanczosResizesThePixelsAModel")}
       />
       <Select value={current} onValueChange={(id) => onChange(id === "lanczos" ? null : id)}>
-        <SelectTrigger className="h-8 w-44 text-xs" aria-label="Upscaler">
+        <SelectTrigger className="h-8 w-44 text-xs" aria-label={localize("imagesPage.upscaler")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

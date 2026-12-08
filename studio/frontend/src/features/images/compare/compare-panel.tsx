@@ -3,6 +3,7 @@
 
 /** Compare grid controls and result. Lazily loaded by the Images page, so none of it is on the startup path. */
 
+import { useT } from "@/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,12 +67,6 @@ const EMPTY_AXES: AxisInput[] = [
   { axisId: NOTHING, text: "" },
 ];
 
-const HINT =
-  "Generate the same prompt across up to three settings and lay the results out as a labelled grid " +
-  "(AUTOMATIC1111's X/Y/Z plot). Values are comma separated; number axes also take ranges: 1-5, 10-30 (+10), " +
-  "1-10 [4] (four evenly spaced). Z makes one grid per value. Prompt S/R swaps its first value in the prompt for " +
-  "each value in turn. Every cell runs at batch size 1 with one shared seed and is saved to the gallery with its own recipe.";
-
 async function composeGrid(
   run: CompareRunState,
   iz: number,
@@ -133,6 +128,8 @@ async function composeGrid(
 }
 
 export default function ComparePanel(props: ComparePanelProps) {
+  const t = useT();
+  const localize = useT();
   const { context, busy } = props;
   const [enabled, setEnabled] = useState(false);
   const [axes, setAxes] = useState<AxisInput[]>(EMPTY_AXES);
@@ -218,9 +215,9 @@ export default function ComparePanel(props: ComparePanelProps) {
         if (!mounted.current) return;
         setGrids(made);
         if (made.length) setOpen(true);
-        if (done < plan.cellCount) toast.info(`Grid made from ${done} of ${plan.cellCount} cells`);
+        if (done < plan.cellCount) toast.info(localize("imagesPage.gridMadeFromOfCells", { value1: done, value2: plan.cellCount }));
       } catch (err) {
-        toast.error(err instanceof Error ? `Could not build the grid: ${err.message}` : "Could not build the grid");
+        toast.error(err instanceof Error ? localize("imagesPage.couldNotBuildTheGrid", { value1: err.message }) : localize("imagesPage.couldNotBuildTheGrid2"));
       }
     } finally {
       active.current = false;
@@ -233,7 +230,7 @@ export default function ComparePanel(props: ComparePanelProps) {
     void downloadBlobStreaming(g.blob, `compare-grid-${stamp}${grids.length > 1 ? `-${i + 1}` : ""}.png`).catch((err) => {
       // Cancelling the save dialog is not a failure; a native open / write / finalize error is.
       if (!isDownloadCancelled(err)) {
-        toast.error(err instanceof Error ? `Could not save the grid: ${err.message}` : "Could not save the grid");
+        toast.error(err instanceof Error ? localize("imagesPage.couldNotSaveTheGrid", { value1: err.message }) : localize("imagesPage.couldNotSaveTheGrid2"));
       }
     });
   };
@@ -250,16 +247,16 @@ export default function ComparePanel(props: ComparePanelProps) {
     <div className="flex flex-col gap-1.5 pt-2">
       <div className="flex items-center gap-1">
         <label htmlFor="images-compare-toggle" className="text-xs font-medium text-muted-foreground">
-          Compare grid
+          {localize("imagesPage.compareGrid")}
         </label>
-        <InfoHint>{HINT}</InfoHint>
+        <InfoHint>{localize("imagesPage.compareGridHint")}</InfoHint>
         <div className="ml-auto flex items-center gap-2">
           {grids.length > 0 && !running && (
             <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setOpen(true)}>
-              Last grid
+              {localize("imagesPage.lastGrid")}
             </Button>
           )}
-          <Switch id="images-compare-toggle" checked={enabled} onCheckedChange={setEnabled} aria-label="Compare grid" />
+          <Switch id="images-compare-toggle" checked={enabled} onCheckedChange={setEnabled} aria-label={localize("imagesPage.compareGrid")} />
         </div>
       </div>
       {enabled && (
@@ -270,7 +267,7 @@ export default function ComparePanel(props: ComparePanelProps) {
               <div key={AXIS_NAMES[i]} className="flex items-center gap-1.5">
                 <span className="w-3 shrink-0 text-xs font-medium text-muted-foreground">{AXIS_NAMES[i]}</span>
                 <Select value={axis.axisId} onValueChange={(v) => setAxis(i, { axisId: v })}>
-                  <SelectTrigger className="h-8 w-32 shrink-0 text-xs" aria-label={`${AXIS_NAMES[i]} type`}>
+                  <SelectTrigger className="h-8 w-32 shrink-0 text-xs" aria-label={localize("imagesPage.type", { value1: AXIS_NAMES[i] })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -285,7 +282,7 @@ export default function ComparePanel(props: ComparePanelProps) {
                   value={axis.axisId === NOTHING ? "" : axis.text}
                   disabled={axis.axisId === NOTHING}
                   placeholder={def?.placeholder}
-                  aria-label={`${AXIS_NAMES[i]} values`}
+                  aria-label={localize("imagesPage.values", { value1: AXIS_NAMES[i] })}
                   onChange={(e) => setAxis(i, { text: e.target.value })}
                   className="h-8 min-w-0 flex-1 text-xs"
                 />
@@ -295,10 +292,10 @@ export default function ComparePanel(props: ComparePanelProps) {
                     variant="ghost"
                     size="sm"
                     className="h-8 shrink-0 px-2 text-xs"
-                    title={`Fill every ${def.label.toLowerCase()}`}
+                    title={localize("imagesPage.fillEvery", { value1: def.label.toLowerCase() })}
                     onClick={() => setAxis(i, { text: joinAxisList(def.choices!.map((c) => c.label)) })}
                   >
-                    All
+                    {localize("imagesPage.all")}
                   </Button>
                 )}
               </div>
@@ -307,14 +304,14 @@ export default function ComparePanel(props: ComparePanelProps) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
             <label className="flex items-center gap-1.5">
               <Switch size="sm" checked={legend} onCheckedChange={setLegend} />
-              Draw legend
+              {localize("imagesPage.drawLegend")}
             </label>
-            <label className="flex items-center gap-1.5" title="Every cell draws its own random seed when the Seed box is empty">
+            <label className="flex items-center gap-1.5" title={localize("imagesPage.everyCellDrawsItsOwnRandom")}>
               <Switch size="sm" checked={keepRandom} onCheckedChange={setKeepRandom} />
-              Keep -1 for seeds
+              {localize("imagesPage.keepForSeeds")}
             </label>
             <label className="flex items-center gap-1.5">
-              Margin
+              {localize("imagesPage.margin")}
               <Input
                 type="number"
                 min={0}
@@ -323,11 +320,11 @@ export default function ComparePanel(props: ComparePanelProps) {
                 value={margin}
                 onChange={(e) => setMargin(Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0))))}
                 className="h-7 w-16 text-xs"
-                aria-label="Grid margin in pixels"
+                aria-label={localize("imagesPage.gridMarginInPixels")}
               />
             </label>
             <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => swap(0, 1)}>
-              Swap X/Y
+              {localize("imagesPage.swapXY")}
             </Button>
           </div>
           <div className="flex items-center gap-2">
@@ -336,13 +333,13 @@ export default function ComparePanel(props: ComparePanelProps) {
               role={preview.ok ? undefined : "alert"}
             >
               {running
-                ? `${progress} of ${running.cellCount} cells done`
+                ? localize("imagesPage.ofCellsDone", { value1: progress, value2: running.cellCount })
                 : preview.ok
-                  ? `${shape} = ${count} cell${count === 1 ? "" : "s"} (limit ${MAX_COMPARE_CELLS})`
+                  ? t("imagesPage.cellLimit", { shape, count, limit: MAX_COMPARE_CELLS })
                   : preview.error}
             </p>
             <Button variant="dark" type="button" size="sm" disabled={busy || running !== null || !preview.ok} onClick={() => void run()}>
-              {preview.ok ? `Generate grid (${count})` : "Generate grid"}
+              {preview.ok ? localize("imagesPage.generateGrid", { value1: count }) : localize("imagesPage.generateGrid2")}
             </Button>
           </div>
         </div>
@@ -350,22 +347,22 @@ export default function ComparePanel(props: ComparePanelProps) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="corner-squircle dialog-soft-surface gap-4 sm:max-w-5xl">
           <DialogHeader>
-            <DialogTitle>Compare grid</DialogTitle>
+            <DialogTitle>{localize("imagesPage.compareGrid")}</DialogTitle>
             <DialogDescription>
-              Each cell is also in the gallery with its own recipe. The PNG carries the grid's parameters.
+              {localize("imagesPage.eachCellIsAlsoInThe")}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[70dvh] space-y-4 overflow-auto">
             {grids.map((g, i) => (
               <figure key={g.url} className="space-y-2">
-                <img src={g.url} alt={g.title || "Compare grid"} className="mx-auto max-w-full rounded-lg" />
+                <img src={g.url} alt={g.title || localize("imagesPage.compareGrid")} className="mx-auto max-w-full rounded-lg" />
                 <figcaption className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>
                     {g.title ? `${g.title}, ` : ""}
                     {g.width} x {g.height}
                   </span>
                   <Button type="button" size="sm" variant="secondary" onClick={() => download(g, i)}>
-                    Download PNG
+                    {localize("imagesPage.downloadPNG")}
                   </Button>
                 </figcaption>
               </figure>

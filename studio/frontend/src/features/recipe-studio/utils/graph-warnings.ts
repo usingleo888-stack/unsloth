@@ -3,6 +3,7 @@
 
 import type { Edge } from "@xyflow/react";
 import { INFRA_NODE_KINDS, type NodeConfig } from "../types";
+import { translate } from "@/i18n";
 
 export type GraphWarning = {
   nodeId?: string;
@@ -22,7 +23,7 @@ function checkDataSourceRequired(allConfigs: NodeConfig[]): GraphWarning[] {
       {
         global: true,
         message:
-          "Add a data source (seed, sampler, or expression) before LLM blocks can generate data.",
+          translate("recipeStudioPage.addADataSourceSeedSampler"),
         severity: "warning",
       },
     ];
@@ -37,7 +38,7 @@ function checkLlmModelAlias(allConfigs: NodeConfig[]): GraphWarning[] {
       warnings.push({
         nodeId: config.id,
         nodeName: config.name,
-        message: "Needs a model preset.",
+        message: translate("recipeStudioPage.needsAModelPreset"),
         severity: "error",
       });
     }
@@ -52,7 +53,7 @@ function checkModelConfigProvider(allConfigs: NodeConfig[]): GraphWarning[] {
       warnings.push({
         nodeId: config.id,
         nodeName: config.name,
-        message: "Needs a provider connection.",
+        message: translate("recipeStudioPage.needsAProviderConnection"),
         severity: "error",
       });
     }
@@ -75,14 +76,14 @@ function checkSubcategoryParent(allConfigs: NodeConfig[]): GraphWarning[] {
       warnings.push({
         nodeId: config.id,
         nodeName: config.name,
-        message: "Needs a parent category block.",
+        message: translate("recipeStudioPage.needsAParentCategoryBlock"),
         severity: "error",
       });
     } else if (!categoryNames.has(config.subcategory_parent)) {
       warnings.push({
         nodeId: config.id,
         nodeName: config.name,
-        message: `Parent category "${config.subcategory_parent}" not found.`,
+        message: translate("recipeStudioPage.parentCategoryNotFound", { subcategory_parent: config.subcategory_parent }),
         severity: "error",
       });
     }
@@ -100,7 +101,7 @@ function checkValidatorTargets(allConfigs: NodeConfig[]): GraphWarning[] {
       warnings.push({
         nodeId: config.id,
         nodeName: config.name,
-        message: "Needs at least one target column.",
+        message: translate("recipeStudioPage.needsAtLeastOneTargetColumn"),
         severity: "warning",
       });
     }
@@ -130,7 +131,7 @@ function checkDisconnectedNodes(
     warnings.push({
       nodeId: config.id,
       nodeName: config.name,
-      message: "This block has no connections.",
+      message: translate("recipeStudioPage.thisBlockHasNoConnections"),
       severity: "warning",
     });
   }
@@ -183,7 +184,7 @@ function checkLlmMissingDataInput(
     warnings.push({
       nodeId: config.id,
       nodeName: config.name,
-      message: "No data-pipeline connection — connect it to a source or downstream step.",
+      message: translate("recipeStudioPage.noDataPipelineConnectionConnectIt"),
       severity: "warning",
     });
   }

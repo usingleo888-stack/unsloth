@@ -146,10 +146,10 @@ test("Clone's description panel reuses the shared description field", () => {
   assert.match(field, /disabled=\{disabled\}/);
   assert.ok(
     field.includes(
-      "Optional. How the cloned voice should deliver the text, such as its mood, pace or tone.",
+      "audioPage.optionalHowTheClonedVoiceShouldDeliver",
     ),
   );
-  assert.ok(field.includes("Calm and warm, speaking a little slowly…"));
+  assert.ok(field.includes("audioPage.calmAndWarmSpeakingALittleSlowlyPending"));
   assert.doesNotMatch(field, /(?<!Unsloth )\bStudio\b/);
 });
 
@@ -640,16 +640,16 @@ test("Clone's blockers come in rail order", () => {
 
 test("panel labels are plain words, never option names", () => {
   const panels = readSrc("features/audio/tools/clone-panels.tsx");
-  for (const label of [
-    "Timbre only",
-    "Emotion",
-    "Strength",
-    "Expressiveness",
-    "Same language",
-    "Cross-lingual",
-    "Instruct",
+  for (const key of [
+    "timbreOnly",
+    "emotion",
+    "strength",
+    "expressiveness",
+    "sameLanguage",
+    "crossLingual",
+    "instruct",
   ]) {
-    assert.ok(panels.includes(label), label);
+    assert.ok(panels.includes(`"audioPage.${key}"`), key);
   }
   assert.doesNotMatch(
     panels,

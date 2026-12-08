@@ -144,8 +144,8 @@ test("the engine badge names the engine", () => {
 test("the page sends the pick on the load and the plan, and wires the select and the note", () => {
   const source = readSrc("features/images/images-page.tsx");
   assert.equal(source.match(/engine: engineFor\(repoId, opts, advanced\),/g)?.length, 2);
-  assert.match(source, /label="Engine"[\s\S]{0,400}controlKey="engine"/);
-  assert.match(source, /offersNativeLoraReload\(status\)[\s\S]{0,600}onClick=\{handleNativeReload\}[\s\S]{0,80}Reload with native engine/);
+  assert.match(source, /label=\{localize\("imagesPage\.engine"\)\}[\s\S]{0,750}controlKey="engine"/);
+  assert.match(source, /offersNativeLoraReload\(status\)[\s\S]{0,600}onClick=\{handleNativeReload\}[\s\S]{0,80}localize\("imagesPage\.reloadWithNativeEngine"\)/);
   assert.match(source, /setEngineChoice\("sd_cpp"\);[\s\S]{0,120}engineSelection\.current = \{ \.\.\.engineSelection\.current, choice: "sd_cpp" \};/);
   // Recorded from the load that landed, never from the select alone.
   assert.match(source, /setEngineChoices\(\(all\) => withEngineChoice\(all, key, loadedEngineChoice\(loaded\)\)\)/);
@@ -170,7 +170,7 @@ test("the native reload targets the resident GGUF, not a stale page load another
 
 test("a refused load reseeds the Engine select from the resident build", () => {
   const source = readSrc("features/images/images-page.tsx");
-  assert.match(source, /setEngineSeed\(""\);[\s\S]{0,80}dismissLoadToast\(\);\s*(?:if \(!offerLoadAnywayFor\(err\)\) )?reportLoadFailure\(err, "Failed to start load"\)/);
+  assert.match(source, /setEngineSeed\(""\);[\s\S]{0,80}dismissLoadToast\(\);\s*(?:if \(!offerLoadAnywayFor\(err\)\) )?reportLoadFailure\(err, translate\("imagesPage\.failedToStartLoad"\)\)/);
 });
 
 test("a staged pick snapshots its resolved engine for both the plan and the load", () => {
@@ -390,7 +390,7 @@ test("a CPU-only host hides the Diffusers engine choice and never sends a rememb
 
 test("the Images page renders and sends the engine through the host filter", () => {
   const source = readSrc("features/images/images-page.tsx");
-  assert.match(source, /options=\{engineOptionsFor\(status\)\}/);
+  assert.match(source, /options=\{engineOptionsFor\(status, localize\)\}/);
   assert.match(source, /value=\{hostEngineChoice\(engineChoice, status\) \?\? "auto"\}/);
   assert.match(source, /engineRequestField\(hostEngineChoice\(advanced\.engine, hostStatus\)\)/);
   assert.match(source, /engineRequestField\(hostEngineChoice\(target && target === key \? choice : stored\[target\], hostStatus\)\)/);

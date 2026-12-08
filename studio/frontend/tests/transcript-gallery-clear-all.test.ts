@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import assert from "node:assert/strict";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { readSrc } from "./helpers/kit.ts";
@@ -45,6 +46,7 @@ function galleryRenderer(scope: Record<string, unknown>) {
       typeof key === "string" && (key in target || !(key in globalThis)),
     get: (target, key) => {
       if (typeof key !== "string") return undefined;
+      if (key === "useT") return () => translateEnglish;
       if (key in target) return target[key];
       if (!stubs.has(key))
         stubs.set(

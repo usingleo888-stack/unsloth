@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { type ReactElement, useMemo } from "react";
 
 import type { TrainingSeriesPoint } from "@/features/training";
@@ -42,6 +43,7 @@ export function DiffusionCharts({
   lossHistory: TrainingSeriesPoint[];
   gradNormHistory: TrainingSeriesPoint[];
 }): ReactElement {
+  const localize = useT();
   const lossItems = useMemo(() => toLossItems(lossHistory), [lossHistory]);
   const smoothed = useMemo(
     () => (lossItems.length > 0 ? ema(lossItems, SMOOTHING) : []),
@@ -114,8 +116,7 @@ export function DiffusionCharts({
           scale="linear"
         />
         <p className="px-1 text-ui-11 leading-snug text-muted-foreground">
-          Per-step loss is noisy by design: every step samples a random noise level. Watch
-          the smoothed line for the trend, not the raw jitter.
+          {localize("imagesPage.perStepLossIsNoisyBy")}
         </p>
       </div>
       <GradNormChartCard

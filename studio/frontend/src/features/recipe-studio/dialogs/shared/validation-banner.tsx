@@ -4,19 +4,21 @@
 import type { ReactElement } from "react";
 import type { NodeConfig } from "../../types";
 import { getConfigErrors } from "../../utils";
+import { useT } from "@/i18n";
 
 export function ValidationBanner({
   config,
 }: {
   config: NodeConfig | null;
 }): ReactElement | null {
+  const t = useT();
   const errors = getConfigErrors(config);
   if (errors.length === 0) {
     return null;
   }
   return (
     <p className="text-xs text-amber-600">
-      <span className="font-semibold">Needs attention: </span>
+      <span className="font-semibold">{t("recipeStudioPage.needsAttention")} </span>
       {errors.join(". ")}.
     </p>
   );

@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 import type { SamplerConfig } from "../../types";
 import { NameField } from "../shared/name-field";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 const DATETIME_UNITS = [
   "second",
@@ -33,6 +34,7 @@ export function DatetimeDialog({
   config,
   onUpdate,
 }: DatetimeDialogProps): ReactElement {
+  const t = useT();
   const startId = `${config.id}-datetime-start`;
   const endId = `${config.id}-datetime-end`;
   const unitId = `${config.id}-datetime-unit`;
@@ -52,9 +54,9 @@ export function DatetimeDialog({
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <FieldLabel
-              label="Start"
+              label={t("recipeStudioPage.start2")}
               htmlFor={startId}
-              hint="Earliest datetime allowed."
+              hint={t("recipeStudioPage.earliestDatetimeAllowed")}
             />
             <Input
               id={startId}
@@ -68,9 +70,9 @@ export function DatetimeDialog({
           </div>
           <div className="grid gap-1.5">
             <FieldLabel
-              label="End"
+              label={t("recipeStudioPage.end")}
               htmlFor={endId}
-              hint="Latest datetime allowed."
+              hint={t("recipeStudioPage.latestDatetimeAllowed")}
             />
             <Input
               id={endId}
@@ -85,16 +87,16 @@ export function DatetimeDialog({
         </div>
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Unit"
+            label={t("recipeStudioPage.unit")}
             htmlFor={unitId}
-            hint="Sampling granularity for generated timestamps."
+            hint={t("recipeStudioPage.samplingGranularityForGeneratedTimestamps")}
           />
           <Select
             value={config.datetime_unit ?? ""}
             onValueChange={(value) => updateField("datetime_unit", value)}
           >
             <SelectTrigger className="nodrag w-full" id={unitId}>
-              <SelectValue placeholder="Select unit" />
+              <SelectValue placeholder={t("recipeStudioPage.selectUnit")} />
             </SelectTrigger>
             <SelectContent>
               {DATETIME_UNITS.map((unit) => (

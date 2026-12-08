@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { VideoContinuationKeep, VideoStatus } from "./api.ts";
 
 // The pipeline keeps 5 frames of the clip (two latent frames); the rest of the length is generated.
@@ -10,10 +11,10 @@ export const CONTINUATION_MAX_SECONDS = 15;
 
 export const CONTINUATION_KEEP_OPTIONS: ReadonlyArray<{
   value: VideoContinuationKeep;
-  label: string;
+  labelKey: Parameters<Translator>[0];
 }> = [
-  { value: "last", label: "From its last frames" },
-  { value: "first", label: "From its first frames" },
+  { value: "last", labelKey: "videoPage.fromItsLastFrames" },
+  { value: "first", labelKey: "videoPage.fromItsFirstFrames" },
 ];
 
 export function supportsVideoContinuation(
@@ -22,16 +23,16 @@ export function supportsVideoContinuation(
   return status?.supports_video_continuation === true;
 }
 
-export function continuationLengthError(numFrames: number): string | null {
+export function continuationLengthError(numFrames: number, t: Translator = translateEnglish): string | null {
   return numFrames > CONTINUATION_KEPT_FRAMES
     ? null
-    : `Continuing a clip keeps ${CONTINUATION_KEPT_FRAMES} of its frames; pick a longer length so there is something to generate`;
+    : t("videoPage.continuationLength", { frames: CONTINUATION_KEPT_FRAMES });
 }
 
 /** A note for a picked clip the backend will refuse as too long, or null (unknown durations pass). */
-export function continuationDurationWarning(durationSeconds: number | undefined): string | null {
+export function continuationDurationWarning(durationSeconds: number | undefined, t: Translator = translateEnglish): string | null {
   if (durationSeconds === undefined || durationSeconds <= CONTINUATION_MAX_SECONDS) return null;
-  return `This clip is ${durationSeconds.toFixed(1)} s; clips to continue can be up to ${CONTINUATION_MAX_SECONDS} s. Trim it first.`;
+  return t("videoPage.continuationTooLong", { duration: durationSeconds.toFixed(1), max: CONTINUATION_MAX_SECONDS });
 }
 
 export function continuationRequest(

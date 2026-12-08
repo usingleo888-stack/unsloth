@@ -19,6 +19,7 @@ import {
   mergeMonitorResponse,
 } from "./monitor-snapshot";
 import { type MonitorStats, computeStats } from "./stats";
+import { useT } from "@/i18n";
 
 const POLL_INTERVAL_MS = 1500;
 const MAX_CACHED_PROMPT_CHARS = 64 * 1024 * 1024;
@@ -82,6 +83,7 @@ interface UseApiMonitorResult {
 export function useApiMonitor({
   intervalMs = POLL_INTERVAL_MS,
 }: { intervalMs?: number } = {}): UseApiMonitorResult {
+  const t = useT();
   const [data, setData] = useState<ApiMonitorResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -126,7 +128,7 @@ export function useApiMonitor({
       if (listRequestGeneration.current !== requestGeneration) {
         return;
       }
-      setError(err instanceof Error ? err.message : "Monitor unavailable");
+      setError(err instanceof Error ? err.message : t("apiMonitorPage.monitorUnavailable"));
     } finally {
       if (manualLoadGeneration.current === manualGeneration) {
         setRefreshing(false);
@@ -135,7 +137,7 @@ export function useApiMonitor({
         setLoading(false);
       }
     }
-  }, [updateData]);
+  }, [t, updateData]);
 
   useEffect(() => {
     if (paused) {
@@ -173,7 +175,7 @@ export function useApiMonitor({
           ) {
             return;
           }
-          setError(err instanceof Error ? err.message : "Monitor unavailable");
+          setError(err instanceof Error ? err.message : t("apiMonitorPage.monitorUnavailable"));
         })
         .finally(() => {
           inFlight = false;
@@ -207,7 +209,7 @@ export function useApiMonitor({
         window.clearTimeout(timer);
       }
     };
-  }, [paused, intervalMs, updateData]);
+  }, [t, paused, intervalMs, updateData]);
 
   // Returns whether a fetch started; recording a refused revision would skip it for good.
   const requestDetail = useCallback(

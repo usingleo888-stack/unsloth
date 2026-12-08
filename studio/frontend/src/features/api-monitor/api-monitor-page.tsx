@@ -120,6 +120,7 @@ import {
 } from "./use-api-monitor";
 import { PlayIcon } from "lucide-react";
 import { useFreshApiKeyStore } from "@/features/settings/stores/fresh-api-key-store";
+import { useT, translate } from "@/i18n";
 
 const API_INFERENCE_PREFIX_RE = /^\/api\/inference/;
 const V1_PREFIX_RE = /^\/v1\//;
@@ -129,20 +130,20 @@ const DETAIL_FETCH_ATTEMPTS = 3;
 const ALL_MODELS = "__all__";
 
 const STATUS_FILTERS: { value: MonitorStatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "running", label: "In flight" },
-  { value: "completed", label: "Completed" },
-  { value: "error", label: "Errors" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "all", get label() { return translate("apiMonitorPage.all"); } },
+  { value: "running", get label() { return translate("apiMonitorPage.inFlight"); } },
+  { value: "completed", get label() { return translate("apiMonitorPage.completed"); } },
+  { value: "error", get label() { return translate("apiMonitorPage.errors"); } },
+  { value: "cancelled", get label() { return translate("apiMonitorPage.cancelled"); } },
 ];
 
 const SERVER_STATUS: Record<
   ApiMonitorResponse["status"],
   { label: string; dot: string }
 > = {
-  generating: { label: "Serving", dot: "bg-blue-500 animate-pulse" },
-  ready: { label: "Ready", dot: "bg-emerald-500" },
-  idle: { label: "No model loaded", dot: "bg-muted-foreground/60" },
+  generating: { get label() { return translate("apiMonitorPage.serving"); }, dot: "bg-blue-500 animate-pulse" },
+  ready: { get label() { return translate("apiMonitorPage.ready"); }, dot: "bg-emerald-500" },
+  idle: { get label() { return translate("apiMonitorPage.noModelLoaded"); }, dot: "bg-muted-foreground/60" },
 };
 
 const PANE_HEIGHT =
@@ -169,10 +170,10 @@ function formatFullTime(value: number): string {
 
 function formatAgo(value: number, now: number): string {
   const seconds = Math.max(0, Math.round(now - value));
-  if (seconds < 10) return "now";
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  if (seconds < 10) return translate("apiMonitorPage.justNow");
+  if (seconds < 60) return translate("apiMonitorPage.secondsAgo", { count: seconds });
+  if (seconds < 3600) return translate("apiMonitorPage.minutesAgo", { count: Math.floor(seconds / 60) });
+  if (seconds < 86400) return translate("apiMonitorPage.hoursAgo", { count: Math.floor(seconds / 3600) });
   return new Date(value * 1000).toLocaleDateString([], {
     month: "short",
     day: "numeric",
@@ -336,13 +337,14 @@ function MultiModelHint({
 }: {
   servedCount: number;
 }): ReactElement | null {
+  const t = useT();
   const keepLoaded = useChatRuntimeStore((s) => s.keepModelsLoaded);
   const isOwner = useIsAccountOwner();
   // Store defaults to off: without the read the hint flashes for users who have it on.
   const [known, setKnown] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    loadMultiModelEnabled("Failed to read the multiple models setting").then(
+    loadMultiModelEnabled(translate("apiMonitorPage.multiModelSettingFailed")).then(
       (enabled) => {
         if (cancelled) return;
         useChatRuntimeStore.getState().setKeepModelsLoaded(enabled);
@@ -360,7 +362,7 @@ function MultiModelHint({
       {" · "}
       {isOwner ? (
         <>
-          Enable loading multiple models in{" "}
+          {t("apiMonitorPage.enableMultipleModelsLabel")}{" "}
           <button
             type="button"
             className="font-medium text-foreground underline underline-offset-2 hover:text-primary"
@@ -370,11 +372,11 @@ function MultiModelHint({
               })
             }
           >
-            Settings
+            {t("apiMonitorPage.settings")}
           </button>
         </>
       ) : (
-        "One model at a time"
+        t("apiMonitorPage.oneModelAtATime")
       )}
     </>
   );
@@ -420,6 +422,7 @@ function CopyButton({
   label: string;
   revealOnHover?: boolean;
 }): ReactElement {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   // Cancel on cleanup, or navigating away mid-flash sets state after unmount.
   const timerRef = useRef<number | undefined>(undefined);
@@ -430,7 +433,7 @@ function CopyButton({
     [],
   );
   return (
-    <ToolbarTooltip label={copied ? "Copied" : label}>
+    <ToolbarTooltip label={copied ? t("apiMonitorPage.copied") : label}>
       <Button
         type="button"
         variant="ghost"
@@ -503,6 +506,7 @@ function Banner({
   children: ReactNode;
   onDismiss?: () => void;
 }): ReactElement {
+  const t = useT();
   const [ref, singleLine] = useSingleLine<HTMLDivElement>();
   return (
     <div
@@ -518,7 +522,7 @@ function Banner({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss"
+          aria-label={t("apiMonitorPage.dismiss")}
           className="-my-0.5 shrink-0 rounded-full p-0.5 opacity-70 transition-opacity hover:opacity-100"
         >
           <HugeiconsIcon
@@ -568,6 +572,7 @@ const RequestRow = memo(function RequestRow({
   onSelect: (id: string) => void;
   now: number;
 }): ReactElement {
+  const t = useT();
   useTimeFormat();
   const model = useNpuDisplayNames(false)(entry.model) ?? entry.model;
   const age = (
@@ -579,7 +584,7 @@ const RequestRow = memo(function RequestRow({
     entry.error ||
     entry.reply_preview ||
     entry.prompt_preview ||
-    (entry.status === "running" ? "Waiting for output…" : "No preview");
+    (entry.status === "running" ? t("apiMonitorPage.waitingForOutput") : t("apiMonitorPage.noPreview"));
   if (isLifecycleEntry(entry)) {
     return (
       <div className="flex w-full min-w-0 flex-col gap-0.5 rounded-md px-3 py-2">
@@ -649,8 +654,8 @@ const RequestRow = memo(function RequestRow({
             className="flex items-center gap-1"
             title={
               entry.prompt_tokens != null || entry.completion_tokens != null
-                ? `Total time: queue wait, prompt processing and generation\nTokens: ${optionalCount(entry.prompt_tokens)} in, ${optionalCount(entry.completion_tokens)} out`
-                : "Total time: queue wait, prompt processing and generation"
+                ? t("apiMonitorPage.totalTimeQueueWaitPromptProcessing", { value1: optionalCount(entry.prompt_tokens), value2: optionalCount(entry.completion_tokens) })
+                : t("apiMonitorPage.totalTimeQueueWaitPromptProcessing2")
             }
           >
             <HugeiconsIcon
@@ -661,7 +666,7 @@ const RequestRow = memo(function RequestRow({
             {entryDuration(entry)}
           </span>
           {speed ? (
-            <span className="flex items-center gap-1" title="Generation speed">
+            <span className="flex items-center gap-1" title={t("apiMonitorPage.generationSpeed")}>
               <HugeiconsIcon
                 icon={SpeedMeterIcon}
                 strokeWidth={1.75}
@@ -700,6 +705,7 @@ function PayloadBlock({
   loading?: boolean;
   tone?: "error";
 }): ReactElement {
+  const t = useT();
   const [showAll, setShowAll] = useState(false);
   const preview = payloadPreview(body);
   const canShowAll =
@@ -723,11 +729,11 @@ function PayloadBlock({
               onClick={() => setShowAll((value) => !value)}
               className="text-ui-10 text-muted-foreground"
             >
-              {showAll ? "Show less" : "Show all"}
+              {showAll ? t("apiMonitorPage.showLess") : t("apiMonitorPage.showAll")}
             </Button>
           ) : truncated || preview !== body ? (
             <span className="text-ui-10 text-muted-foreground">
-              preview only
+              {t("apiMonitorPage.previewOnly")}
             </span>
           ) : null}
         </div>
@@ -746,7 +752,7 @@ function PayloadBlock({
               : INSET,
           )}
         >
-          {loading && !body ? "Loading…" : shown || "–"}
+          {loading && !body ? t("apiMonitorPage.loading") : shown || "–"}
         </pre>
         {copyable ? (
           <div
@@ -755,7 +761,7 @@ function PayloadBlock({
               singleLine ? "top-1/2 -translate-y-1/2" : "top-1.5",
             )}
           >
-            <CopyButton value={body} label={`Copy ${title.toLowerCase()}`} />
+            <CopyButton value={body} label={t("apiMonitorPage.copy", { value1: title.toLowerCase() })} />
           </div>
         ) : null}
       </div>
@@ -764,17 +770,24 @@ function PayloadBlock({
 }
 
 function requestStatusLabel(entry: ApiMonitorEntry): string {
-  if (entry.status !== "running") return entry.status;
-  if (entry.running_phase === "token_generation") return "Token generation";
-  if (entry.running_phase !== "prompt_processing") return "Running";
+  if (entry.status !== "running") {
+    const statusKeys = {
+      cancelled: "apiMonitorPage.cancelledStatus",
+      completed: "apiMonitorPage.completedStatus",
+      error: "apiMonitorPage.errorStatus",
+    } as const;
+    return translate(statusKeys[entry.status]);
+  }
+  if (entry.running_phase === "token_generation") return translate("apiMonitorPage.tokenGeneration");
+  if (entry.running_phase !== "prompt_processing") return translate("apiMonitorPage.running");
   const progress = entry.prompt_progress;
   if (progress?.percent != null) {
-    return `Prompt processing · ${Math.round(progress.percent)}%`;
+    return translate("apiMonitorPage.promptProcessingPercent", { percent: Math.round(progress.percent) });
   }
   if (progress?.processed != null) {
-    return `Prompt processing · ${formatCount(progress.processed)} tokens`;
+    return translate("apiMonitorPage.promptProcessingTokens", { count: formatCount(progress.processed) });
   }
-  return "Prompt processing";
+  return translate("apiMonitorPage.promptProcessing");
 }
 
 function MetricGroup({
@@ -822,6 +835,7 @@ function RequestDetail({
   detail?: ApiMonitorEntry;
   loading: boolean;
 }): ReactElement {
+  const t = useT();
   const model = useNpuDisplayNames(false)(entry.model) ?? entry.model;
   useTimeFormat();
   // Prefer the detail only once it is as fresh as the list row, or the panel rewinds.
@@ -868,39 +882,39 @@ function RequestDetail({
       </header>
 
       <MetricGroup
-        title="Timing"
+        title={t("apiMonitorPage.timing")}
         items={[
-          { label: "Started", value: formatTime(entry.started_at) },
-          { label: "Total time", value: entryDuration(entry) },
-          { label: "First token", value: formatDuration(entry.ttft_ms) },
+          { label: t("apiMonitorPage.started"), value: formatTime(entry.started_at) },
+          { label: t("apiMonitorPage.totalTime"), value: entryDuration(entry) },
+          { label: t("apiMonitorPage.firstToken"), value: formatDuration(entry.ttft_ms) },
           // Duration minus this is the queue wait, not slow decoding.
-          { label: "Generating", value: formatDuration(entry.decode_ms) },
+          { label: t("apiMonitorPage.generating"), value: formatDuration(entry.decode_ms) },
           {
-            label: "Prompt speed",
+            label: t("apiMonitorPage.promptSpeed"),
             value: formatTokPerSec(entry.prompt_tok_per_sec) ?? "–",
           },
           {
-            label: "Generation speed",
+            label: t("apiMonitorPage.generationSpeed"),
             value: formatTokPerSec(entry.tok_per_sec) ?? "–",
           },
         ]}
       />
 
       <MetricGroup
-        title="Tokens"
+        title={t("apiMonitorPage.tokens")}
         items={[
           {
-            label: "Input (prompt)",
+            label: t("apiMonitorPage.inputPrompt"),
             value: optionalCount(entry.prompt_tokens),
           },
           ...(entry.cached_prompt_tokens != null && entry.prompt_tokens != null
             ? [
                 {
-                  label: "Cached input",
+                  label: t("apiMonitorPage.cachedInput"),
                   value: optionalCount(entry.cached_prompt_tokens),
                 },
                 {
-                  label: "Fresh input",
+                  label: t("apiMonitorPage.freshInput"),
                   value: optionalCount(
                     entry.prompt_tokens - entry.cached_prompt_tokens,
                   ),
@@ -908,33 +922,33 @@ function RequestDetail({
               ]
             : []),
           {
-            label: "Output (completion)",
+            label: t("apiMonitorPage.outputCompletion"),
             value: optionalCount(entry.completion_tokens),
           },
-          { label: "Total", value: optionalCount(entry.total_tokens) },
-          { label: "Context", value: optionalCount(entry.context_length) },
+          { label: t("apiMonitorPage.total"), value: optionalCount(entry.total_tokens) },
+          { label: t("apiMonitorPage.context"), value: optionalCount(entry.context_length) },
           {
-            label: "Context used",
+            label: t("apiMonitorPage.contextUsed"),
             value: <ContextUsageBar value={entry.context_usage} />,
           },
-          { label: "Stop reason", value: entry.stop_reason ?? "–" },
+          { label: t("apiMonitorPage.stopReason"), value: entry.stop_reason ?? "–" },
         ]}
       />
 
       {entry.error ? (
-        <PayloadBlock title="Error" body={entry.error} tone="error" />
+        <PayloadBlock title={t("apiMonitorPage.error")} body={entry.error} tone="error" />
       ) : null}
 
       <PayloadBlock
         key={`${entry.id}:prompt`}
-        title="Prompt"
+        title={t("apiMonitorPage.prompt")}
         body={prompt}
         truncated={entry.prompt_truncated && detail?.prompt == null}
         loading={loading}
       />
       <PayloadBlock
         key={`${entry.id}:reply`}
-        title="Reply"
+        title={t("apiMonitorPage.reply")}
         body={reply}
         truncated={entry.reply_truncated && !detailIsCurrent}
         loading={loading}
@@ -950,6 +964,7 @@ function QuickStart({
   baseUrl: string;
   model: string | null;
 }): ReactElement {
+  const t = useT();
   const choices = useApiExampleChoices(baseUrl, "curl");
   const [useTunnel] = useApiTunnelPref();
   const [kind, setKind] = useState<ApiExampleKind>("chat");
@@ -971,12 +986,12 @@ function QuickStart({
       </span>
       <div className="flex max-w-md flex-col gap-1">
         <h3 className="text-ui-15 font-semibold text-foreground">
-          No API traffic yet
+          {t("apiMonitorPage.noApiTrafficYet")}
         </h3>
         <p className="text-sm text-muted-foreground">
           {model
-            ? "Send a request to the base URL to see it here."
-            : "Load a model, then send a request to see it here."}
+            ? t("apiMonitorPage.sendARequestToTheBase")
+            : t("apiMonitorPage.loadAModelThenSendA")}
         </p>
       </div>
       <ApiExampleTabNav kind={kind} onChange={setKind} className="justify-center" />
@@ -1033,13 +1048,14 @@ function QuickStart({
           strokeWidth={1.75}
           className="size-4"
         />
-        Create an API key and see more examples
+        {t("apiMonitorPage.createAnApiKeyAndSee")}
       </Button>
     </div>
   );
 }
 
 export function ApiMonitorPage(): ReactElement {
+  const t = useT();
   const signalReady = useAppShellReadySignal();
   const isMobileShell = useIsMobileShell();
   const { pinned } = useSidebar();
@@ -1151,13 +1167,13 @@ export function ApiMonitorPage(): ReactElement {
       }
       setUnloadError(
         stillResident
-          ? `The API loaded "${stillResident}" while unloading, so it is still using memory. Unload again to release it.`
+          ? t("apiMonitorPage.unloadReplaceWarning", { model: stillResident })
           : null,
       );
       refresh();
     } catch (err: unknown) {
       setUnloadError(
-        err instanceof Error ? err.message : "Failed to unload the model",
+        err instanceof Error ? err.message : t("apiMonitorPage.unloadFailed"),
       );
     } finally {
       setUnloading(false);
@@ -1357,12 +1373,12 @@ export function ApiMonitorPage(): ReactElement {
     );
   };
   const settingsButton = (model: ServedModel): ReactElement => (
-    <ToolbarTooltip label={`Run settings for ${servedName(model)}`}>
+    <ToolbarTooltip label={t("apiMonitorPage.runSettingsFor", { value1: servedName(model) })}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label={`Run settings for ${servedName(model)}`}
+        aria-label={t("apiMonitorPage.runSettingsFor", { value1: servedName(model) })}
         aria-haspopup="dialog"
         onClick={() => openRunSettings(model)}
         // Primary opens only on live settings: the kept-model fallback would send Run its bare label.
@@ -1381,12 +1397,12 @@ export function ApiMonitorPage(): ReactElement {
   );
   const reloadBusy = reload.reloadingKey != null || ejecting || modelLoading;
   const reloadButton = (model: ServedModel): ReactElement => (
-    <ToolbarTooltip label={`Reload ${servedName(model)}`}>
+    <ToolbarTooltip label={t("apiMonitorPage.reload", { value1: servedName(model) })}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label={`Reload ${servedName(model)}`}
+        aria-label={t("apiMonitorPage.reload", { value1: servedName(model) })}
         onClick={() => void reload.reloadServed(model)}
         disabled={reloadBusy || !reload.canReload(model)}
         className="size-7 shrink-0 rounded-full p-0 text-muted-foreground hover:text-foreground dark:hover:bg-chat-icon-bg-hover"
@@ -1405,12 +1421,12 @@ export function ApiMonitorPage(): ReactElement {
     </ToolbarTooltip>
   );
   const ejectButton = (model: ServedModel): ReactElement => (
-    <ToolbarTooltip label={`Eject ${servedName(model)}`}>
+    <ToolbarTooltip label={t("apiMonitorPage.eject", { value1: servedName(model) })}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label={`Eject ${servedName(model)}`}
+        aria-label={t("apiMonitorPage.eject", { value1: servedName(model) })}
         onClick={() => void ejectServed(model)}
         disabled={ejecting || modelLoading}
         className="size-7 shrink-0 rounded-full p-0 text-muted-foreground hover:text-foreground dark:hover:bg-chat-icon-bg-hover"
@@ -1424,12 +1440,12 @@ export function ApiMonitorPage(): ReactElement {
     </ToolbarTooltip>
   );
   const exampleButton = (model: ServedModel): ReactElement => (
-    <ToolbarTooltip label={`API example for ${servedName(model)}`}>
+    <ToolbarTooltip label={t("apiMonitorPage.apiExampleFor", { value1: servedName(model) })}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
-        aria-label={`API example for ${servedName(model)}`}
+        aria-label={t("apiMonitorPage.apiExampleFor", { value1: servedName(model) })}
         aria-haspopup="dialog"
         onClick={() => setExampleModel(model)}
         className="size-7 shrink-0 rounded-full p-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/row:opacity-100 dark:hover:bg-chat-icon-bg-hover [@media(hover:none)]:opacity-100"
@@ -1440,10 +1456,10 @@ export function ApiMonitorPage(): ReactElement {
   );
   const ejectLabel =
     served.length > 1
-      ? `Eject all ${served.length} models and free their memory`
+      ? t("apiMonitorPage.unloadAllModels", { count: served.length })
       : served.length === 1
-        ? `Eject ${servedName(served[0])} and free its memory`
-        : "No model is loaded";
+        ? t("apiMonitorPage.unloadModel", { model: servedName(served[0]) })
+        : t("apiMonitorPage.modelNotLoaded");
   const rowFacts = (model: ServedModel): ReactElement => {
     const { id } = model;
     // Since the latest completed load: an earlier one may have had another window; a failed one changed nothing.
@@ -1483,7 +1499,7 @@ export function ApiMonitorPage(): ReactElement {
       <>
         <dl className={FACT_CELL}>
           {used != null && windowSize ? (
-            <Fact label="Context">
+            <Fact label={t("apiMonitorPage.context")}>
               <ContextUsageChip
                 ringFirst={true}
                 pinOnClick={true}
@@ -1501,16 +1517,16 @@ export function ApiMonitorPage(): ReactElement {
         </dl>
         <dl className={FACT_CELL}>
           {rowStats.tokensPerSecond != null ? (
-            <Fact label="Speed" icon={SpeedMeterIcon}>
+            <Fact label={t("apiMonitorPage.speed")} icon={SpeedMeterIcon}>
               <span className="tabular-nums">
-                {rowStats.tokensPerSecond.toFixed(1)} tok/s
+                {rowStats.tokensPerSecond.toFixed(1)} {t("apiMonitorPage.tokS")}
               </span>
             </Fact>
           ) : null}
         </dl>
         <dl className={FACT_CELL}>
           {rowStats.avgDurationMs != null ? (
-            <Fact label="Total time, average per request" icon={Clock01Icon}>
+            <Fact label={t("apiMonitorPage.totalTimeAveragePerRequest")} icon={Clock01Icon}>
               <span className="tabular-nums">
                 {formatDuration(rowStats.avgDurationMs)}
               </span>
@@ -1518,12 +1534,12 @@ export function ApiMonitorPage(): ReactElement {
           ) : null}
         </dl>
         <dl className={FACT_CELL}>
-          <Fact label="Requests" icon={ArrowDataTransferVerticalIcon}>
+          <Fact label={t("apiMonitorPage.requests")} icon={ArrowDataTransferVerticalIcon}>
             <span className="tabular-nums">{formatCount(rowStats.total)}</span>
             {rowStats.errors > 0 ? (
               <span className="tabular-nums text-red-600 dark:text-red-400">
                 · {formatCount(rowStats.errors)}{" "}
-                {rowStats.errors === 1 ? "error" : "errors"}
+                {rowStats.errors === 1 ? t("apiMonitorPage.error2") : t("apiMonitorPage.errors2")}
               </span>
             ) : null}
           </Fact>
@@ -1590,23 +1606,22 @@ export function ApiMonitorPage(): ReactElement {
                 {serverStatus.label}
                 {served.length > 1 ? (
                   <span className="text-muted-foreground">
-                    · {served.length} models
+                    · {served.length} {t("apiMonitorPage.models")}
                   </span>
                 ) : null}
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Serve your local models to any OpenAI-compatible client and watch
-              each request live.
+              {t("apiMonitorPage.serveYourLocalModelsToAny")}
             </p>
           </div>
-          <ToolbarTooltip label="API settings">
+          <ToolbarTooltip label={t("apiMonitorPage.apiSettings")}>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               onClick={openApiSettings}
-              aria-label="API settings"
+              aria-label={t("apiMonitorPage.apiSettings")}
               className="size-8 rounded-full text-muted-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_calc(10%*var(--contrast-wash-gain,1)),transparent)] hover:text-foreground dark:hover:bg-[color-mix(in_oklab,var(--foreground)_calc(14%*var(--contrast-wash-gain,1)),transparent)]"
             >
               <HugeiconsIcon
@@ -1638,7 +1653,7 @@ export function ApiMonitorPage(): ReactElement {
               </span>
               <div className="flex min-w-0 flex-col">
                 <span className="text-ui-11 text-muted-foreground">
-                  Base URL
+                  {t("apiMonitorPage.baseUrl")}
                 </span>
                 {/* h-5: at the copy button's 28px the chip sat below the text. */}
                 <div className="group/copy flex h-5 min-w-0 items-center gap-1">
@@ -1647,7 +1662,7 @@ export function ApiMonitorPage(): ReactElement {
                   </span>
                   <CopyButton
                     value={baseUrl}
-                    label="Copy API base URL"
+                    label={t("apiMonitorPage.copyApiBaseUrl")}
                     revealOnHover={true}
                   />
                 </div>
@@ -1657,7 +1672,7 @@ export function ApiMonitorPage(): ReactElement {
               <ToolbarTooltip
                 label={
                   served.length === 1
-                    ? `Reload ${servedName(served[0])}`
+                    ? t("apiMonitorPage.reload", { value1: servedName(served[0]) })
                     : reload.reloadAllTitle(served)
                 }
               >
@@ -1683,10 +1698,10 @@ export function ApiMonitorPage(): ReactElement {
                     )}
                   />
                   {reload.reloadingKey === "*"
-                    ? "Reloading"
+                    ? t("apiMonitorPage.reloading")
                     : served.length > 1
-                      ? "Reload all"
-                      : "Reload"}
+                      ? t("apiMonitorPage.reloadAll")
+                      : t("apiMonitorPage.reload2")}
                 </Button>
               </ToolbarTooltip>
               <ToolbarTooltip label={ejectLabel}>
@@ -1708,10 +1723,10 @@ export function ApiMonitorPage(): ReactElement {
                     className={cn("size-4", ejecting && "animate-pulse")}
                   />
                   {ejecting
-                    ? "Ejecting"
+                    ? t("apiMonitorPage.ejecting")
                     : served.length > 1
-                      ? "Eject all"
-                      : "Eject"}
+                      ? t("apiMonitorPage.ejectAll")
+                      : t("apiMonitorPage.eject2")}
                 </Button>
               </ToolbarTooltip>
             </div>
@@ -1727,15 +1742,15 @@ export function ApiMonitorPage(): ReactElement {
           <div className={cn("border-t px-5 pt-3.5 pb-5", DIVIDER)}>
             {served.length === 0 ? (
               <p className="text-ui-12 text-muted-foreground">
-                No models loaded
+                {t("apiMonitorPage.noModelsLoaded")}
                 <MultiModelHint servedCount={0} />
               </p>
             ) : (
               <div className="@container/served flex flex-col gap-2">
                 <p className="text-ui-12 text-muted-foreground">
                   {served.length === 1
-                    ? "1 model answering requests"
-                    : `${served.length} models answering requests`}
+                    ? t("apiMonitorPage.text1ModelAnsweringRequests")
+                    : t("apiMonitorPage.modelsAnsweringRequests", { length: served.length })}
                   <MultiModelHint servedCount={served.length} />
                 </p>
                 {/* Not fixed widths: they left a short value's slack before the next column. */}
@@ -1776,52 +1791,52 @@ export function ApiMonitorPage(): ReactElement {
         ) : null}
 
         <section
-          aria-label="Traffic summary"
+          aria-label={t("apiMonitorPage.trafficSummary")}
           className="elevated-card grid grid-cols-2 gap-px overflow-hidden bg-border/60 @xl/page:grid-cols-3 @5xl/page:grid-cols-6 dark:bg-background"
         >
           <Stat
-            label="In flight"
+            label={t("apiMonitorPage.inFlight")}
             value={formatCount(modelStats.active)}
             tone={modelStats.active > 0 ? "active" : "default"}
-            hint={queued > 0 ? `${formatCount(queued)} queued` : undefined}
+            hint={queued > 0 ? t("apiMonitorPage.queued", { value1: formatCount(queued) }) : undefined}
           />
           <Stat
-            label="Requests"
+            label={t("apiMonitorPage.requests")}
             value={formatCount(modelStats.total)}
-            hint={loggingDisabled ? "recording off" : "in the recent log"}
+            hint={loggingDisabled ? t("apiMonitorPage.recordingOff") : t("apiMonitorPage.inTheRecentLog")}
           />
           <Stat
-            label="Errors"
+            label={t("apiMonitorPage.errors")}
             value={formatCount(modelStats.errors)}
             tone={modelStats.errors > 0 ? "error" : "default"}
             hint={
               modelStats.errorRate != null
-                ? `${Math.round(modelStats.errorRate * 100)}% of finished`
+                ? t("apiMonitorPage.ofFinished", { value1: Math.round(modelStats.errorRate * 100) })
                 : undefined
             }
           />
           <Stat
-            label="Avg latency"
+            label={t("apiMonitorPage.avgLatency")}
             value={formatDuration(modelStats.avgDurationMs)}
             hint={
               modelStats.maxDurationMs != null
-                ? `max ${formatDuration(modelStats.maxDurationMs)}`
+                ? t("apiMonitorPage.max", { value1: formatDuration(modelStats.maxDurationMs) })
                 : undefined
             }
           />
           <Stat
-            label="Generation speed"
+            label={t("apiMonitorPage.generationSpeed")}
             value={
               modelStats.tokensPerSecond == null
                 ? "–"
                 : `${modelStats.tokensPerSecond.toFixed(1)} tok/s`
             }
-            hint="while decoding"
+            hint={t("apiMonitorPage.whileDecoding")}
           />
           <Stat
-            label="Tokens"
+            label={t("apiMonitorPage.tokens")}
             value={formatCount(modelStats.totalTokens)}
-            hint={`${formatCount(modelStats.inputTokens)} in · ${formatCount(modelStats.outputTokens)} out`}
+            hint={t("apiMonitorPage.inOut", { value1: formatCount(modelStats.inputTokens), value2: formatCount(modelStats.outputTokens) })}
           />
         </section>
 
@@ -1844,14 +1859,14 @@ export function ApiMonitorPage(): ReactElement {
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search requests"
-                aria-label="Search API requests"
-                title="Matches the model, endpoint, prompt, reply or error"
+                placeholder={t("apiMonitorPage.searchRequests")}
+                aria-label={t("apiMonitorPage.searchApiRequests")}
+                title={t("apiMonitorPage.matchesTheModelEndpointPromptReply")}
                 className="pl-8"
               />
             </div>
             <nav
-              aria-label="Filter by status"
+              aria-label={t("apiMonitorPage.filterByStatus")}
               className="-my-2 flex max-w-full gap-1 overflow-x-auto px-1 py-2 [scrollbar-width:none]!"
             >
               {STATUS_FILTERS.map((option) => {
@@ -1891,13 +1906,13 @@ export function ApiMonitorPage(): ReactElement {
                 onValueChange={setModelFilter}
               >
                 <SelectTrigger
-                  aria-label="Filter by model"
+                  aria-label={t("apiMonitorPage.filterByModel")}
                   className="h-9 max-w-64 rounded-full"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={ALL_MODELS}>All models</SelectItem>
+                  <SelectItem value={ALL_MODELS}>{t("apiMonitorPage.allModels")}</SelectItem>
                   {loggedModels.map((model) => (
                     <SelectItem key={model} value={model}>
                       {npuName(model) ?? model}
@@ -1909,18 +1924,18 @@ export function ApiMonitorPage(): ReactElement {
             <div className="ml-auto flex shrink-0 items-center gap-1">
               {visible.length !== entries.length ? (
                 <span className="mr-1 text-ui-11 tabular-nums text-muted-foreground">
-                  {formatCount(visible.length)} of {formatCount(entries.length)}
+                  {formatCount(visible.length)} {t("apiMonitorPage.of")} {formatCount(entries.length)}
                 </span>
               ) : null}
               <ToolbarTooltip
-                label={paused ? "Resume the live feed" : "Pause the live feed"}
+                label={paused ? t("apiMonitorPage.resumeTheLiveFeed") : t("apiMonitorPage.pauseTheLiveFeed")}
               >
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   aria-label={
-                    paused ? "Resume the live feed" : "Pause the live feed"
+                    paused ? t("apiMonitorPage.resumeTheLiveFeed") : t("apiMonitorPage.pauseTheLiveFeed")
                   }
                   aria-pressed={paused}
                   onClick={() => setPaused(!paused)}
@@ -1941,14 +1956,14 @@ export function ApiMonitorPage(): ReactElement {
                   )}
                 </Button>
               </ToolbarTooltip>
-              <ToolbarTooltip label="Refresh">
+              <ToolbarTooltip label={t("apiMonitorPage.refresh")}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   onClick={refresh}
                   disabled={refreshing}
-                  aria-label="Refresh"
+                  aria-label={t("apiMonitorPage.refresh")}
                   className="rounded-full"
                 >
                   <HugeiconsIcon
@@ -1958,7 +1973,7 @@ export function ApiMonitorPage(): ReactElement {
                   />
                 </Button>
               </ToolbarTooltip>
-              <ToolbarTooltip label="Clear log">
+              <ToolbarTooltip label={t("apiMonitorPage.clearLog")}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -1968,7 +1983,7 @@ export function ApiMonitorPage(): ReactElement {
                     setSelectedId(null);
                     void clear();
                   }}
-                  aria-label="Clear log"
+                  aria-label={t("apiMonitorPage.clearLog")}
                   className="rounded-full text-red-500/80 hover:text-red-500 dark:text-red-400/80 dark:hover:text-red-400"
                 >
                   <HugeiconsIcon
@@ -1985,10 +2000,7 @@ export function ApiMonitorPage(): ReactElement {
             <div data-tour="api-log">
               {loggingDisabled ? (
                 <p className="mx-auto max-w-lg px-6 py-14 text-center text-sm text-muted-foreground">
-                  Recording is off: UNSLOTH_STUDIO_DISABLE_API_MONITOR is set.
-                  Requests and model loads still run normally, they are just not
-                  listed here. Unset the variable and restart Unsloth to
-                  re-enable.
+                  {t("apiMonitorPage.recordingIsOffUnslothStudioDisable")}
                 </p>
               ) : (
                 <QuickStart
@@ -2028,7 +2040,7 @@ export function ApiMonitorPage(): ReactElement {
                   </div>
                 ) : visible.length === 0 ? (
                   <div className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm text-muted-foreground">
-                    No requests match this filter.
+                    {t("apiMonitorPage.noRequestsMatchThisFilter")}
                     <Button
                       type="button"
                       variant="outline"
@@ -2040,7 +2052,7 @@ export function ApiMonitorPage(): ReactElement {
                       }}
                       className="rounded-full"
                     >
-                      Clear filters
+                      {t("apiMonitorPage.clearFilters")}
                     </Button>
                   </div>
                 ) : (
@@ -2073,8 +2085,7 @@ export function ApiMonitorPage(): ReactElement {
                       />
                     </span>
                     <p className="max-w-xs text-sm text-muted-foreground">
-                      Select a request to see its details. Arrow keys move
-                      through the list.
+                      {t("apiMonitorPage.selectARequestToSeeIts")}
                     </p>
                   </div>
                 )}

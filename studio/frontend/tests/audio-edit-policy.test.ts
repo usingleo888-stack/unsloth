@@ -175,5 +175,5 @@ test("the registry lists the edit panels and the editor keeps its label", () => 
   const editor = readSrc(
     "features/audio/components/transcript-diff-editor.tsx",
   );
-  assert.match(editor, /aria-label="Changes from the transcript"/);
+  assert.match(editor, /aria-label=\{t\("audioPage\.changesFromTheTranscript"\)\}/);
 });

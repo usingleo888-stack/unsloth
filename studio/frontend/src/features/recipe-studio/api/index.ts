@@ -9,6 +9,7 @@ import {
 } from "@/lib/format-fastapi-error";
 import { openStreamResponse } from "@/lib/open-stream-response";
 import { takeSseFrame } from "@/lib/sse-framing";
+import { translate } from "@/i18n";
 
 const DEFAULT_BASE = "/api/data-recipe";
 
@@ -410,7 +411,7 @@ export async function streamRecipeJobEvents(options: {
     throw new Error(await parseErrorResponse(response));
   }
   if (!response.body) {
-    throw new Error("Job stream unavailable.");
+    throw new Error(translate("recipeStudioPage.jobStreamUnavailable"));
   }
 
   options.onOpen?.();
@@ -517,7 +518,7 @@ export async function removeUnstructuredFile(
     { method: "DELETE" },
   );
   if (!res.ok && res.status !== 404) {
-    throw new Error("Failed to remove file");
+    throw new Error(translate("recipeStudioPage.failedToRemoveFile"));
   }
 }
 
@@ -527,6 +528,6 @@ export async function removeUnstructuredBlock(blockId: string): Promise<void> {
     { method: "DELETE" },
   );
   if (!res.ok && res.status !== 404) {
-    throw new Error("Failed to remove uploaded files");
+    throw new Error(translate("recipeStudioPage.failedToRemoveUploadedFiles"));
   }
 }

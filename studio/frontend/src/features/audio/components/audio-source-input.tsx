@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -38,7 +39,6 @@ import {
 import { referenceLengthHint } from "../clone-policy";
 import {
   type AudioSourceStatus,
-  REFERENCE_EXPIRED_MESSAGE,
 } from "../hooks/audio-source-state";
 import { recordingSupported, useAudioSource } from "../hooks/use-audio-source";
 import { clipWorkflow } from "../workflows";
@@ -56,12 +56,6 @@ type SourceTab = "upload" | "record" | "history" | "voice";
 
 const AUDIO_EXTS = "wav mp3 flac ogg oga opus m4a aac webm mp4".split(" ");
 const AUDIO_ACCEPT = `audio/*,${AUDIO_EXTS.map((ext) => `.${ext}`).join(",")}`;
-
-const SOURCE_LABEL: Record<AudioSourceSelection["kind"], string> = {
-  input: "Upload",
-  clip: "From history",
-  voice: "Saved voice",
-};
 
 export interface AudioSourcePreviewView {
   peaks: number[] | null;
@@ -153,9 +147,9 @@ export function AudioSourceInput({
   onStatusChange,
   renderWaveform,
   maxRecordSeconds,
-  expiredMessage = REFERENCE_EXPIRED_MESSAGE,
+  expiredMessage,
   usesFirstSeconds = REFERENCE_MAX_SECONDS,
-  recordHint = "Read a sentence or two in a quiet room.",
+  recordHint,
   idealSeconds,
   headerAction,
 }: {
@@ -178,6 +172,7 @@ export function AudioSourceInput({
   idealSeconds?: readonly [number, number];
   headerAction?: ReactNode;
 }) {
+  const t = useT();
   const active = useContext(AudioActiveContext);
   const source = useAudioSource({ value, onChange, maxRecordSeconds, active });
   const history = useContext(AudioHistoryContext);
@@ -213,27 +208,27 @@ export function AudioSourceInput({
       const extension = path.split(".").pop()?.toLowerCase() ?? "";
       if (!AUDIO_EXTS.includes(extension)) {
         source.fail(
-          "This is not an audio file. Pick a WAV, MP3, FLAC, OGG or M4A file.",
+          t("audioPage.thisIsNotAnAudioFilePick"),
         );
         return;
       }
       void registerNativeAttachmentPath(path)
         .then(nativeAttachmentIntentToFile)
         .then((file) => source.pickFile(file))
-        .catch(() => source.fail("Could not read the dropped file."));
+        .catch(() => source.fail(t("audioPage.couldNotReadTheDroppedFile")));
     },
   });
 
   const tabs = [
-    { value: "upload", label: "Upload" },
-    ...(recordingSupported() ? [{ value: "record", label: "Record" }] : []),
-    ...(allowHistory ? [{ value: "history", label: "From history" }] : []),
-    ...(allowSavedVoice ? [{ value: "voice", label: "Saved voice" }] : []),
+    { value: "upload", label: t("audioPage.upload") },
+    ...(recordingSupported() ? [{ value: "record", label: t("audioPage.record") }] : []),
+    ...(allowHistory ? [{ value: "history", label: t("audioPage.fromHistory") }] : []),
+    ...(allowSavedVoice ? [{ value: "voice", label: t("audioPage.savedVoice") }] : []),
   ];
 
   const durationS = preview.durationS ?? value?.durationS ?? null;
   const lengthHint = idealSeconds
-    ? referenceLengthHint(durationS, idealSeconds)
+    ? referenceLengthHint(durationS, idealSeconds, t)
     : null;
   const name = status.phase === "uploading" ? status.name : (value?.name ?? "");
 
@@ -248,7 +243,7 @@ export function AudioSourceInput({
       aria-labelledby={`${id}-label`}
       aria-busy={uploading || status.phase === "loading"}
       onDragOver={(event) => {
-        if (disabled || !event.dataTransfer.types.includes("Files")) return;
+        if (disabled || !event.dataTransfer.types.includes(t("audioPage.files"))) return;
         event.preventDefault();
         setDragging(true);
       }}
@@ -287,7 +282,7 @@ export function AudioSourceInput({
               onClick={source.clear}
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3" />
-              Remove
+              {t("audioPage.remove")}
             </Button>
           ) : null}
         </span>
@@ -308,7 +303,7 @@ export function AudioSourceInput({
 
       {status.phase === "expired" ? (
         <div className="grid gap-2">
-          <AlertLine>{expiredMessage}</AlertLine>
+          <AlertLine>{expiredMessage ?? t("audioPage.referenceExpired")}</AlertLine>
           <Button
             type="button"
             variant="outline"
@@ -320,7 +315,7 @@ export function AudioSourceInput({
             }}
           >
             <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-            Add it again
+            {t("audioPage.addItAgain")}
           </Button>
         </div>
       ) : showSelected && status.phase !== "error" ? (
@@ -341,7 +336,7 @@ export function AudioSourceInput({
             </span>
             {value ? (
               <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-ui-11 text-muted-foreground">
-                {SOURCE_LABEL[value.kind]}
+                {t(`audioPage.sourceSelection.${value.kind}`)}
               </span>
             ) : null}
           </div>
@@ -368,7 +363,7 @@ export function AudioSourceInput({
                   status.progress === null ? undefined : status.progress * 100
                 }
                 indeterminate={status.progress === null}
-                aria-label="Upload progress"
+                aria-label={t("audioPage.uploadProgress")}
                 className="h-1"
               />
               <output
@@ -376,21 +371,21 @@ export function AudioSourceInput({
                 className="text-ui-11p5 text-muted-foreground"
               >
                 {status.progress === null
-                  ? "Uploading…"
-                  : `Uploading ${Math.round(status.progress * 100)} %`}
+                  ? t("audioPage.uploadingPending")
+                  : t("audioPage.uploadingProgress", { progress: Math.round(status.progress * 100) })}
               </output>
             </div>
           ) : status.phase === "loading" ? (
             <output className="text-ui-11p5 text-muted-foreground">
-              Loading the clip…
+              {t("audioPage.loadingTheClipPending")}
             </output>
           ) : usesFirstSeconds !== null &&
             durationS !== null &&
             durationS > usesFirstSeconds ? (
             <p className="text-ui-12 leading-normal text-muted-foreground">
               {usesFirstSeconds % 60 === 0 && usesFirstSeconds >= 60
-                ? `Uses the first ${usesFirstSeconds / 60} min.`
-                : `Uses the first ${usesFirstSeconds} s.`}
+                ? t("audioPage.usesFirstMinutes", { count: usesFirstSeconds / 60 })
+                : t("audioPage.usesFirstSeconds", { count: usesFirstSeconds })}
             </p>
           ) : lengthHint ? (
             <p className="text-ui-12 leading-normal text-muted-foreground">
@@ -413,7 +408,7 @@ export function AudioSourceInput({
                     fileRef.current?.click();
                   }}
                 >
-                  {tab === "record" ? "Upload a file" : "Try another file"}
+                  {tab === "record" ? t("audioPage.uploadAFile") : t("audioPage.tryAnotherFile")}
                 </Button>
                 <Button
                   type="button"
@@ -421,14 +416,14 @@ export function AudioSourceInput({
                   size="sm"
                   onClick={source.dismissError}
                 >
-                  Dismiss
+                  {t("audioPage.dismiss")}
                 </Button>
               </div>
             </div>
           ) : null}
           {tabs.length > 1 ? (
             <SourceTabs
-              ariaLabel={`${label} source`}
+              ariaLabel={t("audioPage.source2", { label })}
               value={recording ? "record" : tab}
               onValueChange={setTab}
               disabled={disabled || recording}
@@ -447,7 +442,7 @@ export function AudioSourceInput({
               )}
             >
               <HugeiconsIcon icon={PlusSignIcon} className="size-5" />
-              <span>Drop audio or choose a file</span>
+              <span>{t("audioPage.dropAudioOrChooseAFile")}</span>
             </button>
           ) : null}
           {tab === "record" || recording ? (
@@ -455,7 +450,7 @@ export function AudioSourceInput({
             <button
               type="button"
               disabled={disabled}
-              aria-label={recording ? "Stop recording" : "Start recording"}
+              aria-label={recording ? t("audioPage.stopRecording") : t("audioPage.startRecording")}
               aria-describedby={`${id}-record-status`}
               onClick={() =>
                 recording
@@ -475,27 +470,27 @@ export function AudioSourceInput({
               <span id={`${id}-record-status`} className="text-pretty leading-snug">
                 {recording ? (
                   <>
-                    Recording{" "}
+                    {t("audioPage.recordingInProgress")}{" "}
                     <span className="font-mono tabular-nums">
                       {formatSeconds(source.elapsed)}
                     </span>
-                    . Press to stop.
+                    {t("audioPage.pressToStop")}
                   </>
                 ) : (
-                  recordHint
+                  recordHint ?? t("audioPage.readASentenceOrTwoInA")
                 )}
               </span>
             </button>
             {/* Outside the button, whose children are not announced. No timer: it would speak every second. */}
             <output aria-live="polite" className="sr-only">
-              {recording ? "Recording" : ""}
+              {recording ? t("audioPage.recording") : ""}
             </output>
             </>
           ) : null}
           {tab === "history" && !recording ? (
             history.length === 0 ? (
               <p className="text-ui-12 leading-snug text-muted-foreground">
-                No clips yet. Audio you generate, such as speech or music, shows up here.
+                {t("audioPage.noClipsYetAudioYouGenerateSuch")}
               </p>
             ) : (
               <ul className="hover-scrollbar grid min-w-0 max-h-[calc(196px*var(--ui-space-scale,1))] grid-cols-[minmax(0,1fr)] gap-0.5 overflow-y-auto">

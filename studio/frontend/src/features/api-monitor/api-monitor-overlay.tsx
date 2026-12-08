@@ -54,6 +54,7 @@ import {
 } from "./panel-placement";
 import { computeStats } from "./use-api-monitor";
 import { ExpandArrowsIcon } from "@/lib/expand-icons";
+import { useT, translate } from "@/i18n";
 
 const OPEN_POLL_MS = 1500;
 // The body scrolls, so the grip may shrink below content size (the hardware monitor's floor).
@@ -86,7 +87,7 @@ function formatDuration(value?: number | null): string {
 
 function entryDuration(entry: ApiMonitorEntry): string {
   if (entry.duration_ms == null && entry.status === "running") {
-    return "live";
+    return translate("apiMonitorPage.live");
   }
   return formatDuration(entry.duration_ms);
 }
@@ -95,9 +96,9 @@ const SERVER_STATUS: Record<
   ApiMonitorResponse["status"],
   { label: string; dot: string }
 > = {
-  generating: { label: "Serving", dot: "animate-pulse bg-blue-500" },
-  ready: { label: "Ready", dot: "bg-emerald-500" },
-  idle: { label: "No model", dot: "bg-muted-foreground" },
+  generating: { get label() { return translate("apiMonitorPage.serving"); }, dot: "animate-pulse bg-blue-500" },
+  ready: { get label() { return translate("apiMonitorPage.ready"); }, dot: "bg-emerald-500" },
+  idle: { get label() { return translate("apiMonitorPage.noModel"); }, dot: "bg-muted-foreground" },
 };
 
 function statusDotClass(status: ApiMonitorEntry["status"]): string {
@@ -301,6 +302,7 @@ function ApiMonitorPanel({
   close: () => void;
   setAutoOpen: (value: boolean) => void;
 }): ReactElement {
+  const t = useT();
   const navigate = useNavigate();
   const npuName = useNpuDisplayNames(false);
   const focusRequest = useApiMonitorOverlayStore((s) => s.focusRequest);
@@ -448,7 +450,7 @@ function ApiMonitorPanel({
               className="size-icon shrink-0 text-nav-fg"
             />
             <span className="truncate text-ui-13p5 font-semibold tracking-[0.025em] text-nav-fg dark:tracking-[0.04em]">
-              API monitor
+              {t("apiMonitorPage.apiMonitor")}
             </span>
             <span className="flex shrink-0 items-center gap-1.5 text-ui-11 tracking-nav text-muted-foreground">
               <span
@@ -458,7 +460,7 @@ function ApiMonitorPanel({
                 )}
                 aria-hidden={true}
               />
-              {unreachable ? "Offline" : serverStatus.label}
+              {unreachable ? t("apiMonitorPage.offline") : serverStatus.label}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
@@ -480,8 +482,8 @@ function ApiMonitorPanel({
             <button
               type="button"
               onClick={close}
-              title="Close"
-              aria-label="Close API monitor"
+              title={t("apiMonitorPage.close")}
+              aria-label={t("apiMonitorPage.closeApiMonitor")}
               className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-nav-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" strokeWidth={1.75} />
@@ -502,8 +504,8 @@ function ApiMonitorPanel({
             >
               <span className="min-w-0 truncate">
                 {unreachable
-                  ? "Can't reach Unsloth. Retrying…"
-                  : (servedNames[0] ?? "No model loaded")}
+                  ? t("apiMonitorPage.canTReachUnslothRetrying")
+                  : (servedNames[0] ?? t("apiMonitorPage.noModelLoaded"))}
               </span>
               {!unreachable && servedNames.length > 1 ? (
                 <span className="shrink-0 rounded-full bg-muted/60 px-1.5 text-ui-10 tabular-nums dark:bg-background/50">
@@ -515,18 +517,18 @@ function ApiMonitorPanel({
             {/* Soft tile, as the Hub and Train pages group readouts. */}
             <div className="grid grid-cols-4 rounded-md bg-muted/45 pt-[calc(11.5px*var(--ui-space-scale,1))] pb-[calc(8.5px*var(--ui-space-scale,1))] dark:bg-background/45">
               <StatCell
-                label="In flight"
+                label={t("apiMonitorPage.inFlight")}
                 value={stats.active.toLocaleString()}
                 tone={stats.active > 0 ? "active" : undefined}
               />
-              <StatCell label="Requests" value={stats.total.toLocaleString()} />
+              <StatCell label={t("apiMonitorPage.requests")} value={stats.total.toLocaleString()} />
               <StatCell
-                label="Errors"
+                label={t("apiMonitorPage.errors")}
                 value={stats.errors.toLocaleString()}
                 tone={stats.errors > 0 ? "error" : undefined}
               />
               <StatCell
-                label="Avg time"
+                label={t("apiMonitorPage.avgTime")}
                 value={
                   stats.avgDurationMs == null
                     ? "--"
@@ -538,7 +540,7 @@ function ApiMonitorPanel({
             <div className="flex flex-col pb-1 pt-1.5">
               {entries.length === 0 ? (
                 <p className="px-1.5 py-4 text-center text-ui-11p5 tracking-nav text-muted-foreground">
-                  No API requests yet. They show here as they arrive.
+                  {t("apiMonitorPage.noApiRequestsYetTheyShow")}
                 </p>
               ) : (
                 entries.slice(0, VISIBLE_ENTRIES).map((entry) => {
@@ -593,7 +595,7 @@ function ApiMonitorPanel({
                       type="button"
                       data-entry-id={entry.id}
                       onClick={() => openApiPage(entry.id)}
-                      title="Inspect this request on the API page"
+                      title={t("apiMonitorPage.inspectThisRequestOnTheApi")}
                       className="flex h-9 w-full min-w-0 items-center gap-2.5 rounded-md px-3 text-left transition-colors hover:bg-nav-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                     >
                       {cells}
@@ -614,7 +616,7 @@ function ApiMonitorPanel({
             strokeWidth={1.75}
             className="size-icon shrink-0"
           />
-          Open API page
+          {t("apiMonitorPage.openApiPage")}
         </button>
 
         {/* Closing silences this burst; this is the permanent off. */}
@@ -624,10 +626,10 @@ function ApiMonitorPanel({
             setAutoOpen(false);
             close();
           }}
-          title="Turn it back on in Settings, under API"
+          title={t("apiMonitorPage.turnItBackOnInSettings")}
           className="mt-1.5 shrink-0 w-full rounded-md py-1 text-ui-11 tracking-nav text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          Stop opening this automatically
+          {t("apiMonitorPage.stopOpeningThisAutomatically")}
         </button>
       </motion.div>
     </div>

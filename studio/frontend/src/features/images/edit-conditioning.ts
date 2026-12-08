@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { CSSProperties } from "react";
 
 import type {
@@ -173,19 +174,19 @@ export function familyPresetsWithin(
   );
 }
 
-export function familyPresetsCopy(family: string | null | undefined): {
+export function familyPresetsCopy(family: string | null | undefined, t: Translator = translateEnglish): {
   label: string;
   hint: string;
 } {
   if (isMinimaxH3Image(family)) {
     return {
-      label: "Model sizes",
-      hint: "MiniMax-H3-Image's native sizes. Its model card gives 4 to 20 MP as the working range, best around 16 MP; the 16 MP sizes take about four times the memory and time.",
+      label: t("imagesPage.modelSizes"),
+      hint: t("imagesPage.minimaxNativeSizeHint"),
     };
   }
   return {
-    label: "2K presets",
-    hint: "The model's native 2K sizes. They take several times the memory and time of a 1 megapixel image.",
+    label: t("imagesPage.presets2k"),
+    hint: t("imagesPage.presets2kHint"),
   };
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { GenerateAction } from "./pages/tts-workspace";
 import { useAudioWorkspaceStore } from "./stores/audio-workspace-store.ts";
 
@@ -75,13 +76,14 @@ export interface AudioFailureContext {
 export function audioFailureActions(
   failure: AudioFailure | null,
   ctx: AudioFailureContext,
+  t: Translator = translateEnglish,
 ): GenerateAction[] {
   const actions: GenerateAction[] = [];
   const smaller = failure?.smallerVariants[0];
   if (failure && RUNTIME_CODES.includes(failure.code)) {
     if (ctx.canUpdateRuntime)
       actions.push({
-        label: "Update the audio runtime",
+        label: t("audioPage.updateTheAudioRuntime"),
         onClick: ctx.onUpdateRuntime,
       });
   } else if (
@@ -90,15 +92,15 @@ export function audioFailureActions(
   ) {
     if (failure.code === "out_of_memory" && smaller)
       actions.push({
-        label: `Use ${smaller.label}`,
+        label: t("audioPage.useSmallerVariant", { model: smaller.label }),
         onClick: () => ctx.onUseVariant(smaller.variant),
       });
     if (!ctx.deviceIsCpu && !ctx.cpuUnsupported && !failure.onCpu)
-      actions.push({ label: "Load into CPU RAM", onClick: ctx.onUseCpu });
+      actions.push({ label: t("audioPage.loadIntoCpuRam"), onClick: ctx.onUseCpu });
   }
   return actions.length > 0
     ? actions
-    : [{ label: "Choose a different model", onClick: ctx.onChooseModel }];
+    : [{ label: t("audioPage.chooseADifferentModel"), onClick: ctx.onChooseModel }];
 }
 
 /** Records the failure behind a generation error, so the page can offer its actions while that

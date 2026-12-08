@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type * as ExportRunPanelModule from "../src/features/export/components/export-run-panel.tsx";
 import * as constants from "../src/features/export/constants.ts";
 import * as logStyle from "../src/features/export/lib/log-style.ts";
-import { loadWithStubs } from "./helpers/module-stubs.ts";
+import { englishI18nStub, loadWithStubs } from "./helpers/module-stubs.ts";
 
 const tag =
   (name: string) =>
@@ -47,6 +47,7 @@ const { ExportRunPanel } = loadWithStubs<typeof ExportRunPanelModule>(
   {
     react: React,
     "react/jsx-runtime": jsxRuntime,
+    "@/i18n": englishI18nStub,
     "@/components/ui/button": { Button: tag("button") },
     "@/components/ui/input": { Input: tag("input") },
     "@/components/ui/input-group": {

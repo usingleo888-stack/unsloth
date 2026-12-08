@@ -339,7 +339,7 @@ test("host and page wiring for Separate", () => {
     /ttsWorkflow === "separate" \? \(\s*<AudioActiveProvider value=\{active\}>\s*<SeparateRail/,
   );
   assert.match(host, /ttsWorkflow === "separate"\s*\? separate\.blocker/);
-  assert.match(host, /reason: "The loaded model separates audio\."/);
+  assert.match(host, /reason: t\("audioPage\.theLoadedModelSeparatesAudio"\)/);
   assert.match(
     host,
     /ttsWorkflow !== "speak" && ttsWorkflow !== "music"\s*\? \[\]/,

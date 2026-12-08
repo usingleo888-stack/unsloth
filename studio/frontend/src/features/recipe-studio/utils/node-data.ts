@@ -7,6 +7,7 @@ import {
   labelForLlm,
   labelForSampler,
 } from "./config-labels";
+import { translate } from "@/i18n";
 
 export function nodeDataFromConfig(
   config: NodeConfig,
@@ -14,7 +15,7 @@ export function nodeDataFromConfig(
 ): RecipeNodeData {
   if (config.kind === "sampler") {
     return {
-      title: "Generated field",
+      title: translate("recipeStudioPage.generatedField"),
       kind: "sampler",
       subtype: labelForSampler(config.sampler_type),
       blockType: config.sampler_type,
@@ -24,7 +25,7 @@ export function nodeDataFromConfig(
   }
   if (config.kind === "expression") {
     return {
-      title: "Formula",
+      title: translate("recipeStudioPage.formula"),
       kind: "expression",
       subtype: labelForExpression(config.dtype),
       blockType: "expression",
@@ -53,7 +54,7 @@ export function nodeDataFromConfig(
       blockType = "validator_sql";
     }
     return {
-      title: "Check",
+      title: translate("recipeStudioPage.check"),
       kind: "validator",
       subtype,
       blockType,
@@ -63,7 +64,7 @@ export function nodeDataFromConfig(
   }
   if (config.kind === "markdown_note") {
     return {
-      title: "Note",
+      title: translate("recipeStudioPage.note"),
       kind: "note",
       subtype: "Markdown",
       blockType: "markdown_note",
@@ -82,7 +83,7 @@ export function nodeDataFromConfig(
             ? "GitHub repositories"
             : "Document file";
     return {
-      title: "Source data",
+      title: translate("recipeStudioPage.sourceData"),
       kind: "seed",
       subtype: sourceLabel,
       blockType: "seed",
@@ -92,7 +93,7 @@ export function nodeDataFromConfig(
   }
   if (config.kind === "model_provider") {
     return {
-      title: "Provider connection",
+      title: translate("recipeStudioPage.providerConnection"),
       kind: "model_provider",
       subtype: config.provider_type || "Connection",
       blockType: "model_provider",
@@ -102,7 +103,7 @@ export function nodeDataFromConfig(
   }
   if (config.kind === "model_config") {
     return {
-      title: "Model preset",
+      title: translate("recipeStudioPage.modelPreset"),
       kind: "model_config",
       subtype: config.model || "Model",
       blockType: "model_config",
@@ -113,7 +114,7 @@ export function nodeDataFromConfig(
   if (config.kind === "tool_config") {
     const providerCount = config.mcp_providers.length;
     return {
-      title: "Tool access",
+      title: translate("recipeStudioPage.toolAccess"),
       kind: "tool_config",
       subtype: providerCount === 1 ? "1 server" : `${providerCount} servers`,
       blockType: "tool_config",
@@ -122,7 +123,7 @@ export function nodeDataFromConfig(
     };
   }
   return {
-    title: "AI step",
+    title: translate("recipeStudioPage.aiStep"),
     kind: "llm",
     subtype: labelForLlm(config.llm_type),
     blockType: config.llm_type,

@@ -5,6 +5,7 @@ import { accountDatabaseName } from "@/lib/account-transition";
 import { normalizeNonEmptyName } from "@/utils";
 import Dexie from "dexie";
 import { RecipeApiError, recipeRequest } from "./recipes-api";
+import { translate } from "@/i18n";
 
 // One-time copy into studio.db; the server import is insert-only, so retries are safe.
 const RECIPES_DB = "unsloth-data-recipes";
@@ -101,7 +102,7 @@ async function submit(
 ): Promise<void> {
   // A same-tab account switch must not push one account's browser data into the next.
   if (accountDatabaseName(RECIPES_DB) !== account) {
-    throw new Error("Account changed during legacy Data Recipe import");
+    throw new Error(translate("dataRecipesPage.accountChangedDuringLegacyDataRecipe"));
   }
   try {
     await recipeRequest("/import", {

@@ -12,6 +12,7 @@ import type { ReactElement } from "react";
 import type { SeedConfig } from "../../types";
 import { HfDatasetCombobox } from "../shared/hf-dataset-combobox";
 import { InlineField } from "./inline-field";
+import { useT } from "@/i18n";
 
 type InlineSeedProps = {
   config: SeedConfig;
@@ -36,6 +37,7 @@ export function InlineSeed({
   config,
   onUpdate,
 }: InlineSeedProps): ReactElement {
+  const t = useT();
   const mode = config.seed_source_type ?? "hf";
 
   if (mode === "github_repo") {
@@ -76,7 +78,7 @@ export function InlineSeed({
           <p className="truncate text-xs font-medium">{summary}</p>
           <p className="truncate text-ui-11 text-muted-foreground">
             {warning ??
-              `${itemsLabel} · limit ${limit} · ${commentsLabel} · ${tokenLabel}`}
+              t("recipeStudioPage.limit", { itemsLabel, limit, commentsLabel, tokenLabel })}
           </p>
         </div>
         <HugeiconsIcon
@@ -90,7 +92,7 @@ export function InlineSeed({
   if (mode === "hf") {
     return (
       <div className="space-y-2">
-        <InlineField label="Dataset">
+        <InlineField label={t("recipeStudioPage.dataset")}>
           <HfDatasetCombobox
             value={config.hf_repo_id}
             accessToken={config.hf_token?.trim() || undefined}
@@ -107,7 +109,7 @@ export function InlineSeed({
           />
         </InlineField>
         <p className="text-ui-11 text-muted-foreground">
-          Load columns in dialog.
+          {t("recipeStudioPage.loadColumnsInDialog")}
         </p>
       </div>
     );
@@ -130,11 +132,10 @@ export function InlineSeed({
       </div>
       <div className="min-w-0">
         <p className="truncate text-xs font-medium">
-          {fileName || "No file selected"}
+          {fileName || t("recipeStudioPage.noFileSelected")}
         </p>
         <p className="text-ui-11 text-muted-foreground">
-          {isLocal ? "Structured file" : "Unstructured document"} · configure in
-          dialog
+          {isLocal ? t("recipeStudioPage.structuredFile") : t("recipeStudioPage.unstructuredDocument")} {t("recipeStudioPage.configureInDialog")}
         </p>
       </div>
       <HugeiconsIcon

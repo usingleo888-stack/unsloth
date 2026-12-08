@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -14,12 +15,16 @@ import { FieldLabel } from "./field";
 // Radix Select cannot hold an empty value, so "no language" travels as this.
 const AUTO = "__auto__";
 
+function isKnownLanguage(name: string): name is (typeof QWEN3_LANGUAGE_NAMES)[number] {
+  return QWEN3_LANGUAGE_NAMES.some((language) => language === name);
+}
+
 export function LanguageSelect({
   id,
   label,
   value,
   onChange,
-  emptyLabel = "Auto",
+  emptyLabel,
   hint,
   disabled,
 }: {
@@ -31,6 +36,7 @@ export function LanguageSelect({
   hint?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const names: string[] = [...QWEN3_LANGUAGE_NAMES];
   if (value && !names.includes(value)) names.push(value);
   return (
@@ -50,10 +56,12 @@ export function LanguageSelect({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={AUTO}>{emptyLabel}</SelectItem>
+          <SelectItem value={AUTO}>{emptyLabel ?? t("audioPage.auto")}</SelectItem>
           {names.map((name) => (
             <SelectItem key={name} value={name}>
-              {name}
+              {isKnownLanguage(name)
+                ? t(`audioPage.cloneLanguage.${name}`)
+                : name}
             </SelectItem>
           ))}
         </SelectContent>

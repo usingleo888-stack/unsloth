@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PauseIcon } from "@/lib/media-control-icons";
@@ -80,6 +81,7 @@ export function Waveform({
   hidePlay?: boolean;
   timeAlign?: "start" | "end";
 }) {
+  const t = useT();
   const large = size === "lg";
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -181,8 +183,8 @@ export function Waveform({
               ? "size-[calc(44px*var(--ui-space-scale,1))]"
               : "size-[calc(32px*var(--ui-space-scale,1))]",
           )}
-          title={playing ? "Pause" : "Play"}
-          aria-label={playing ? `Pause ${label}` : `Play ${label}`}
+          title={playing ? t("audioPage.pause") : t("audioPage.play")}
+          aria-label={playing ? t("audioPage.pauseNamed", { name: label }) : t("audioPage.playNamed", { name: label })}
           disabled={!src}
           onClick={toggle}
         >
@@ -266,13 +268,14 @@ export function WaveformBars({
   className?: string;
   style?: CSSProperties;
 }) {
+  const t = useT();
   const bars = peaks && peaks.length > 0 ? peaks : null;
   const [hover, setHover] = useState<number | null>(null);
   return (
     <div
       role="slider"
       tabIndex={disabled ? -1 : 0}
-      aria-label={`${label} playback position`}
+      aria-label={t("audioPage.playbackPosition", { label })}
       aria-valuemin={0}
       aria-valuemax={Math.round(valueMax)}
       aria-valuenow={Math.round(valueNow)}

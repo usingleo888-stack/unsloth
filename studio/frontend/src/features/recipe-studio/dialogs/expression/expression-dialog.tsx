@@ -18,6 +18,7 @@ import { getAvailableVariables } from "../../utils/variables";
 import { AvailableVariables } from "../shared/available-variables";
 import { FieldLabel } from "../shared/field-label";
 import { NameField } from "../shared/name-field";
+import { useT } from "@/i18n";
 
 const DTYPE_OPTIONS: ExpressionDtype[] = ["str", "int", "float", "bool"];
 
@@ -30,6 +31,7 @@ export function ExpressionDialog({
   config,
   onUpdate,
 }: ExpressionDialogProps): ReactElement {
+  const t = useT();
   const configs = useRecipeStudioStore((state) => state.configs);
   const dtypeId = `${config.id}-dtype`;
   const exprId = `${config.id}-expr`;
@@ -60,9 +62,9 @@ export function ExpressionDialog({
       />
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Output type"
+          label={t("recipeStudioPage.outputType")}
           htmlFor={dtypeId}
-          hint="Choose how this formula should be stored in the final dataset."
+          hint={t("recipeStudioPage.chooseHowThisFormulaShouldBe")}
         />
         <Select
           value={config.dtype}
@@ -71,7 +73,7 @@ export function ExpressionDialog({
           }
         >
           <SelectTrigger className="nodrag w-full" id={dtypeId}>
-            <SelectValue placeholder="Select type" />
+            <SelectValue placeholder={t("recipeStudioPage.selectType")} />
           </SelectTrigger>
           <SelectContent>
             {DTYPE_OPTIONS.map((dtype) => (
@@ -84,9 +86,9 @@ export function ExpressionDialog({
       </div>
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Formula"
+          label={t("recipeStudioPage.formula")}
           htmlFor={exprId}
-          hint="Build this field from other fields."
+          hint={t("recipeStudioPage.buildThisFieldFromOtherFields")}
         />
         <Textarea
           id={exprId}
@@ -98,14 +100,14 @@ export function ExpressionDialog({
         />
         {invalidExprRefs.length > 0 && (
           <p className="text-xs text-destructive">
-            Unknown field: {invalidExprText}
+            {t("recipeStudioPage.unknownField")} {invalidExprText}
             {invalidExprRefs.length > 3
-              ? ` +${invalidExprRefs.length - 3} more`
+              ? t("recipeStudioPage.more2", { value1: invalidExprRefs.length - 3 })
               : ""}
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Insert other fields like {"{{ field_name }}"}.
+          {t("recipeStudioPage.insertOtherFieldsLike")} {"{{ field_name }}"}.
         </p>
       </div>
     </div>

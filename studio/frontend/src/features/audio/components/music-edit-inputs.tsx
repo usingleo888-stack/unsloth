@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Textarea } from "@/components/ui/textarea";
 import { ParamSlider } from "@/features/chat";
 import { PillTabs } from "@/features/model-picker/components/model-selector/pill-tabs";
@@ -57,6 +58,7 @@ export function MusicEditInputs({
   onSourceStatusChange,
   sourceHandleRef,
 }: MusicEditInputsProps): JSX.Element {
+  const t = useT();
   const actions = editActions(rule);
   const action: MusicEditAction | null =
     draft.action && actions.includes(draft.action) ? draft.action : null;
@@ -94,10 +96,10 @@ export function MusicEditInputs({
     <div className="grid gap-4">
       <AudioSourceInput
         id={SOURCE_ID}
-        label="Clip to edit"
+        label={t("audioPage.clipToEdit")}
         hint={
           rule.max_source_s
-            ? `Up to ${formatEditLimit(rule.max_source_s)} of music.`
+            ? t("audioPage.musicEditSourceLimit", { duration: formatEditLimit(rule.max_source_s) })
             : undefined
         }
         value={draft.source}
@@ -112,7 +114,7 @@ export function MusicEditInputs({
         allowHistory={true}
         allowSavedVoice={false}
         usesFirstSeconds={null}
-        expiredMessage="This clip expired. Add it again."
+        expiredMessage={t("audioPage.clipExpired")}
         recordHint="Play or sing the part you want to change."
         handleRef={sourceHandleRef}
         onStatusChange={onSourceStatusChange}
@@ -152,10 +154,10 @@ export function MusicEditInputs({
       {actions.length > 0 ? (
         <div className="grid gap-2">
           <span className="text-ui-13 font-medium text-foreground">
-            What to do
+            {t("audioPage.whatToDo")}
           </span>
           <PillTabs
-            ariaLabel="What to do with the clip"
+            ariaLabel={t("audioPage.whatToDoWithTheClip")}
             value={action ?? ""}
             onValueChange={(next) => {
               const nextAction = next as MusicEditAction;
@@ -184,28 +186,24 @@ export function MusicEditInputs({
           {usesRanges && rangeProblem ? (
             <p className="text-ui-11p5 leading-snug text-foreground">
               {draft.ranges.length === 0
-                ? `${rangeProblem} Drag across it, or use Select a part.`
+                ? t("audioPage.musicEditRangeProblem", { problem: rangeProblem })
                 : rangeProblem}
             </p>
           ) : extendedBy > 0 ? (
             <p className="text-ui-12 leading-normal text-muted-foreground">
-              Extends the clip by{" "}
-              <span className="font-mono tabular-nums">
-                {extendedBy.toFixed(1)}
-              </span>{" "}
-              s.
+              {t("audioPage.musicClipExtensionSeconds", { seconds: extendedBy.toFixed(1) })}
             </p>
           ) : null}
         </div>
       ) : (
         <p className="text-ui-12 leading-snug text-muted-foreground">
-          This model cannot edit clips. Load ACE-Step or Stable Audio to edit.
+          {t("audioPage.thisModelCannotEditClipsLoadAce")}
         </p>
       )}
 
       {editUsesStrength(action) && defaultStrength !== undefined ? (
         <ParamSlider
-          label="How much to change"
+          label={t("audioPage.howMuchToChange")}
           value={draft.strength ?? defaultStrength}
           min={0}
           max={1}
@@ -213,13 +211,13 @@ export function MusicEditInputs({
           onChange={(strength) => onChange({ strength })}
           format={(v) => v.toFixed(2)}
           disabled={disabled}
-          info="Lower keeps more of the original."
+          info={t("audioPage.lowerKeepsMoreOfTheOriginal")}
         />
       ) : null}
 
       {action === "extend" ? (
         <ParamSlider
-          label="Add seconds"
+          label={t("audioPage.addSeconds")}
           value={Math.min(EXTEND_MAX_S, Math.max(EXTEND_MIN_S, draft.extendS))}
           min={EXTEND_MIN_S}
           max={EXTEND_MAX_S}
@@ -227,7 +225,7 @@ export function MusicEditInputs({
           onChange={(extendS) => onChange({ extendS })}
           onDraft={setDraggedExtendS}
           disabled={disabled}
-          info="New music is added after the clip's end."
+          info={t("audioPage.newMusicIsAddedAfterTheClip")}
         />
       ) : null}
 
@@ -238,8 +236,8 @@ export function MusicEditInputs({
             className="text-ui-13 font-medium text-foreground"
           >
             {editUsesStrength(action)
-              ? "What should it sound like?"
-              : "What should the new part sound like?"}
+              ? t("audioPage.whatShouldItSoundLike")
+              : t("audioPage.whatShouldTheNewPartSoundLike")}
           </FieldLabel>
           <Textarea
             id={PROMPT_ID}
@@ -248,8 +246,8 @@ export function MusicEditInputs({
             disabled={disabled}
             placeholder={
               editUsesStrength(action)
-                ? "Lo-fi jazz, warm piano, brushed drums…"
-                : "A soaring guitar solo over the same groove…"
+                ? t("audioPage.loFiJazzWarmPianoBrushedDrumsPending")
+                : t("audioPage.aSoaringGuitarSoloOverTheSamePending")
             }
             className="min-h-20"
           />

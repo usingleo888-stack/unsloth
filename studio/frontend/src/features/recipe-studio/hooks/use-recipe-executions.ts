@@ -54,6 +54,7 @@ import type {
   RecipePayload,
   RecipePayloadResult,
 } from "../utils/payload/types";
+import { useT, translate } from "@/i18n";
 
 const GGUF_MODEL_PATTERN = /gguf/i;
 
@@ -330,8 +331,8 @@ async function loadLocalModelSelection(
   } = selection;
   const modelLabel = ggufVariant ? `${target} (${ggufVariant})` : target;
   let loadToastDismissed = false;
-  const toastId = toast.message(`Loading ${modelLabel}...`, {
-    description: "Starting the local inference server for this recipe.",
+  const toastId = toast.message(translate("recipeStudioPage.loading", { modelLabel }), {
+    description: translate("recipeStudioPage.startingTheLocalInferenceServerFor"),
     duration: Number.POSITIVE_INFINITY,
     closeButton: true,
     icon: createLoadingToastIcon(),
@@ -540,13 +541,13 @@ async function prepareLocalModelForRun(payload: RecipePayload): Promise<{
       ? async () => {
           const restoreError = await loadLocalModelSelection(previousSelection);
           if (restoreError) {
-            toastError("Could not restore previous local model", restoreError);
+            toastError(translate("recipeStudioPage.couldNotRestorePreviousLocalModel"), restoreError);
           }
         }
       : previousSnapshot.unrestorableLabel
         ? () => {
-            toast.warning("Previous local model was not restored", {
-              description: `${previousSnapshot.unrestorableLabel} was selected from a native file path. Reopen it in Chat to continue with that model.`,
+            toast.warning(translate("recipeStudioPage.previousLocalModelWasNotRestored"), {
+              description: translate("recipeStudioPage.wasSelectedFromANativeFile", { unrestorableLabel: previousSnapshot.unrestorableLabel }),
             });
             return Promise.resolve();
           }
@@ -625,6 +626,7 @@ export function useRecipeExecutions({
   onExecutionStart,
   onPreviewSuccess,
 }: UseRecipeExecutionsParams): UseRecipeExecutionsResult {
+  const t = useT();
   const [validateLoading, setValidateLoading] = useState(false);
   const [validateResult, setValidateResult] = useState<{
     valid: boolean;
@@ -727,7 +729,7 @@ export function useRecipeExecutions({
         }
 
         trackRecipeExecution({
-          label: executionLabel(resumable.kind),
+          label: executionLabel(resumable.kind, t),
           kind: resumable.kind,
           rows: resumable.rows,
           jobId: resumable.jobId,
@@ -773,9 +775,9 @@ export function useRecipeExecutions({
     }
 
     setRunErrors(payloadResult.errors);
-    toastError("Invalid recipe payload", payloadErrorMessage);
+    toastError(t("recipeStudioPage.invalidRecipePayload"), payloadErrorMessage);
     return null;
-  }, [payloadErrorMessage, payloadResult.errors, readPayload, setRunErrors]);
+  }, [t, payloadErrorMessage, payloadResult.errors, readPayload, setRunErrors]);
 
   const runExecution = useCallback(
     async (input: {
@@ -789,7 +791,7 @@ export function useRecipeExecutions({
       const { kind, payload, rows, settings, runName, restorePrevious } = input;
       const setLoading =
         kind === "preview" ? setPreviewLoading : setFullLoading;
-      const label = executionLabel(kind);
+      const label = executionLabel(kind, t);
 
       setLoading(true);
       const baseExecution = createBaseExecutionRecord({
@@ -836,7 +838,7 @@ export function useRecipeExecutions({
         shouldRestorePrevious = tracked.terminal;
         return tracked.success;
       } catch (error) {
-        const message = toErrorMessage(error, `${label} request failed.`);
+        const message = toErrorMessage(error, t("recipeStudioPage.requestFailed", { label }));
         upsertAndPersist({
           ...baseExecution,
           status: "error",
@@ -844,7 +846,7 @@ export function useRecipeExecutions({
           finishedAt: Date.now(),
         });
         setRunErrors([message]);
-        toastError(`${label} failed`, message);
+        toastError(t("recipeStudioPage.failed2", { label }), message);
         if (!jobCreated) {
           shouldRestorePrevious = true;
         }
@@ -857,6 +859,7 @@ export function useRecipeExecutions({
       }
     },
     [
+      t,
       currentSignature,
       onExecutionStart,
       onPreviewSuccess,
@@ -878,10 +881,10 @@ export function useRecipeExecutions({
         return restorePrevious;
       }
       setRunErrors([error]);
-      toastError("Local model failed to load", error);
+      toastError(t("recipeStudioPage.localModelFailedToLoad"), error);
       return false;
     },
-    [setRunErrors],
+    [t, setRunErrors],
   );
 
   const validateExecutionPayload = useCallback(
@@ -899,16 +902,16 @@ export function useRecipeExecutions({
         const fallback = validation.raw_detail ?? "Validation failed.";
         const nextErrors = errors.length > 0 ? errors : [fallback];
         setRunErrors(nextErrors);
-        toastError("Validation failed", nextErrors[0]);
+        toastError(t("recipeStudioPage.validationFailed"), nextErrors[0]);
         return false;
       } catch (error) {
-        const message = toErrorMessage(error, "Validation failed.");
+        const message = toErrorMessage(error, t("recipeStudioPage.validationFailed2"));
         setRunErrors([message]);
-        toastError("Validation failed", message);
+        toastError(t("recipeStudioPage.validationFailed"), message);
         return false;
       }
     },
-    [setRunErrors],
+    [t, setRunErrors],
   );
 
   const runWithValidation = useCallback(
@@ -921,7 +924,7 @@ export function useRecipeExecutions({
       if (kind === "full" && !trimmedRunName) {
         const message = "Run name required for full runs.";
         setRunErrors([message]);
-        toastError("Run name required", message);
+        toastError(t("recipeStudioPage.runNameRequired"), message);
         return false;
       }
 
@@ -963,6 +966,7 @@ export function useRecipeExecutions({
       });
     },
     [
+      t,
       onExecutionStart,
       prepareLocalModelForExecution,
       readExecutablePayload,
@@ -1037,7 +1041,7 @@ export function useRecipeExecutions({
           errors: [localLoadError],
           rawDetail: null,
         });
-        toastError("Local model failed to load", localLoadError);
+        toastError(t("recipeStudioPage.localModelFailedToLoad"), localLoadError);
         return false;
       }
 
@@ -1048,7 +1052,7 @@ export function useRecipeExecutions({
       });
       return true;
     } catch (error) {
-      const message = toErrorMessage(error, "Validation failed.");
+      const message = toErrorMessage(error, t("recipeStudioPage.validationFailed2"));
       setValidateResult({
         valid: false,
         errors: [message],
@@ -1059,6 +1063,7 @@ export function useRecipeExecutions({
       setValidateLoading(false);
     }
   }, [
+    t,
     fullRunName,
     fullRows,
     payloadErrorMessage,
@@ -1106,11 +1111,11 @@ export function useRecipeExecutions({
           status: "cancelling",
         });
       } catch (error) {
-        const message = toErrorMessage(error, "Could not cancel execution.");
-        toastError("Cancel failed", message);
+        const message = toErrorMessage(error, t("recipeStudioPage.couldNotCancelExecution"));
+        toastError(t("recipeStudioPage.cancelFailed"), message);
       }
     },
-    [executions, upsertAndPersist],
+    [t, executions, upsertAndPersist],
   );
 
   const loadExecutionDatasetPage = useCallback(
@@ -1144,11 +1149,11 @@ export function useRecipeExecutions({
           datasetPage: page,
         });
       } catch (error) {
-        const message = toErrorMessage(error, "Could not load dataset page.");
-        toastError("Dataset page failed", message);
+        const message = toErrorMessage(error, t("recipeStudioPage.couldNotLoadDatasetPage"));
+        toastError(t("recipeStudioPage.datasetPageFailed"), message);
       }
     },
-    [executions, upsertAndPersist],
+    [t, executions, upsertAndPersist],
   );
 
   const setSelectedExecutionId = useCallback(

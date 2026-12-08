@@ -9,6 +9,7 @@ import {
   type ReactElement,
   forwardRef,
 } from "react";
+import { useT } from "@/i18n";
 
 type CollapsibleSectionTriggerProps = {
   label: string;
@@ -30,6 +31,7 @@ export const CollapsibleSectionTriggerButton = forwardRef<
   }: CollapsibleSectionTriggerProps,
   ref,
 ): ReactElement {
+  const t = useT();
   return (
     <button
       ref={ref}
@@ -50,7 +52,7 @@ export const CollapsibleSectionTriggerButton = forwardRef<
         />
         <span className="font-semibold uppercase">{label}</span>
       </span>
-      <span className="shrink-0">{summary ?? (open ? "Hide" : "Show")}</span>
+      <span className="shrink-0">{summary ?? (open ? t("recipeStudioPage.hide") : t("recipeStudioPage.show"))}</span>
     </button>
   );
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioApiError, runAudio } from "../api";
@@ -97,6 +98,7 @@ export function useEditGeneration({
     audioOptionValues: AudioOptionValues;
     sttRepo: string | null;
   }) {
+  const t = useT();
   const source = useAudioEditStore((state) => state.source);
   const transcript = useAudioEditStore((state) => state.transcript);
   const transcriptFor = useAudioEditStore((state) => state.transcriptFor);
@@ -241,7 +243,7 @@ export function useEditGeneration({
     mode,
     delivery,
     panelError: toolRequest.error,
-  });
+  }, t);
   const runAction = useCallback(
     (id: EditBlockerActionId) => {
       switch (id) {
@@ -304,7 +306,7 @@ export function useEditGeneration({
       finishEarly();
       setAdvancedOpen(true);
       toast.error(
-        `Set ${missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ")} in Advanced before generating.`,
+        t("audioPage.setOptionsBeforeGenerating", { options: missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ") }),
       );
       return;
     }
@@ -349,7 +351,7 @@ export function useEditGeneration({
           ? REFERENCE_EXPIRED_MESSAGE
           : error instanceof Error
             ? error.message
-            : "Editing the recording failed.";
+            : t("audioPage.editingTheRecordingFailed");
         setGenerationError(message);
         if (!expired) toast.error(message);
         await refreshStatus();
@@ -364,6 +366,7 @@ export function useEditGeneration({
         replayQueuedTtsPick();
     }
   }, [
+    t,
     adapter,
     inputBlocker,
     busyRef,

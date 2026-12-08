@@ -15,6 +15,7 @@ import {
   apiExampleLanguage,
   apiExampleShikiLanguage,
 } from "../api-sampling-example";
+import { useT } from "@/i18n";
 
 export interface ApiExampleChoices {
   language: ApiExampleLanguage;
@@ -59,15 +60,16 @@ export function ApiExampleBox({
   fitContent?: boolean;
   hasRealKey?: boolean;
 }) {
+  const t = useT();
   return (
     <ExampleCodeBox
       code={code}
       language={apiExampleShikiLanguage(choices.language, choices.os)}
-      label="Example request"
+      label={t("apiMonitorPage.exampleRequest")}
       redactFromReload={hasRealKey}
       pills={
         <ExampleToggle
-          label="Language"
+          label={t("apiMonitorPage.language")}
           value={choices.language}
           options={API_EXAMPLE_LANGUAGES}
           onChange={choices.setLanguage}

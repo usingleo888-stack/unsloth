@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AnalysisColumnStat } from "./executions-view-helpers";
+import { useT } from "@/i18n";
 
 type ExecutionColumnsTabProps = {
   analysisColumns: AnalysisColumnStat[];
@@ -19,22 +20,23 @@ type ExecutionColumnsTabProps = {
 export function ExecutionColumnsTab({
   analysisColumns,
 }: ExecutionColumnsTabProps): ReactElement {
+  const t = useT();
   return (
     <div className="mt-3 rounded-lg border p-3">
-      <p className="mb-2 text-sm font-semibold">Column statistics</p>
+      <p className="mb-2 text-sm font-semibold">{t("recipeStudioPage.columnStatistics")}</p>
       {analysisColumns.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No column statistics yet.</p>
+        <p className="text-xs text-muted-foreground">{t("recipeStudioPage.noColumnStatisticsYet")}</p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Column</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Data type</TableHead>
-              <TableHead>Unique</TableHead>
-              <TableHead>Nulls</TableHead>
-              <TableHead>Input tok avg</TableHead>
-              <TableHead>Output tok avg</TableHead>
+              <TableHead>{t("recipeStudioPage.column")}</TableHead>
+              <TableHead>{t("recipeStudioPage.type")}</TableHead>
+              <TableHead>{t("recipeStudioPage.dataType")}</TableHead>
+              <TableHead>{t("recipeStudioPage.unique")}</TableHead>
+              <TableHead>{t("recipeStudioPage.nulls")}</TableHead>
+              <TableHead>{t("recipeStudioPage.inputTokAvg")}</TableHead>
+              <TableHead>{t("recipeStudioPage.outputTokAvg")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

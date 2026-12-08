@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -61,6 +62,7 @@ export function StemMixer({
   onSend,
   active,
 }: StemMixerProps) {
+  const t = useT();
   const [mix, dispatch] = useReducer(
     stemMixerReducer,
     INITIAL_STEM_MIXER_STATE,
@@ -119,13 +121,13 @@ export function StemMixer({
     }
   };
 
-  const status = loadingCount > 0 ? "Loading stems…" : "";
+  const status = loadingCount > 0 ? t("audioPage.loadingStemsPending") : "";
 
   return (
     <section
       // biome-ignore lint/a11y/noNoninteractiveTabindex: the mixer is a keyboard target for Space/K and the arrows.
       tabIndex={0}
-      aria-label="Stem mixer"
+      aria-label={t("audioPage.stemMixer")}
       onKeyDown={handleKeyDown}
       className={cn(
         CLIPS_TOP_ROW,
@@ -142,8 +144,8 @@ export function StemMixer({
           variant="ghost"
           size="icon"
           className={cn(CLIP_PLAY_BUTTON, CLIP_ICON_COLUMN)}
-          title={playing ? "Pause" : "Play all stems"}
-          aria-label={playing ? "Pause stems" : "Play stems"}
+          title={playing ? t("audioPage.pause") : t("audioPage.playAllStems")}
+          aria-label={playing ? t("audioPage.pauseStems") : t("audioPage.playStems")}
           disabled={!ready}
           onClick={toggle}
         >
@@ -171,8 +173,8 @@ export function StemMixer({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Download all stems"
-            title="Download all"
+            aria-label={t("audioPage.downloadAllStems")}
+            title={t("audioPage.downloadAll")}
             className="size-[calc(32px*var(--ui-space-scale,1))] shrink-0 rounded-full text-muted-foreground hover:text-foreground"
             disabled={stems.some((stem) => !stem.src)}
             onClick={onDownloadAll}
@@ -186,8 +188,8 @@ export function StemMixer({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Send a stem to"
-                  title="Send to"
+                  aria-label={t("audioPage.sendAStemTo")}
+                  title={t("audioPage.sendTo")}
                   className="size-[calc(32px*var(--ui-space-scale,1))] shrink-0 rounded-full text-muted-foreground hover:text-foreground"
                 >
                   <ArrowUpIcon strokeWidth={1.75} className="size-4" />
@@ -261,8 +263,8 @@ export function StemMixer({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  title={`Solo ${stem.label}`}
-                  aria-label={`Solo ${stem.label}`}
+                  title={t("audioPage.soloNamed", { name: stem.label })}
+                  aria-label={t("audioPage.soloNamed", { name: stem.label })}
                   aria-pressed={level.solo}
                   className="size-[calc(24px*var(--ui-space-scale,1))] text-muted-foreground aria-pressed:bg-action aria-pressed:text-background"
                   onClick={() =>
@@ -275,8 +277,8 @@ export function StemMixer({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  title={`Mute ${stem.label}`}
-                  aria-label={`Mute ${stem.label}`}
+                  title={t("audioPage.muteNamed", { name: stem.label })}
+                  aria-label={t("audioPage.muteNamed", { name: stem.label })}
                   aria-pressed={level.muted}
                   className="size-[calc(24px*var(--ui-space-scale,1))] text-muted-foreground aria-pressed:bg-action aria-pressed:text-background"
                   onClick={() =>
@@ -294,8 +296,8 @@ export function StemMixer({
                   max={100}
                   step={1}
                   value={[percent]}
-                  aria-label={`${stem.label} volume`}
-                  thumbValueText={(value) => `${stem.label} volume ${value} %`}
+                  aria-label={t("audioPage.stemVolumeNamed", { name: stem.label })}
+                  thumbValueText={(value) => t("audioPage.stemVolumeValue", { name: stem.label, value: value })}
                   onValueChange={([value]) =>
                     dispatch({
                       type: "setVolume",
@@ -308,8 +310,8 @@ export function StemMixer({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  title={`Download ${stem.label}`}
-                  aria-label={`Download ${stem.label}`}
+                  title={t("audioPage.downloadNamed", { name: stem.label })}
+                  aria-label={t("audioPage.downloadNamed", { name: stem.label })}
                   className="size-[calc(24px*var(--ui-space-scale,1))] text-muted-foreground"
                   disabled={!stem.src}
                   onClick={() => onDownloadStem(stem.clipId)}

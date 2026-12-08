@@ -49,6 +49,6 @@ test("only an adapter export may start on an adapter-only host", () => {
 });
 
 test("the adapter-only notice is not the destructive Export unavailable banner", () => {
-  assert.match(page, /<AlertTitle>Adapter export only<\/AlertTitle>/);
+  assert.match(page, /<AlertTitle>\{t\("exportPage\.adapterExportOnly"\)\}<\/AlertTitle>/);
   assert.match(page, /\{exportUnsupported && !adapterExportOnly && \(\s*<Alert variant="destructive">/);
 });

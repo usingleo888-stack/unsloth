@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";;
 import {
   type DragEvent,
   type ReactNode,
@@ -240,6 +241,7 @@ function FolderPickButton({
   disabled: boolean;
   onPick: () => void;
 }) {
+  const localize = useT();
   return (
     <Tooltip>
       <TooltipTrigger asChild={true}>
@@ -247,7 +249,7 @@ function FolderPickButton({
           type="button"
           size="icon"
           variant="outline"
-          aria-label="Add a folder of images"
+          aria-label={localize("imagesPage.addAFolderOfImages")}
           className="size-8 shrink-0"
           onClick={onPick}
           disabled={disabled}
@@ -255,7 +257,7 @@ function FolderPickButton({
           <HugeiconsIcon icon={FolderAddIcon} className="size-3.5" />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Add a whole folder of images</TooltipContent>
+      <TooltipContent>{localize("imagesPage.addAWholeFolderOfImages")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -276,6 +278,7 @@ function FieldLabel({
 }
 
 function FamilyFacts({ family, baseModel }: { family?: FamilyPreset; baseModel?: string }) {
+  const localize = useT();
   if (!family) return null;
   const facts = resolveDiffusionTrainingFacts(family, baseModel);
   const hasChips = Boolean(facts.params || facts.qlora_vram_gb || facts.gated);
@@ -296,7 +299,7 @@ function FamilyFacts({ family, baseModel }: { family?: FamilyPreset; baseModel?:
         ) : null}
         {facts.qlora_vram_gb != null ? (
           <Badge variant="secondary" className="font-normal">
-            QLoRA {facts.qlora_vram_gb}GB+ VRAM
+            {localize("imagesPage.qloraVram", { gb: facts.qlora_vram_gb })}
           </Badge>
         ) : null}
         {facts.gated ? (
@@ -304,13 +307,13 @@ function FamilyFacts({ family, baseModel }: { family?: FamilyPreset; baseModel?:
             variant="secondary"
             className="bg-muted font-normal text-muted-foreground"
           >
-            Gated
+            {localize("imagesPage.gated")}
           </Badge>
         ) : null}
       </div>
       {(facts.gated || facts.note) && (
         <p className="text-ui-11 leading-snug text-muted-foreground">
-          {facts.gated ? "Needs its license and your HF token." : null}
+          {facts.gated ? localize("imagesPage.needsItsLicenseAndYourHFToken") : null}
           {facts.gated && facts.note ? " " : null}
           {facts.note}
         </p>
@@ -442,6 +445,8 @@ export function DiffusionTrainPanel({
   // Video-family adapters bake into the video loader instead; absent = no Deploy for them.
   onDeployVideo?: (args: AdapterDeployRequest) => void;
 }) {
+  const t = useT();
+  const localize = useT();
   const [info, setInfo] = useState<DiffusionTrainingInfo | null>(null);
   const [infoLoadState, setInfoLoadState] = useState<
     "idle" | "loading" | "loaded" | "failed"
@@ -662,7 +667,7 @@ export function DiffusionTrainPanel({
           setInstancePrompt(ex.suggested_trigger);
         }
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Import failed");
+        toast.error(e instanceof Error ? e.message : translate("imagesPage.importFailed"));
       } finally {
         setImportingId(null);
       }
@@ -966,7 +971,7 @@ export function DiffusionTrainPanel({
     status?.status === "stopped" &&
     Boolean(status?.lora_path) &&
     status.job_id !== dismissedJobId;
-  const runProgress = diffusionTrainingProgress(status);
+  const runProgress = diffusionTrainingProgress(status, localize);
   const blockSwapSummary = diffusionBlockSwapSummary(status?.block_swap);
 
   const stopRequested = running && stopRequestedLocal;
@@ -1018,8 +1023,8 @@ export function DiffusionTrainPanel({
   const takenNameUnlisted =
     takenName !== null && (info?.continuation_dataset_names ?? []).includes(takenName);
   const takenNameMessage = takenNameUnlisted
-    ? `A folder named "${takenName}" already exists but holds no images or clips yet, so it is not in the list. Add to it, or choose another name.`
-    : `A set named "${takenName}" already exists. Pick it in the list above to add to it, or choose another name.`;
+    ? localize("imagesPage.aFolderNamedAlreadyExistsBut", { value1: takenName })
+    : localize("imagesPage.aSetNamedAlreadyExistsPick", { value1: takenName });
   useEffect(() => {
     if (!uploadMode || continuingUploadName || uploadNameEdited.current) return;
     setUploadName((current) =>
@@ -1083,7 +1088,7 @@ export function DiffusionTrainPanel({
         if (opened) applyRunSelection(opened);
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load that run");
+      toast.error(e instanceof Error ? e.message : translate("imagesPage.couldNotLoadThatRun"));
     }
   }, [families, applyRunSelection]);
 
@@ -1104,7 +1109,7 @@ export function DiffusionTrainPanel({
     async (name: string, picked: File[], createOnly = false) => {
       if (picked.length === 0) return;  // the picker was cancelled
       if (!name) {
-        toast.error("Give the dataset a folder name, e.g. my-style-photos.");
+        toast.error(translate("imagesPage.giveTheDatasetAFolderName"));
         return;
       }
       const { files, skipped, collisions } = selectDatasetFiles(picked);
@@ -1132,7 +1137,7 @@ export function DiffusionTrainPanel({
         return;
       }
       if (uploadInFlight.current) {
-        toast.error("An upload is already running. Wait for it to finish, then try again.");
+        toast.error(translate("imagesPage.anUploadIsAlreadyRunningWait"));
         return;
       }
       uploadInFlight.current = true;
@@ -1146,7 +1151,7 @@ export function DiffusionTrainPanel({
         } catch (e) {
           toast.error(
             "Could not read the upload size limit, so nothing was uploaded: " +
-              `${e instanceof Error ? e.message : "the limit could not be read"}. Try again.`,
+              `${e instanceof Error ? e.message : translate("imagesPage.theLimitCouldNotBeRead")}. Try again.`,
           );
           return;
         }
@@ -1165,7 +1170,7 @@ export function DiffusionTrainPanel({
           const known = await refreshInfo();
           if (!known) {
             toast.error(
-              "Could not read the dataset list, so nothing was uploaded. Try again.",
+              translate("imagesPage.couldNotReadTheDatasetList"),
             );
             return;
           }
@@ -1181,7 +1186,7 @@ export function DiffusionTrainPanel({
             } catch (e) {
               toast.error(
                 `Could not read what "${folder.name}" already holds, so nothing was uploaded: ` +
-                  `${e instanceof Error ? e.message : "the dataset could not be listed"}. Try again.`,
+                  `${e instanceof Error ? e.message : translate("imagesPage.theDatasetCouldNotBeListed")}. Try again.`,
               );
               return;
             }
@@ -1204,7 +1209,7 @@ export function DiffusionTrainPanel({
             res = await uploadDiffusionDataset(name, chunk);
             sent += res.uploaded;
           } catch (e) {
-            stopped = e instanceof Error ? e.message : "upload failed";
+            stopped = e instanceof Error ? e.message : translate("imagesPage.uploadFailed");
             break;
           }
         }
@@ -1246,7 +1251,7 @@ export function DiffusionTrainPanel({
         setDataset(res.name);
         setGridRefresh((k) => k + 1);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Upload failed");
+        toast.error(e instanceof Error ? e.message : translate("imagesPage.uploadFailed2"));
       } finally {
         uploadInFlight.current = false;
         setUploading(false);
@@ -1270,11 +1275,11 @@ export function DiffusionTrainPanel({
       event.preventDefault();
       setDropActive(false);
       if (namesLoading) {
-        toast.error("Your image sets are still loading. Drop again in a moment.");
+        toast.error(translate("imagesPage.yourImageSetsAreStillLoading"));
         return;
       }
       if (namesUnavailable) {
-        toast.error("Could not load your image sets. Retry before dropping files.");
+        toast.error(translate("imagesPage.couldNotLoadYourImageSets"));
         return;
       }
       if (takenName) {
@@ -1282,7 +1287,7 @@ export function DiffusionTrainPanel({
         return;
       }
       if (uploadInFlight.current) {
-        toast.error("An upload is already running. Wait for it to finish, then drop again.");
+        toast.error(translate("imagesPage.anUploadIsAlreadyRunningWait2"));
         return;
       }
       let dropped: File[];
@@ -1302,7 +1307,7 @@ export function DiffusionTrainPanel({
         setUploading(false);
       }
       if (dropped.length === 0) {
-        toast.error("That drop had no files in it.");
+        toast.error(translate("imagesPage.thatDropHadNoFilesInIt"));
         return;
       }
       await uploadTo(dropTarget, dropped, createsDataset);
@@ -1321,15 +1326,15 @@ export function DiffusionTrainPanel({
   const onStart = useCallback(async () => {
     const baseModel = (effectiveBase === CUSTOM_BASE ? customBase : effectiveBase).trim();
     if (!baseModel) {
-      toast.error("Pick a base model (or fill in the custom repo/path).");
+      toast.error(translate("imagesPage.pickABaseModelOrFill"));
       return;
     }
     if (dataset === UPLOAD_DATASET) {
-      toast.error("Upload your training images first (or pick an existing dataset).");
+      toast.error(translate("imagesPage.uploadYourTrainingImagesFirstOr"));
       return;
     }
     if (!outputDir.trim()) {
-      toast.error("Name the adapter (this becomes its folder under Unsloth outputs).");
+      toast.error(translate("imagesPage.nameTheAdapterThisBecomesIts"));
       return;
     }
     // The backend silently skips uncaptioned images when instance_prompt is empty.
@@ -1349,26 +1354,26 @@ export function DiffusionTrainPanel({
       return;
     }
     if (durationUnit === "epochs") {
-      if (epochs < 1) return toast.error("Epochs must be at least 1.");
+      if (epochs < 1) return toast.error(translate("imagesPage.epochsMustBeAtLeast"));
     } else if (steps < 1) {
-      return toast.error("Steps must be at least 1.");
+      return toast.error(translate("imagesPage.stepsMustBeAtLeast"));
     }
-    if (rank < 1) return toast.error("LoRA rank must be at least 1.");
+    if (rank < 1) return toast.error(translate("imagesPage.loRARankMustBeAtLeast"));
     if (resolution < 64 || resolution % 8 !== 0) {
-      return toast.error("Resolution must be a multiple of 8 and at least 64.");
+      return toast.error(translate("imagesPage.resolutionMustBeAMultipleOf"));
     }
-    if (batchSize < 1) return toast.error("Batch size must be at least 1.");
-    if (gradAccum < 1) return toast.error("Gradient accumulation must be at least 1.");
-    if (learningRate <= 0) return toast.error("Learning rate must be greater than 0.");
-    if (lrWarmupSteps < 0) return toast.error("Warmup steps cannot be negative.");
+    if (batchSize < 1) return toast.error(translate("imagesPage.batchSizeMustBeAtLeast"));
+    if (gradAccum < 1) return toast.error(translate("imagesPage.gradientAccumulationMustBeAtLeast"));
+    if (learningRate <= 0) return toast.error(translate("imagesPage.learningRateMustBeGreaterThan"));
+    if (lrWarmupSteps < 0) return toast.error(translate("imagesPage.warmupStepsCannotBeNegative"));
     if (supportsCfgDropout && !(cfgDropout >= 0 && cfgDropout <= 1)) {
-      return toast.error("Caption dropout must be between 0 and 1.");
+      return toast.error(translate("imagesPage.captionDropoutMustBeBetweenAnd"));
     }
     if (!(loraDropout >= 0 && loraDropout < 1)) {
-      return toast.error("LoRA dropout must be at least 0 and below 1.");
+      return toast.error(translate("imagesPage.loRADropoutMustBeAtLeastAndBelow"));
     }
     if (supportsFlowShift && flowShiftMode === "custom" && !(flowShift > 0)) {
-      return toast.error("Timestep shift must be greater than 0.");
+      return toast.error(translate("imagesPage.timestepShiftMustBeGreaterThan"));
     }
     setStarting(true);
     setStopRequestedLocal(false);
@@ -1411,10 +1416,10 @@ export function DiffusionTrainPanel({
         block_swap: diffusionBlockSwapPayload(blockSwapApplies, blockSwapMode, blockSwapCount),
         hf_token: hfApiToken(getHfToken()) || undefined,
       });
-      toast.success("Preparing training…");
+      toast.success(translate("imagesPage.preparingTraining"));
       void poll();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to start training");
+      toast.error(e instanceof Error ? e.message : translate("imagesPage.failedToStartTraining"));
     } finally {
       setStarting(false);
     }
@@ -1486,12 +1491,12 @@ export function DiffusionTrainPanel({
         setDismissedJobId(null);
         toast.success(
           detail.checkpoint_step != null
-            ? `Resuming from step ${detail.checkpoint_step}`
-            : "Resuming training",
+            ? translate("imagesPage.resumingFromStep", { value1: detail.checkpoint_step })
+            : translate("imagesPage.resumingTraining"),
         );
         void poll();
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to resume training");
+        toast.error(e instanceof Error ? e.message : translate("imagesPage.failedToResumeTraining"));
       } finally {
         setResumingJobId(null);
       }
@@ -1507,13 +1512,13 @@ export function DiffusionTrainPanel({
         await stopDiffusionTraining(save);
         toast.success(
           save
-            ? "Stop requested; saving the adapter after the current step."
-            : "Stop requested; discarding this run after the current step.",
+            ? translate("imagesPage.stopRequestedSavingTheAdapterAfter")
+            : translate("imagesPage.stopRequestedDiscardingThisRunAfter"),
         );
         void poll();
       } catch (e) {
         setStopRequestedLocal(false);
-        toast.error(e instanceof Error ? e.message : "Failed to stop training");
+        toast.error(e instanceof Error ? e.message : translate("imagesPage.failedToStopTraining"));
       }
     },
     [poll],
@@ -1529,7 +1534,7 @@ export function DiffusionTrainPanel({
     [isVideoFamily, onDeployVideo],
   );
   const deployLabel = (famName: string) =>
-    isVideoFamily(famName) ? "Deploy to Video" : "Deploy to Create";
+    isVideoFamily(famName) ? localize("imagesPage.deployToVideo") : localize("imagesPage.deployToCreate");
 
   const navigate = useNavigate();
   const exportAdapter = useCallback(
@@ -1540,7 +1545,7 @@ export function DiffusionTrainPanel({
     (run: DiffusionDeployRun) => {
       const request = diffusionDeployRequest(info?.families, run);
       if (!request) {
-        toast.error("Could not determine the base model to load for this adapter.");
+        toast.error(translate("imagesPage.couldNotDetermineTheBaseModel"));
         return;
       }
       (isVideoFamily(request.family) ? onDeployVideo : onDeploy)?.(request);
@@ -1597,12 +1602,11 @@ export function DiffusionTrainPanel({
       <FieldLabel
         hint={
           <>
-            How long the run trains. Steps count optimizer updates; epochs count full
-            passes over your images. 500&ndash;1500 steps suits most small sets.
+            {localize("imagesPage.howLongTheRunTrainsSteps")}
           </>
         }
       >
-        {durationUnit === "epochs" ? "Epochs" : "Steps"}
+        {durationUnit === "epochs" ? t("imagesPage.epochs") : localize("imagesPage.steps")}
       </FieldLabel>
       <div className="flex gap-1.5">
         <Input
@@ -1626,13 +1630,13 @@ export function DiffusionTrainPanel({
         >
           <SelectTrigger
             className="h-8 w-24 pr-2.5 text-xs [&_svg]:size-3.5"
-            aria-label="Run length unit"
+            aria-label={localize("imagesPage.runLengthUnit")}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="steps">Steps</SelectItem>
-            <SelectItem value="epochs">Epochs</SelectItem>
+            <SelectItem value="steps">{localize("imagesPage.steps")}</SelectItem>
+            <SelectItem value="epochs">{localize("imagesPage.epochs")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -1648,7 +1652,7 @@ export function DiffusionTrainPanel({
     m: "nf4" | "bf16" | "int8" | "fp8" | "mxfp8" | "auto",
   ): string => {
     if (m === "auto") return "Auto";
-    if (m === "nf4") return "NF4 (bitsandbytes, not NVFP4)";
+    if (m === "nf4") return localize("imagesPage.nF4BitsandbytesNotNVFP4");
     if (m === "bf16") return "bf16 (fastest)";
     if (m === "int8") return "int8";
     if (m === "mxfp8") return "mxfp8 (Blackwell)";
@@ -1660,56 +1664,56 @@ export function DiffusionTrainPanel({
     <div className="@container flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-x-6 gap-y-5 @min-[324px]:grid-cols-2 @min-[498px]:grid-cols-3">
         {durationField}
-        {numberField("LoRA rank", rank, setRank, 1, {
-          hint: "How much the adapter can learn. Higher captures more detail and makes a bigger file; 16 suits most styles, 32+ for complex subjects.",
+        {numberField(localize("imagesPage.loRARank"), rank, setRank, 1, {
+          hint: localize("imagesPage.howMuchTheAdapterCanLearn"),
         })}
         {numberField("Resolution", resolution, setResolution, 512, {
           min: 64,
           step: 64,
-          hint: "The pixel size images train at, in multiples of 64. Higher is sharper and costs noticeably more VRAM.",
+          hint: localize("imagesPage.thePixelSizeImagesTrainAt"),
         })}
         {!batchIsFixed &&
           numberField("Batch", batchSize, setBatchSize, 1, {
-            hint: "Images trained on per step. Higher is faster per image and needs more VRAM.",
+            hint: localize("imagesPage.imagesTrainedOnPerStepHigher"),
           })}
-        {numberField("Grad accumulation", gradAccum, setGradAccum, 1, {
+        {numberField(localize("imagesPage.gradAccumulation"), gradAccum, setGradAccum, 1, {
           hint: batchIsFixed
-            ? "Collects this many clips before each update. This model trains one clip at a time, so this is the only way to raise the effective batch."
-            : "Collects this many batches before each update, for the effect of a larger batch without the VRAM. Effective batch = Batch x Grad accumulation.",
+            ? localize("imagesPage.collectsThisManyClipsBeforeEach")
+            : localize("imagesPage.collectsThisManyBatchesBeforeEach"),
         })}
         {numberField("Seed", seed, setSeed, 42, {
           min: 0,
-          hint: "Fixes the run's randomness, so the same settings and images reproduce the same LoRA.",
+          hint: localize("imagesPage.fixesTheRunSRandomnessSo"),
         })}
         {supportsCheckpoints &&
-          numberField("Checkpoint every", saveSteps, setSaveSteps, 0, {
+          numberField(localize("imagesPage.checkpointEvery"), saveSteps, setSaveSteps, 0, {
             min: 0,
-            hint: "Saves a resume point every this many steps, so a crash or a shutdown can be picked up where it left off. 0 turns it off; stopping and saving always leaves one either way.",
+            hint: localize("imagesPage.savesAResumePointEveryThis"),
           })}
         {supportsSamples &&
-          numberField("Sample every", sampleEvery, setSampleEvery, 0, {
+          numberField(localize("imagesPage.sampleEvery"), sampleEvery, setSampleEvery, 0, {
             min: 0,
-            hint: "Renders preview images with the same prompts and seeds every this many steps, so you can see when the LoRA has learned the subject and when it starts to overfit. 0 turns it off; each round adds a few seconds.",
+            hint: localize("imagesPage.rendersPreviewImagesWithTheSame"),
           })}
         {supportsCheckpoints &&
           saveSteps > 0 &&
-          numberField("Keep checkpoints", saveTotalLimit, setSaveTotalLimit, 2, {
+          numberField(localize("imagesPage.keepCheckpoints"), saveTotalLimit, setSaveTotalLimit, 2, {
             min: 0,
             markDirty: keepFamilyDefaults,
-            hint: "How many checkpoints to keep while training; older ones are deleted as new ones are saved. 0 keeps every checkpoint and moves them into a completed-checkpoints folder in the output directory when training finishes.",
+            hint: localize("imagesPage.howManyCheckpointsToKeepWhile"),
           })}
       </div>
 
       {supportsSamples && sampleEvery > 0 && (
         <div className={fieldClass}>
           <FieldLabel
-            hint={`One prompt per line, up to ${MAX_SAMPLE_PROMPTS}; each renders one image. Leave empty to use the trigger prompt or the first caption.`}
+            hint={localize("imagesPage.onePromptPerLineUpTo", { value1: MAX_SAMPLE_PROMPTS })}
           >
-            Sample prompts
+            {localize("imagesPage.samplePrompts")}
           </FieldLabel>
           <Textarea
             value={samplePromptsText}
-            placeholder={instancePrompt.trim() || "a photo in mystyle"}
+            placeholder={instancePrompt.trim() || localize("imagesPage.aPhotoInMystyle")}
             onChange={(e) => setSamplePromptsText(e.target.value)}
             rows={2}
             className="min-h-0 text-xs"
@@ -1718,14 +1722,14 @@ export function DiffusionTrainPanel({
       )}
 
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 @min-[324px]:grid-cols-2 @min-[498px]:grid-cols-3">
-        {numberField("Learning rate", learningRate, setLearningRate, 0.0001, {
+        {numberField(localize("imagesPage.learningRate"), learningRate, setLearningRate, 0.0001, {
           min: 0,
           step: 0.00001,
-          hint: "How big each update is. Too high burns the style in and adds artifacts; too low barely learns. 0.0001 is a safe start.",
+          hint: localize("imagesPage.howBigEachUpdateIsToo"),
         })}
         <div className={fieldClass}>
-          <FieldLabel hint="How the learning rate moves over the run. Constant is fine for most runs; a decay can help a long one settle.">
-            LR schedule
+          <FieldLabel hint={localize("imagesPage.howTheLearningRateMovesOver")}>
+            {localize("imagesPage.lRSchedule")}
           </FieldLabel>
           <Select
             value={lrScheduler}
@@ -1734,21 +1738,21 @@ export function DiffusionTrainPanel({
               setLrScheduler(v as LrScheduler);
             }}
           >
-            <SelectTrigger className={selectClass} aria-label="LR schedule">
+            <SelectTrigger className={selectClass} aria-label={localize("imagesPage.lRSchedule")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="constant">Constant</SelectItem>
-              <SelectItem value="constant_with_warmup">Constant + warmup</SelectItem>
-              <SelectItem value="cosine">Cosine decay</SelectItem>
-              <SelectItem value="linear">Linear decay</SelectItem>
+              <SelectItem value="constant">{localize("imagesPage.constant")}</SelectItem>
+              <SelectItem value="constant_with_warmup">{localize("imagesPage.constantWarmup")}</SelectItem>
+              <SelectItem value="cosine">{localize("imagesPage.cosineDecay")}</SelectItem>
+              <SelectItem value="linear">{localize("imagesPage.linearDecay")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         {lrScheduler !== "constant" &&
-          numberField("Warmup steps", lrWarmupSteps, setLrWarmupSteps, 0, {
+          numberField(localize("imagesPage.warmupSteps"), lrWarmupSteps, setLrWarmupSteps, 0, {
             min: 0,
-            hint: "Ramps the learning rate up over the first steps instead of starting at full size.",
+            hint: localize("imagesPage.rampsTheLearningRateUpOver"),
             markDirty: () => {
               lrScheduleDirty.current = true;
             },
@@ -1757,106 +1761,106 @@ export function DiffusionTrainPanel({
 
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 @min-[324px]:grid-cols-2 @min-[498px]:grid-cols-3">
         <div className={fieldClass}>
-          <FieldLabel hint="Recomputes activations instead of holding them in memory: less VRAM, slightly slower steps.">
-            Gradient checkpointing
+          <FieldLabel hint={localize("imagesPage.recomputesActivationsInsteadOfHoldingThem")}>
+            {localize("imagesPage.gradientCheckpointing")}
           </FieldLabel>
           <Select
             value={gradCheckpoint ? "on" : "off"}
             onValueChange={(v) => setGradCheckpoint(v === "on")}
           >
-            <SelectTrigger className={selectClass} aria-label="Gradient checkpointing">
+            <SelectTrigger className={selectClass} aria-label={localize("imagesPage.gradientCheckpointing")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="on">On (less VRAM)</SelectItem>
-              <SelectItem value="off">Off (faster steps)</SelectItem>
+              <SelectItem value="on">{localize("imagesPage.onLessVRAM")}</SelectItem>
+              <SelectItem value="off">{localize("imagesPage.offFasterSteps")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         {supportsBucketing && (
           <div className={fieldClass}>
-            <FieldLabel hint="Trains each image at the same pixel count but its own shape (portrait, landscape or square), so non-square photos are not cropped square.">
-              Aspect ratio buckets
+            <FieldLabel hint={localize("imagesPage.trainsEachImageAtTheSame")}>
+              {localize("imagesPage.aspectRatioBuckets")}
             </FieldLabel>
             <Select
               value={bucketing ? "on" : "off"}
               onValueChange={(v) => setBucketing(v === "on")}
             >
-              <SelectTrigger className={selectClass} aria-label="Aspect ratio buckets">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.aspectRatioBuckets")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="on">On (keep aspect)</SelectItem>
-                <SelectItem value="off">Off (square crop)</SelectItem>
+                <SelectItem value="on">{localize("imagesPage.onKeepAspect")}</SelectItem>
+                <SelectItem value="off">{localize("imagesPage.offSquareCrop")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {!isH3 && !isH3Image && (
           <div className={fieldClass}>
-            <FieldLabel hint="Mirrors images left-right at random for extra variety. Leave off for text, logos or subjects with one-sided features (a side parting, a scar); try on for styles and symmetric subjects.">
-              Random flip
+            <FieldLabel hint={localize("imagesPage.mirrorsImagesLeftRightAtRandom")}>
+              {localize("imagesPage.randomFlip")}
             </FieldLabel>
             <Select
               value={randomFlip ? "on" : "off"}
               onValueChange={(v) => setRandomFlip(v === "on")}
             >
-              <SelectTrigger className={selectClass} aria-label="Random flip">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.randomFlip")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="off">Off</SelectItem>
-                <SelectItem value="on">On (mirror images)</SelectItem>
+                <SelectItem value="off">{localize("imagesPage.off")}</SelectItem>
+                <SelectItem value="on">{localize("imagesPage.onMirrorImages")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {supportsCfgDropout &&
-          numberField("Caption dropout", cfgDropout, setCfgDropout, 0, {
+          numberField(localize("imagesPage.captionDropout"), cfgDropout, setCfgDropout, 0, {
             min: 0,
             markDirty: keepFamilyDefaults,
             step: 0.05,
-            hint: "The chance each image trains with an empty prompt instead of its caption. 0.05 to 0.1 can help a LoRA respond to guidance (CFG) without overfitting to the exact caption; 0 turns it off.",
+            hint: localize("imagesPage.theChanceEachImageTrainsWith"),
           })}
-        {numberField("LoRA dropout", loraDropout, setLoraDropout, 0, {
+        {numberField(localize("imagesPage.loRADropout"), loraDropout, setLoraDropout, 0, {
           min: 0,
           markDirty: keepFamilyDefaults,
           step: 0.05,
-          hint: "Randomly drops part of the LoRA's input each step, a light guard against memorising a small dataset. 0 (off) is the usual choice; try 0.05 to 0.1 if results copy the training images too closely.",
+          hint: localize("imagesPage.randomlyDropsPartOfTheLoRA"),
         })}
         {supportsFlowShift && (
           <div className={fieldClass}>
-            <FieldLabel hint="Which noise levels training spends its steps on. Default follows the model's own schedule (Qwen-Image and LTX-2 match the one they generate with). Custom sets the shift directly: higher favours composition and layout, lower fine detail.">
-              Timestep shift
+            <FieldLabel hint={localize("imagesPage.whichNoiseLevelsTrainingSpendsIts")}>
+              {localize("imagesPage.timestepShift")}
             </FieldLabel>
             <Select
               value={flowShiftMode}
               onValueChange={(v) => setFlowShiftMode(v as "default" | "custom")}
             >
-              <SelectTrigger className={selectClass} aria-label="Timestep shift">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.timestepShift")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="default">Default</SelectItem>
-                <SelectItem value="custom">Custom</SelectItem>
+                <SelectItem value="default">{localize("imagesPage.default")}</SelectItem>
+                <SelectItem value="custom">{localize("imagesPage.custom")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {supportsFlowShift &&
           flowShiftMode === "custom" &&
-          numberField("Shift value", flowShift, setFlowShift, 3, {
+          numberField(localize("imagesPage.shiftValue"), flowShift, setFlowShift, 3, {
             min: 0.1,
             step: 0.5,
             markDirty: keepFamilyDefaults,
-            hint: "1 is no shift; around 3 suits most image models.",
+            hint: localize("imagesPage.isNoShiftAroundSuitsMostImageModels"),
           })}
 
         {isDiT ? (
           <div className={fieldClass}>
-            <FieldLabel hint="How the frozen base is quantised while the LoRA trains. Auto picks the best fit for your GPU; NF4 uses the least VRAM. NF4 is the bitsandbytes 4-bit format QLoRA uses, not NVIDIA's NVFP4, which Studio runs for image and video generation only.">
-              Base precision
+            <FieldLabel hint={localize("imagesPage.howTheFrozenBaseIsQuantised")}>
+              {localize("imagesPage.basePrecision")}
             </FieldLabel>
             <Select
               value={basePrecision}
@@ -1866,7 +1870,7 @@ export function DiffusionTrainPanel({
               }}
               disabled={familyUntrainable}
             >
-              <SelectTrigger className={selectClass} aria-label="Base precision">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.basePrecision")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -1885,35 +1889,35 @@ export function DiffusionTrainPanel({
               <p className="text-ui-11 leading-snug text-muted-foreground">
                 {familyUntrainable
                   ?
-                    "This GPU cannot train this model family."
-                  : "This base is already 4-bit, so only nf4/auto apply."}
+                    localize("imagesPage.thisGPUCannotTrainThisModelFamily")
+                  : t("imagesPage.thisBaseIsAlready4Bit")}
               </p>
             )}
           </div>
         ) : (
           <div className={fieldClass}>
-            <FieldLabel hint="The mixed-precision mode for training math. bf16 is right for modern GPUs; fp16 is for older ones that lack it.">
-              Precision
+            <FieldLabel hint={localize("imagesPage.theMixedPrecisionModeForTraining")}>
+              {localize("imagesPage.precision")}
             </FieldLabel>
             <Select
               value={precision}
               onValueChange={(v) => setPrecision(v as "bf16" | "fp16" | "no")}
             >
-              <SelectTrigger className={selectClass} aria-label="Precision">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.precision")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="bf16">bf16 (default)</SelectItem>
-                <SelectItem value="fp16">fp16 (older GPUs)</SelectItem>
-                <SelectItem value="no">fp32 (no mixed)</SelectItem>
+                <SelectItem value="bf16">{localize("imagesPage.bf16Default")}</SelectItem>
+                <SelectItem value="fp16">{localize("imagesPage.fp16OlderGPUs")}</SelectItem>
+                <SelectItem value="no">{localize("imagesPage.fp32NoMixed")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {supportsCompile && (
           <div className={fieldClass}>
-            <FieldLabel hint="torch.compile the transformer. The first step is slower while it compiles, every step after is faster.">
-              Compile transformer
+            <FieldLabel hint={localize("imagesPage.torchCompileTheTransformerTheFirst")}>
+              {localize("imagesPage.compileTransformer")}
             </FieldLabel>
             <Select
               value={compileTransformer}
@@ -1921,43 +1925,43 @@ export function DiffusionTrainPanel({
                 setCompileTransformer(v as typeof compileTransformer)
               }
             >
-              <SelectTrigger className={selectClass} aria-label="Compile transformer">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.compileTransformer")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="auto">Auto</SelectItem>
-                <SelectItem value="on">On (faster after warmup)</SelectItem>
-                <SelectItem value="off">Off</SelectItem>
+                <SelectItem value="auto">{localize("imagesPage.auto")}</SelectItem>
+                <SelectItem value="on">{localize("imagesPage.onFasterAfterWarmup")}</SelectItem>
+                <SelectItem value="off">{localize("imagesPage.off")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {blockSwapApplies && (
           <div className={fieldClass}>
-            <FieldLabel hint="Keeps some transformer blocks in system RAM and streams them to the GPU each step, so a bf16 base bigger than your VRAM trains at full bf16 accuracy. Slower than fitting on the card; Auto swaps only as many blocks as needed.">
-              Block swap
+            <FieldLabel hint={localize("imagesPage.keepsSomeTransformerBlocksInSystem")}>
+              {localize("imagesPage.blockSwap")}
             </FieldLabel>
             <Select
               value={blockSwapMode}
               onValueChange={(v) => setBlockSwapMode(v as DiffusionBlockSwapMode)}
             >
-              <SelectTrigger className={selectClass} aria-label="Block swap">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.blockSwap")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="off">Off</SelectItem>
-                <SelectItem value="auto">Auto (as few as fit)</SelectItem>
-                <SelectItem value="count">Fixed number of blocks</SelectItem>
+                <SelectItem value="off">{localize("imagesPage.off")}</SelectItem>
+                <SelectItem value="auto">{localize("imagesPage.autoAsFewAsFit")}</SelectItem>
+                <SelectItem value="count">{localize("imagesPage.fixedNumberOfBlocks")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         )}
         {blockSwapApplies &&
           blockSwapMode === "count" &&
-          numberField("Blocks to swap", blockSwapCount, setBlockSwapCount, 8, {
+          numberField(localize("imagesPage.blocksToSwap"), blockSwapCount, setBlockSwapCount, 8, {
             min: 1,
             step: 1,
-            hint: "Blocks kept in system RAM. More blocks free more VRAM but each step is slower.",
+            hint: localize("imagesPage.blocksKeptInSystemRAMMore"),
           })}
       </div>
     </div>
@@ -1983,18 +1987,18 @@ export function DiffusionTrainPanel({
                   icon={TestTubeOutlineIcon}
                   className="size-[calc(18px*var(--ui-space-scale,1))] shrink-0"
                 />
-                Train a LoRA
+                {localize("imagesPage.trainALoRA")}
               </h2>
               <p className="text-xs leading-snug text-muted-foreground">
-                Teach a model a new style or subject.{" "}
+                {localize("imagesPage.teachAModelANewStyleOrSubject")}{" "}
                 <a
                   href={diffusionTrainGuideUrl(familyName, info?.families)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="Open the LoRA training guide in a new tab"
+                  aria-label={localize("imagesPage.openTheLoRATrainingGuideIn")}
                   className="text-primary underline"
                 >
-                  Guide
+                  {localize("imagesPage.guide")}
                 </a>
               </p>
             </div>
@@ -2010,8 +2014,8 @@ export function DiffusionTrainPanel({
           </div>
 
           <div className={fieldClass}>
-            <FieldLabel hint="The architecture you are training. Each family brings its own bases, starting hyperparameters and VRAM floor.">
-              Model family
+            <FieldLabel hint={localize("imagesPage.theArchitectureYouAreTrainingEach")}>
+              {localize("imagesPage.modelFamily")}
             </FieldLabel>
             <Select
               value={familyName}
@@ -2020,7 +2024,7 @@ export function DiffusionTrainPanel({
                 setFamilyName(v);
               }}
             >
-              <SelectTrigger className={selectClass} aria-label="Model family">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.modelFamily")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -2035,8 +2039,8 @@ export function DiffusionTrainPanel({
           </div>
 
           <div className={fieldClass}>
-            <FieldLabel hint="The exact checkpoint the LoRA trains against. A 4-bit (bnb) base needs the least VRAM; the dense one needs the most.">
-              Base model
+            <FieldLabel hint={localize("imagesPage.theExactCheckpointTheLoRATrains")}>
+              {localize("imagesPage.baseModel")}
             </FieldLabel>
             <Select
               value={effectiveBase}
@@ -2046,7 +2050,7 @@ export function DiffusionTrainPanel({
                 setBaseChoice(v);
               }}
             >
-              <SelectTrigger className={selectClass} aria-label="Base model">
+              <SelectTrigger className={selectClass} aria-label={localize("imagesPage.baseModel")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -2055,13 +2059,13 @@ export function DiffusionTrainPanel({
                     {repo}
                   </SelectItem>
                 ))}
-                <SelectItem value={CUSTOM_BASE}>Custom repo or local path...</SelectItem>
+                <SelectItem value={CUSTOM_BASE}>{localize("imagesPage.customRepoOrLocalPath")}</SelectItem>
               </SelectContent>
             </Select>
             {effectiveBase === CUSTOM_BASE && (
               <Input
                 value={customBase}
-                placeholder="Repo id or local folder"
+                placeholder={localize("imagesPage.repoIdOrLocalFolder")}
                 spellCheck={false}
                 onChange={(e) => {
                   modelPickedByUser.current = true;
@@ -2095,8 +2099,8 @@ export function DiffusionTrainPanel({
             }}
             onDrop={(e) => void onDrop(e)}
           >
-            <FieldLabel hint="The set the LoRA learns from. 10-50 images is plenty, and captions are optional.">
-              Training images
+            <FieldLabel hint={localize("imagesPage.theSetTheLoRALearnsFrom")}>
+              {localize("imagesPage.trainingImages")}
             </FieldLabel>
             <div className="flex items-center gap-2">
               <Select
@@ -2118,7 +2122,7 @@ export function DiffusionTrainPanel({
                 }}
                 disabled={importingId !== null}
               >
-                <SelectTrigger className={cn(selectClass, "flex-1")} aria-label="Training images">
+                <SelectTrigger className={cn(selectClass, "flex-1")} aria-label={localize("imagesPage.trainingImages")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -2129,15 +2133,15 @@ export function DiffusionTrainPanel({
                   ))}
                   {pendingExamples.length > 0 && (
                     <SelectGroup>
-                      <SelectLabel>Examples</SelectLabel>
+                      <SelectLabel>{localize("imagesPage.examples")}</SelectLabel>
                       {pendingExamples.map((ex) => (
                         <SelectItem key={ex.id} value={`${EXAMPLE_PREFIX}${ex.id}`}>
-                          {shortExampleLabel(ex.label)} - {ex.image_cap} images
+                          {localize("imagesPage.trainingExampleImageCount", { name: shortExampleLabel(ex.label), count: ex.image_cap })}
                         </SelectItem>
                       ))}
                     </SelectGroup>
                   )}
-                  <SelectItem value={UPLOAD_DATASET}>Upload new images...</SelectItem>
+                  <SelectItem value={UPLOAD_DATASET}>{localize("imagesPage.uploadNewImages")}</SelectItem>
                 </SelectContent>
               </Select>
               {!uploadMode && selectedDataset && (
@@ -2148,7 +2152,7 @@ export function DiffusionTrainPanel({
                     multiple
                     accept={DATASET_FILE_ACCEPT}
                     className="hidden"
-                    aria-label="More training images"
+                    aria-label={localize("imagesPage.moreTrainingImages")}
                     onChange={(e) => {
                       const files = Array.from(e.target.files ?? []);
                       e.target.value = "";
@@ -2164,7 +2168,7 @@ export function DiffusionTrainPanel({
                     disabled={uploading}
                   >
                     <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-                    {uploading ? "Uploading..." : "Add"}
+                    {uploading ? t("imagesPage.uploading") : t("imagesPage.add")}
                   </Button>
                   <FolderPickButton disabled={uploading} onPick={() => pickFolder(dataset)} />
                 </>
@@ -2176,7 +2180,7 @@ export function DiffusionTrainPanel({
               multiple
               {...({ webkitdirectory: "", directory: "" } as object)}
               className="hidden"
-              aria-label="Training image folder"
+              aria-label={localize("imagesPage.trainingImageFolder")}
               onChange={(e) => {
                 const files = Array.from(e.target.files ?? []);
                 e.target.value = "";
@@ -2185,26 +2189,26 @@ export function DiffusionTrainPanel({
             />
             {importingId && (
               <p className="text-ui-11 text-muted-foreground">
-                Importing {examples.find((e) => e.id === importingId)?.label ?? "example"}...
+                {localize("imagesPage.importingExample", { name: examples.find((e) => e.id === importingId)?.label ?? localize("imagesPage.example") })}
               </p>
             )}
 
             {uploadMode ? (
               <div className={cn(fieldClass, "pb-4")}>
                 <Label className="text-xs font-normal text-muted-foreground">
-                  Name for this set of images
+                  {localize("imagesPage.nameForThisSetOfImages")}
                 </Label>
                 <div className="flex items-center gap-2">
                   <Input
                     value={uploadName}
-                    placeholder="my-photos"
+                    placeholder={localize("imagesPage.myPhotos")}
                     spellCheck={false}
                     onChange={(e) => {
                       uploadNameEdited.current = true;
                       setUploadName(e.target.value);
                     }}
                     className="h-8 min-w-0 flex-1 text-xs"
-                    aria-label="New dataset name"
+                    aria-label={localize("imagesPage.newDatasetName")}
                   />
                   <input
                     ref={fileInputRef}
@@ -2212,7 +2216,7 @@ export function DiffusionTrainPanel({
                     multiple
                     accept={DATASET_FILE_ACCEPT}
                     className="hidden"
-                    aria-label="Training image files"
+                    aria-label={localize("imagesPage.trainingImageFiles")}
                     onChange={(e) => {
                       const files = Array.from(e.target.files ?? []);
                       e.target.value = "";
@@ -2226,7 +2230,7 @@ export function DiffusionTrainPanel({
                     className="shrink-0 gap-1.5 text-xs"
                     onClick={() => {
                       if (!uploadName.trim()) {
-                        toast.error("Give the dataset a folder name, e.g. my-style-photos.");
+                        toast.error(localize("imagesPage.giveTheDatasetAFolderName"));
                         return;
                       }
                       fileInputRef.current?.click();
@@ -2234,13 +2238,13 @@ export function DiffusionTrainPanel({
                     disabled={uploading || namesLoading || namesUnavailable || takenName !== null}
                   >
                     <HugeiconsIcon icon={Upload01Icon} className="size-3.5" />
-                    {uploading ? "Uploading..." : "Upload"}
+                    {uploading ? t("imagesPage.uploading") : t("imagesPage.upload")}
                   </Button>
                   <FolderPickButton
                     disabled={uploading || namesLoading || namesUnavailable || takenName !== null}
                     onPick={() => {
                       if (!uploadName.trim()) {
-                        toast.error("Give the dataset a folder name, e.g. my-style-photos.");
+                        toast.error(localize("imagesPage.giveTheDatasetAFolderName"));
                         return;
                       }
                       pickFolder(uploadName.trim(), createsDataset);
@@ -2261,14 +2265,14 @@ export function DiffusionTrainPanel({
                           setContinuationDatasetName(takenName);
                         }}
                       >
-                        Add to it
+                        {localize("imagesPage.addToIt")}
                       </Button>
                     )}
                   </div>
                 )}
                 {namesUnavailable && (
                   <div className="flex items-center gap-2 text-ui-11 text-destructive">
-                    <span>Could not load existing image sets.</span>
+                    <span>{localize("imagesPage.couldNotLoadExistingImageSets")}</span>
                     <Button
                       type="button"
                       size="sm"
@@ -2276,14 +2280,13 @@ export function DiffusionTrainPanel({
                       className="h-6 px-2 text-ui-11"
                       onClick={() => void refreshInfo()}
                     >
-                      Retry
+                      {localize("imagesPage.retry")}
                     </Button>
                   </div>
                 )}
                 <p className="text-ui-11 leading-snug text-muted-foreground">
-                  {isTauri ? "Pick files or a folder." : "Pick files or a folder, or drop them here."}{" "}
-                  Images, or clips for the video families. A caption file beside one (cat.png and
-                  cat.txt, or cat.mp4 and cat.txt) is read as that item's caption.
+                  {isTauri ? localize("imagesPage.pickFilesOrAFolder") : localize("imagesPage.pickFilesOrAFolderOr")}{" "}
+                  {localize("imagesPage.imagesOrClipsForTheVideo")}
                 </p>
               </div>
             ) : (
@@ -2316,7 +2319,7 @@ export function DiffusionTrainPanel({
                   )}
                   {selectedDataset.caption_count === 0 && !gridOpen && (
                     <p className="text-ui-11 leading-snug text-muted-foreground">
-                      No captions yet, so the trigger prompt describes every item.
+                      {localize("imagesPage.noCaptionsYetSoTheTrigger")}
                     </p>
                   )}
                 </>
@@ -2333,25 +2336,24 @@ export function DiffusionTrainPanel({
 
           {fullyCaptioned ? (
             <p className="text-ui-11 leading-snug text-muted-foreground">
-              Every item in {selectedDataset?.name} has a caption, so no trigger prompt
-              is needed.
+              {localize("imagesPage.datasetFullyCaptioned", { dataset: selectedDataset?.name })}
             </p>
           ) : (
             <div className={fieldClass}>
-              <FieldLabel hint="The words you will use later to get this style back. Pick something the base model would not already know.">
-                Trigger prompt
+              <FieldLabel hint={localize("imagesPage.theWordsYouWillUseLater")}>
+                {localize("imagesPage.triggerPrompt")}
               </FieldLabel>
               <Input
                 value={instancePrompt}
-                placeholder="a photo in mystyle"
+                placeholder={localize("imagesPage.aPhotoInMystyle")}
                 onChange={(e) => setInstancePrompt(e.target.value)}
                 className="h-8 text-xs"
               />
             </div>
           )}
           <div className={fieldClass}>
-            <FieldLabel hint="What the finished LoRA is called in the Create tab's picker.">
-              Adapter name
+            <FieldLabel hint={localize("imagesPage.whatTheFinishedLoRAIsCalled")}>
+              {localize("imagesPage.adapterName")}
             </FieldLabel>
             <Input
               value={outputDir}
@@ -2375,12 +2377,12 @@ export function DiffusionTrainPanel({
             disabled={starting || uploading || running || familyUntrainable}
           >
             {starting
-              ? "Starting..."
+              ? t("imagesPage.starting3")
               : running
-                ? runProgress.preparing ? "Preparing training…" : "Training in progress"
+                ? runProgress.preparing ? localize("imagesPage.preparingTraining") : localize("imagesPage.trainingInProgress")
                 : familyUntrainable
-                  ? "Not supported on this GPU"
-                  : "Start training"}
+                  ? localize("imagesPage.notSupportedOnThisGPU")
+                  : localize("imagesPage.startTraining")}
           </Button>
         </div>
       </div>
@@ -2391,7 +2393,7 @@ export function DiffusionTrainPanel({
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">
-                  Previous run: {viewRun.adapter || viewRun.job_id.slice(0, 8)}
+                  {localize("imagesPage.previousRun", { name: viewRun.adapter || viewRun.job_id.slice(0, 8) })}
                 </span>
                 <Button
                   type="button"
@@ -2399,18 +2401,18 @@ export function DiffusionTrainPanel({
                   variant="outline"
                   onClick={() => setViewRun(null)}
                 >
-                  Back
+                  {localize("imagesPage.back")}
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-3 @min-[440px]:grid-cols-4">
-                <Stat label="Status" value={viewRun.status} />
-                <Stat label="Steps" value={`${viewRun.step}/${viewRun.total_steps}`} />
+                <Stat label={localize("imagesPage.status")} value={viewRun.status} />
+                <Stat label={localize("imagesPage.steps")} value={`${viewRun.step}/${viewRun.total_steps}`} />
                 <Stat
-                  label="Avg loss"
+                  label={localize("imagesPage.avgLoss")}
                   value={viewRun.avg_loss != null ? viewRun.avg_loss.toFixed(4) : "-"}
                 />
                 <Stat
-                  label="Peak VRAM"
+                  label={localize("imagesPage.peakVRAM")}
                   value={
                     viewRun.peak_memory_gb != null
                       ? `${viewRun.peak_memory_gb.toFixed(1)} GB`
@@ -2442,7 +2444,7 @@ export function DiffusionTrainPanel({
                     variant="outline"
                     onClick={() => exportAdapter(viewRun.catalog_path as string)}
                   >
-                    Export
+                    {localize("imagesPage.export")}
                   </Button>
                 )}
                 <Button
@@ -2457,11 +2459,11 @@ export function DiffusionTrainPanel({
                     viewRun.can_resume
                       ? undefined
                       : viewRun.resume_blocked_reason ||
-                        "This run has no checkpoint to continue from."
+                        localize("imagesPage.thisRunHasNoCheckpointToContinueFrom")
                   }
                 >
                   {resumingJobId === viewRun.job_id
-                    ? "Resuming..."
+                    ? t("imagesPage.resuming")
                     : resumeActionLabel(viewRun)}
                 </Button>
               </div>
@@ -2482,25 +2484,25 @@ export function DiffusionTrainPanel({
                       icon={Settings01Icon}
                       className="size-[calc(18px*var(--ui-space-scale,1))] shrink-0"
                     />
-                    Train settings
+                    {localize("imagesPage.trainSettings")}
                   </span>
                   <p className="text-xs leading-snug text-muted-foreground">
-                    Hyperparameters for this run.
+                    {localize("imagesPage.hyperparametersForThisRun")}
                   </p>
                 </div>
                 <span className="text-xs text-muted-foreground">
-                  Applied on Start training
+                  {localize("imagesPage.appliedOnStartTraining")}
                 </span>
               </div>
               {trainingSettings}
               <p className="text-ui-11 leading-snug text-muted-foreground">
-                Progress and charts take over here once training starts.
+                {localize("imagesPage.progressAndChartsTakeOverHere")}
               </p>
             </div>
 
             {prevRuns.length > 0 && (
               <div className="flex flex-col gap-2 border-t border-border/60 pt-4">
-                <span className="text-sm font-semibold">Previous runs</span>
+                <span className="text-sm font-semibold">{localize("imagesPage.previousRuns")}</span>
                 <div className="flex flex-col divide-y divide-border/60">
                   {prevRuns.map((r) => (
                     <button
@@ -2514,14 +2516,14 @@ export function DiffusionTrainPanel({
                           {r.adapter || r.job_id.slice(0, 8)}
                         </span>
                         <span className="text-muted-foreground">
-                          {r.family ? ` ${r.family}` : ""} - {r.step}/{r.total_steps} steps
-                          {r.avg_loss != null ? `, avg loss ${r.avg_loss.toFixed(3)}` : ""}
+                          {r.family ? ` ${r.family}` : ""}{localize("imagesPage.previousRunSteps", { step: r.step, total: r.total_steps })}
+                          {r.avg_loss != null ? localize("imagesPage.avgLoss2", { value1: r.avg_loss.toFixed(3) }) : ""}
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {r.saved && (
                           <span className="rounded-full bg-primary/15 px-2 py-0.5 text-ui-10 text-primary">
-                            adapter saved
+                            {localize("imagesPage.adapterSaved")}
                           </span>
                         )}
                         <span className="text-ui-10 uppercase tracking-wide text-muted-foreground">
@@ -2544,15 +2546,15 @@ export function DiffusionTrainPanel({
               {!runProgress.preparing && (
                 <div className="grid grid-cols-2 gap-3 @min-[440px]:grid-cols-4">
                 <Stat
-                  label="Loss"
+                  label={localize("imagesPage.loss")}
                   value={status?.loss != null ? status.loss.toFixed(4) : "-"}
                 />
                 <Stat
-                  label="Avg loss"
+                  label={localize("imagesPage.avgLoss")}
                   value={status?.avg_loss != null ? status.avg_loss.toFixed(4) : "-"}
                 />
                 <Stat
-                  label="Speed"
+                  label={localize("imagesPage.speed")}
                   value={
                     status?.samples_per_second != null
                       ? `${status.samples_per_second.toFixed(2)} img/s`
@@ -2560,7 +2562,7 @@ export function DiffusionTrainPanel({
                   }
                 />
                 <Stat
-                  label="Peak VRAM"
+                  label={localize("imagesPage.peakVRAM")}
                   value={
                     status?.peak_memory_gb != null
                       ? `${status.peak_memory_gb.toFixed(1)} GB`
@@ -2571,7 +2573,7 @@ export function DiffusionTrainPanel({
               )}
               {blockSwapSummary && (
                 <p className="text-ui-11 leading-snug text-muted-foreground">
-                  Block swap: {blockSwapSummary}
+                  {localize("imagesPage.blockSwapSummary", { summary: blockSwapSummary })}
                 </p>
               )}
               {running && (
@@ -2582,7 +2584,7 @@ export function DiffusionTrainPanel({
                   onClick={() => setStopDialogOpen(true)}
                   disabled={stopRequested}
                 >
-                  {stopRequested ? "Stopping..." : "Stop training"}
+                  {stopRequested ? t("imagesPage.stopping2") : localize("imagesPage.stopTraining2")}
                 </Button>
               )}
               {!running &&
@@ -2600,7 +2602,7 @@ export function DiffusionTrainPanel({
                         disabled={resumingJobId === status.job_id}
                       >
                         {resumingJobId === status.job_id
-                          ? "Resuming..."
+                          ? t("imagesPage.resuming")
                           : resumeActionLabel(liveRunSummary)}
                       </Button>
                     )}
@@ -2610,7 +2612,7 @@ export function DiffusionTrainPanel({
                       className="flex-1"
                       onClick={() => setDismissedJobId(status.job_id)}
                     >
-                      Back to settings
+                      {localize("imagesPage.backToSettings")}
                     </Button>
                   </div>
                 )}
@@ -2619,21 +2621,21 @@ export function DiffusionTrainPanel({
             {(completed || stoppedWithAdapter) && (
               <div className="flex flex-col gap-2 border-t border-border/60 pt-4">
                 <span className="text-sm font-semibold">
-                  {completed ? "Adapter ready" : "Partial adapter saved"}
+                  {completed ? localize("imagesPage.adapterReady") : localize("imagesPage.partialAdapterSaved")}
                 </span>
                 <p className="text-ui-11 text-muted-foreground">
                   {completed
-                    ? "Trained"
-                    : "Stopped early; the adapter as of the last finished step was saved"}
+                    ? localize("imagesPage.trained")
+                    : localize("imagesPage.stoppedEarlyTheAdapterAsOf")}
                   {status?.family ? ` (${status.family})` : ""}
                   {status?.catalog_path
-                    ? " and added to the LoRA picker."
-                    : ". Load it from the path below."}
+                    ? localize("imagesPage.andAddedToTheLoRAPicker")
+                    : localize("imagesPage.loadItFromThePathBelow")}
                   {status?.lora_path && (
-                    <span className="mt-1 block break-all">Saved: {status.lora_path}</span>
+                    <span className="mt-1 block break-all">{localize("imagesPage.savedAdapterPath", { path: status.lora_path })}</span>
                   )}
                   {status?.ema_path && (
-                    <span className="mt-1 block break-all">EMA adapter: {status.ema_path}</span>
+                    <span className="mt-1 block break-all">{localize("imagesPage.emaAdapterPath", { path: status.ema_path })}</span>
                   )}
                 </p>
                 <div className="mt-1 flex flex-wrap gap-2">
@@ -2649,7 +2651,7 @@ export function DiffusionTrainPanel({
                       variant="outline"
                       onClick={() => exportAdapter(status.catalog_path as string)}
                     >
-                      Export
+                      {localize("imagesPage.export")}
                     </Button>
                   )}
                   {/* Only a run stopped short can be continued. Disabled until the run record lands, with the
@@ -2670,11 +2672,11 @@ export function DiffusionTrainPanel({
                           ? undefined
                           : liveRunSummary?.resume_blocked_reason ||
                             status.resume_blocked_reason ||
-                            "Saving this run's checkpoint..."
+                            localize("imagesPage.savingThisRunSCheckpoint")
                       }
                     >
                       {resumingJobId === status.job_id
-                        ? "Resuming..."
+                        ? t("imagesPage.resuming")
                         : resumeActionLabel(
                             liveRunSummary ?? { checkpoint_step: status.checkpoint_step },
                           )}
@@ -2686,7 +2688,7 @@ export function DiffusionTrainPanel({
                     variant="outline"
                     onClick={() => status && setDismissedJobId(status.job_id)}
                   >
-                    Train another
+                    {localize("imagesPage.trainAnother")}
                   </Button>
                 </div>
               </div>
@@ -2705,19 +2707,18 @@ export function DiffusionTrainPanel({
       <AlertDialog open={stopDialogOpen} onOpenChange={setStopDialogOpen}>
         <AlertDialogContent overlayClassName="bg-background/40">
           <AlertDialogHeader>
-            <AlertDialogTitle>Stop training?</AlertDialogTitle>
+            <AlertDialogTitle>{localize("imagesPage.stopTraining")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Save the adapter trained so far, or discard this run? Either way the current step
-              finishes first.
+              {localize("imagesPage.saveTheAdapterTrainedSoFar")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-wrap items-center">
-            <AlertDialogCancel>Continue training</AlertDialogCancel>
+            <AlertDialogCancel>{localize("imagesPage.continueTraining")}</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => void onStop(false)}>
-              Stop without saving
+              {localize("imagesPage.stopWithoutSaving")}
             </AlertDialogAction>
             <AlertDialogAction onClick={() => void onStop(true)}>
-              Stop and save
+              {localize("imagesPage.stopAndSave")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

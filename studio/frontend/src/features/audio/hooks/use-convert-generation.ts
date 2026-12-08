@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioApiError, runAudio } from "../api";
@@ -99,6 +100,7 @@ export function useConvertGeneration({
     audioOptionValues: AudioOptionValues;
     sttRepo: string | null;
   }) {
+  const t = useT();
   const source = useAudioConvertStore((state) => state.source);
   const target = useAudioConvertStore((state) => state.target);
   const builtinVoice = useAudioConvertStore((state) => state.builtinVoice);
@@ -287,7 +289,7 @@ export function useConvertGeneration({
     clear: () => void,
   ): GenerateBlocker["actions"] => [
     {
-      label: "Add it again",
+      label: t("audioPage.addItAgain"),
       onClick: () => {
         clear();
         handle.current?.browse();
@@ -303,10 +305,10 @@ export function useConvertGeneration({
     switch (kind) {
       case "source":
       case "source-error":
-        return focusAction("Add a recording", sourceHandle);
+        return focusAction(t("audioPage.addARecording"), sourceHandle);
       case "target":
       case "target-error":
-        return focusAction("Add the target voice", targetHandle);
+        return focusAction(t("audioPage.addTheTargetVoice"), targetHandle);
       case "source-expired":
         return againAction(sourceHandle, () =>
           useAudioConvertStore.getState().setSource(null),
@@ -318,11 +320,11 @@ export function useConvertGeneration({
       case "source-text":
         return [
           {
-            label: "Transcribe it",
+            label: t("audioPage.transcribeIt"),
             onClick: () => void transcriber.transcribe(source),
           },
           {
-            label: "type it",
+            label: t("audioPage.typeIt"),
             onClick: () =>
               document.getElementById(CONVERT_SOURCE_TEXT_FIELD_ID)?.focus(),
           },
@@ -364,7 +366,7 @@ export function useConvertGeneration({
       finishEarly();
       setAdvancedOpen(true);
       toast.error(
-        `Set ${missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ")} in Advanced before converting.`,
+        t("audioPage.setOptionsBeforeConverting", { options: missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ") }),
       );
       return;
     }
@@ -458,7 +460,7 @@ export function useConvertGeneration({
             ? REFERENCE_EXPIRED_MESSAGE
             : error instanceof Error
               ? error.message
-              : "Voice conversion failed.";
+              : t("audioPage.voiceConversionFailed");
         setGenerationError(message);
         if (gone.length === 0) toast.error(message);
         await refreshStatus();
@@ -476,6 +478,7 @@ export function useConvertGeneration({
         replayQueuedTtsPick();
     }
   }, [
+    t,
     inputBlocker,
     caps,
     busyRef,

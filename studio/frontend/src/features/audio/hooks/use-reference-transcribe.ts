@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { sttEngineFor } from "@/features/chat/adapters/studio-model-dictation-adapter";
 import { useVoiceSettingsStore, withSttVariant } from "@/features/settings";
 import { sttContextBody } from "@/features/settings/stores/stt-context";
@@ -20,6 +21,7 @@ export function useReferenceTranscribe({
   /** "convert" transcribes up to Convert's cap instead of the 30 s clone reference. */
   purpose?: "reference" | "convert";
 }) {
+  const t = useT();
   const [transcribing, setTranscribing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -59,7 +61,7 @@ export function useReferenceTranscribe({
           onTextRef.current(text, reference);
         } else {
           setError(
-            "No speech was heard in the clip. Type what's said instead.",
+            t("audioPage.noSpeechWasHeardInTheClip"),
           );
         }
       } catch (reason) {
@@ -67,7 +69,7 @@ export function useReferenceTranscribe({
         setError(
           reason instanceof Error && reason.message
             ? reason.message
-            : "Could not transcribe the clip.",
+            : t("audioPage.couldNotTranscribeTheClip"),
         );
       } finally {
         if (abort.current === controller) {
@@ -76,7 +78,7 @@ export function useReferenceTranscribe({
         }
       }
     },
-    [sttRepo, purpose],
+    [t, sttRepo, purpose],
   );
 
   const cancel = useCallback(() => {

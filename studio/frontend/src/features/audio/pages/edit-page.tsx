@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ParamSlider } from "@/features/chat";
@@ -18,7 +19,7 @@ import {
 } from "../components/audio-source-input";
 import { FieldLabel, FieldTag } from "../components/field";
 import { TranscriptDiffEditor } from "../components/transcript-diff-editor";
-import { EDIT_COPY } from "../edit-policy";
+import { editCopy } from "../edit-policy";
 import {
   EDIT_CHANGES_FIELD_ID,
   EDIT_TRANSCRIPT_FIELD_ID,
@@ -57,6 +58,8 @@ function EditInputs({
   historyClips: readonly AudioGalleryClip[];
   disabled: boolean;
 }) {
+  const t = useT();
+  const copy = editCopy(t);
   const setTranscript = useAudioEditStore((state) => state.setTranscript);
   const setEdited = useAudioEditStore((state) => state.setEdited);
   const resetEdited = useAudioEditStore((state) => state.resetEdited);
@@ -73,8 +76,8 @@ function EditInputs({
       <div data-tour="audio-edit-recording">
         <AudioSourceInput
           id="edit-recording"
-          label={EDIT_COPY.recordingLabel}
-          hint={EDIT_COPY.recordingHint}
+          label={copy.recordingLabel}
+          hint={copy.recordingHint}
           value={source}
           onChange={adoptEditSource}
           disabled={disabled}
@@ -92,8 +95,8 @@ function EditInputs({
             htmlFor={EDIT_TRANSCRIPT_FIELD_ID}
             className="text-ui-13 font-medium text-foreground"
           >
-            {EDIT_COPY.transcriptLabel}
-            {mode === "delivery" ? <FieldTag>Optional</FieldTag> : null}
+            {copy.transcriptLabel}
+            {mode === "delivery" ? <FieldTag>{t("audioPage.optional")}</FieldTag> : null}
           </FieldLabel>
           <Button
             type="button"
@@ -104,7 +107,7 @@ function EditInputs({
             onClick={() => void transcriber.transcribe(source)}
           >
             <HugeiconsIcon icon={ClosedCaptionIcon} className="size-[1em]" />
-            {transcriber.transcribing ? "Transcribing…" : "Transcribe"}
+            {transcriber.transcribing ? t("audioPage.transcribingPending") : t("audioPage.transcribe")}
           </Button>
         </div>
         <Textarea
@@ -117,8 +120,8 @@ function EditInputs({
           }
           placeholder={
             transcriber.transcribing
-              ? "Listening to the recording…"
-              : "What the recording says. It fills in once you add one."
+              ? t("audioPage.listeningToTheRecordingPending")
+              : t("audioPage.whatTheRecordingSaysItFillsIn")
           }
           className="min-h-16"
         />
@@ -134,19 +137,19 @@ function EditInputs({
               className="h-auto p-0 text-ui-11p5 font-medium text-foreground"
               onClick={() => void transcriber.transcribe(source)}
             >
-              Try again
+              {t("audioPage.tryAgain")}
             </Button>
           </p>
         ) : (
           <p className="text-ui-12 leading-normal text-muted-foreground">
-            {EDIT_COPY.transcriptHint}
+            {copy.transcriptHint}
           </p>
         )}
       </div>
 
       {deliveryRange ? (
         <PillTabs
-          ariaLabel="What to change"
+          ariaLabel={t("audioPage.whatToChange")}
           value={mode}
           onValueChange={(next) => setMode(next as "words" | "delivery")}
           disabled={disabled}
@@ -154,8 +157,8 @@ function EditInputs({
           compact={true}
           className="[&>button]:px-3"
           tabs={[
-            { value: "words", label: EDIT_COPY.wordsTab },
-            { value: "delivery", label: EDIT_COPY.deliveryTab },
+            { value: "words", label: copy.wordsTab },
+            { value: "delivery", label: copy.deliveryTab },
           ]}
         />
       ) : null}
@@ -173,7 +176,7 @@ function EditInputs({
             dataTour="audio-edit-changes"
           />
           {edit.transcript.trim() && edit.edited === edit.transcript ? (
-            <div className="flex flex-wrap gap-1.5" aria-label="Examples">
+            <div className="flex flex-wrap gap-1.5" aria-label={t("audioPage.examples")}>
               <Button
                 type="button"
                 variant="outline"
@@ -182,7 +185,7 @@ function EditInputs({
                 disabled={disabled}
                 onClick={() => selectLastWord(edit.changesRef.current)}
               >
-                Change one word
+                {t("audioPage.changeOneWord")}
               </Button>
             </div>
           ) : null}
@@ -190,10 +193,10 @@ function EditInputs({
       ) : deliveryRange ? (
         <div className="grid gap-3" data-tour="audio-edit-changes">
           <p className="text-ui-13 font-medium text-foreground">
-            {EDIT_COPY.deliveryLabel}
+            {copy.deliveryLabel}
           </p>
           <ParamSlider
-            label={EDIT_COPY.speedLabel}
+            label={copy.speedLabel}
             value={delivery.speed}
             min={deliveryRange.speed[0]}
             max={deliveryRange.speed[1]}
@@ -204,24 +207,24 @@ function EditInputs({
             commitWhileDragging
           />
           <ParamSlider
-            label={EDIT_COPY.pitchLabel}
+            label={copy.pitchLabel}
             value={delivery.pitchSteps}
             min={0}
             max={deliveryRange.pitchSteps[1]}
             step={1}
-            format={(v) => (v > 0 ? `+${v} steps` : "Off")}
+            format={(v) => (v > 0 ? t("audioPage.addedSteps", { count: v }) : t("audioPage.off"))}
             disabled={disabled}
             onChange={(pitchSteps) => setDelivery({ pitchSteps })}
             commitWhileDragging
           />
           <p className="text-ui-12 leading-normal text-muted-foreground">
-            {EDIT_COPY.pitchHint}
+            {copy.pitchHint}
           </p>
         </div>
       ) : null}
       {adapter?.family === "vevo2" ? (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          {EDIT_COPY.vevo2SwitchNote}
+          {copy.vevo2SwitchNote}
         </p>
       ) : null}
     </AudioHistoryProvider>
@@ -302,6 +305,7 @@ function EditComparePlayer({
   src: string;
   focusRef: ((element: HTMLElement | null) => void) | undefined;
 }) {
+  const t = useT();
   const sourceId = clip.source_clip_id ?? null;
   const [originalSrc, setOriginalSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -328,13 +332,13 @@ function EditComparePlayer({
       original={{
         src: originalSrc,
         fileUrl: sourceId ? galleryFileUrl(sourceId) : null,
-        label: "Original",
+        label: t("audioPage.original"),
         durationS: null,
       }}
       edited={{
         src,
         fileUrl: galleryFileUrl(clip.id),
-        label: "Edited",
+        label: t("audioPage.edited"),
         durationS: clip.duration_s ?? null,
       }}
       autoFocusRef={focusRef}
@@ -355,6 +359,8 @@ export function EditOutput({
   recommendedModels?: readonly ModelOption[];
   onPickModel?: (id: string) => void;
 }) {
+  const t = useT();
+  const copy = editCopy(t);
   return (
     <TtsOutput
       {...props}
@@ -369,11 +375,11 @@ export function EditOutput({
           <RecommendedModelPicks models={recommendedModels} onPick={onPickModel} />
         )
       }
-      emptyTitle="Edited speech will appear here"
+      emptyTitle={t("audioPage.editedSpeechWillAppearHere")}
       emptyText={
         modelReady
-          ? EDIT_COPY.emptyText
-          : "Load a model that can edit speech, add a recording, and press Generate."
+          ? copy.emptyText
+          : t("audioPage.editEmptyHelp")
       }
     />
   );

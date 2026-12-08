@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import { modelErrorToast } from "@/lib/model-error-toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isAccountOwner } from "@/features/auth";
@@ -97,18 +98,18 @@ async function keepBothLoaded(): Promise<void> {
   try {
     const mode = await updateMultiModelMode(
       "fit",
-      "Failed to save model memory settings.",
+      translate("audioPage.failedToSaveModelMemorySettings"),
     );
     syncKeepModelsLoaded(mode);
-    toast.success("Keep multiple models loaded is now When they fit", {
+    toast.success(translate("audioPage.keepMultipleModelsLoadedIsNowWhen"), {
       description:
-        "Pick the chat model again and Unsloth keeps it beside the speech model.",
+        translate("audioPage.pickTheChatModelAgainAndUnsloth"),
     });
   } catch (error) {
     toast.error(
       error instanceof Error
         ? error.message
-        : "Failed to save model memory settings.",
+        : translate("audioPage.failedToSaveModelMemorySettings"),
     );
   }
 }
@@ -190,6 +191,7 @@ export function useAudioModelSlot({
     | "sttReady"
     | "sttStatusRefreshGeneration"
   >) {
+  const t = useT();
   const ttsLoadInFlight = useRef(false);
   const loadFailureHandlers = useRef<AudioLoadFailureHandlers | null>(null);
   const setLoadFailureHandlers = useCallback(
@@ -272,7 +274,7 @@ export function useAudioModelSlot({
       if (lifecycleLease === null) {
         ttsLoadInFlight.current = false;
         pendingRoutedTtsPick.current = null;
-        toast.info("Wait for the current model to finish loading.");
+        toast.info(t("audioPage.waitForTheCurrentModelToFinish"));
         return;
       }
       const releaseLifecycle = () =>
@@ -341,9 +343,9 @@ export function useAudioModelSlot({
         !statusRef.current?.is_audio &&
         (statusRef.current?.serving?.length ?? 0) > 0;
       let restore: { label: string; request: LoadModelRequest } | null = null;
-      const toastId = toast.loading(`Loading ${audioModelLabel(repoId)}…`, {
+      const toastId = toast.loading(t("audioPage.loadingModelNamed", { model: audioModelLabel(repoId) }), {
         description: replacesChat
-          ? "Keep multiple models loaded is Off, so this unloads the chat model."
+          ? t("audioPage.keepMultipleModelsLoadedIsOffSo")
           : undefined,
       });
       try {
@@ -366,7 +368,7 @@ export function useAudioModelSlot({
           });
           if (!approved)
             throw new Error(
-              "Custom code approval is required to load this model.",
+              t("audioPage.customCodeApprovalIsRequiredToLoad"),
             );
           if (controller.signal.aborted || !isCurrent()) return;
         }
@@ -442,7 +444,7 @@ export function useAudioModelSlot({
           const showToast = offloadNotice ? toast.warning : toast.success;
           const evicted = evictedSlotsFrom(res);
           showToast(
-            `Model loaded (${loadedAudioKind(res.audio_type)})${offloadNotice?.titleSuffix ?? ""}`,
+            t("audioPage.modelLoadedWithKind", { kind: loadedAudioKind(res.audio_type), suffix: offloadNotice?.titleSuffix ?? "" }),
             {
               id: toastId,
               description:
@@ -452,7 +454,7 @@ export function useAudioModelSlot({
               // The mode is an installation setting: a managed account's save is refused.
               action:
                 replacesChat && isAccountOwner()
-                  ? { label: "Keep both loaded", onClick: () => void keepBothLoaded() }
+                  ? { label: t("audioPage.keepBothLoaded"), onClick: () => void keepBothLoaded() }
                   : undefined,
             },
           );
@@ -470,7 +472,7 @@ export function useAudioModelSlot({
           if (modeRef.current === "speak") workspace.commitWorkflow(loadedWorkflow);
           if (res.audio_device_fallback === "cpu" && !wantsCpu) {
             toast.warning(
-              "No usable GPU, so the model loaded into CPU RAM. Generation will be slower.",
+              t("audioPage.noUsableGpuSoTheModelLoaded"),
               { duration: 8000 },
             );
           }
@@ -480,12 +482,12 @@ export function useAudioModelSlot({
             !usesNativeAudioRuntime(repoId, res.audio_type)
           ) {
             toast.info(
-              "This model does not support CPU RAM yet, so it loaded on the GPU.",
+              t("audioPage.thisModelDoesNotSupportCpuRam"),
               { duration: 6000 },
             );
           }
         } else {
-          toast.error(`${repoId} loaded but is not a supported TTS model.`, {
+          toast.error(t("audioPage.loadedButIsNotASupported", { repoId }), {
             id: toastId,
           });
         }
@@ -511,7 +513,7 @@ export function useAudioModelSlot({
           });
         } else if (isCurrent()) {
           modelErrorToast(
-            error instanceof Error ? error.message : "Model load failed.",
+            error instanceof Error ? error.message : t("audioPage.modelLoadFailed"),
             { id: toastId },
           );
         } else {
@@ -523,7 +525,7 @@ export function useAudioModelSlot({
           isCurrent() &&
           shouldRestorePreviousModel(error)
         ) {
-          const restoreToastId = toast.loading(`Reloading ${restore.label}…`);
+          const restoreToastId = toast.loading(t("audioPage.reloadingModelNamed", { model: restore.label }));
           // Registered as the pending attempt, so hiding the page cancels the rollback too.
           const rollback = {
             ...pending,
@@ -542,14 +544,14 @@ export function useAudioModelSlot({
               },
             });
             if (isCurrent())
-              toast.success(`${restore.label} is loaded again`, {
+              toast.success(t("audioPage.isLoadedAgain", { label: restore.label }), {
                 id: restoreToastId,
               });
             else toast.dismiss(restoreToastId);
           } catch (restoreError) {
             if (isCurrent())
               modelErrorToast(
-                `Could not reload ${restore.label}: ${restoreError instanceof Error ? restoreError.message : "Model load failed."}`,
+                t("audioPage.reloadModelFailed", { model: restore.label, error: restoreError instanceof Error ? restoreError.message : t("audioPage.modelLoadFailed") }),
                 { id: restoreToastId },
               );
             else toast.dismiss(restoreToastId);
@@ -567,7 +569,7 @@ export function useAudioModelSlot({
         if (activeRef.current) replayQueuedTtsPick();
       }
     },
-    [refreshStatus, audioDevice],
+    [t, refreshStatus, audioDevice],
   );
 
   const loadTtsModelRef = useRef(loadTtsModel);
@@ -613,7 +615,7 @@ export function useAudioModelSlot({
         !canTransitionAudioMode(busyRef.current, generationPhaseRef.current)
       ) {
         toast.info(
-          "Wait for the active audio task to finish before switching modes.",
+          t("audioPage.waitForTheActiveAudioTaskTo"),
         );
         return false;
       }
@@ -629,7 +631,7 @@ export function useAudioModelSlot({
             toast.error(
               error instanceof Error
                 ? error.message
-                : "Failed to release the transcription model.",
+                : t("audioPage.failedToReleaseTheTranscriptionModel"),
             );
             return false;
           },
@@ -645,6 +647,7 @@ export function useAudioModelSlot({
       return true;
     },
     [
+      t,
       invalidatePendingTtsSelection,
       handleStopGeneration,
       mode,
@@ -664,7 +667,7 @@ export function useAudioModelSlot({
           !canTransitionAudioMode(busyRef.current, generationPhaseRef.current)
         ) {
           toast.info(
-            "Wait for the active audio task to finish before switching modes.",
+            t("audioPage.waitForTheActiveAudioTaskTo"),
           );
           return false;
         }
@@ -677,6 +680,7 @@ export function useAudioModelSlot({
       return true;
     },
     [
+      t,
       transitionMode,
       mode,
       busyRef,
@@ -778,7 +782,7 @@ export function useAudioModelSlot({
           });
           if (generation !== stagedTtsGeneration.current) return;
           if (!approved) {
-            toast.error("Custom code approval is required to load this model.");
+            toast.error(t("audioPage.customCodeApprovalIsRequiredToLoad"));
             return;
           }
         } catch (error) {
@@ -786,7 +790,7 @@ export function useAudioModelSlot({
           toast.error(
             error instanceof Error
               ? error.message
-              : `Could not verify the code for ${repoId}.`,
+              : t("audioPage.verifyModelCodeFailed", { model: repoId }),
           );
           return;
         }
@@ -816,7 +820,7 @@ export function useAudioModelSlot({
           toast.error(
             error instanceof Error
               ? error.message
-              : `Could not prepare the download for ${repoId}.`,
+              : t("audioPage.prepareModelDownloadFailed", { model: repoId }),
           );
           return;
         }
@@ -887,7 +891,7 @@ export function useAudioModelSlot({
         meta.isGguf,
       );
     },
-    [stageTtsDownload],
+    [t, stageTtsDownload],
   );
 
   // A hidden page may let the shared download continue, but it must not load the sidecar. Returning
@@ -976,7 +980,7 @@ export function useAudioModelSlot({
       // Uncurated picks fall back to the pipeline tag, else community ASR repos load into the TTS slot.
       const task = resolveAudioPickTask(audioTaskFor(id), meta.pipelineTag);
       const runtimeProblem =
-        task === "stt" ? null : audioCppRuntimeProblem(id, audioCppRuntime.current);
+        task === "stt" ? null : audioCppRuntimeProblem(id, audioCppRuntime.current, t);
       if (runtimeProblem) {
         toast.error(runtimeProblem, { duration: 7000 });
         return;
@@ -989,7 +993,7 @@ export function useAudioModelSlot({
         if (selectionGeneration !== ttsPickGeneration.current) return;
         if (system?.device_backend !== "cuda") {
           toast.error(
-            `${id} requires a verified NVIDIA CUDA GPU for local generation.`,
+            t("audioPage.requiresAVerifiedNvidiaCudaGpu", { id }),
             { duration: 7000 },
           );
           return;
@@ -1039,15 +1043,15 @@ export function useAudioModelSlot({
       if (macAction === "reject") {
         toast.error(
           cudaMusicPick
-            ? `${id} currently requires an NVIDIA CUDA GPU and cannot run locally on this Mac.`
-            : `${id} has no runnable GGUF TTS build. MLX cannot generate text-to-speech from its safetensors checkpoint on this Mac.`,
+            ? t("audioPage.currentlyRequiresAnNvidiaCudaGpu", { id })
+            : t("audioPage.hasNoRunnableGgufTtsBuild", { id }),
           { duration: 7000 },
         );
         return;
       }
       if (macAction === "use-gguf-sibling" && ggufSibling) {
         toast.info(
-          `Loading the GGUF build of ${id}. MLX has no text-to-speech decoder, so the safetensors build cannot generate on this Mac.`,
+          t("audioPage.loadingTheGgufBuildOfMlx", { id }),
           { duration: 7000 },
         );
         ttsInspectionGeneration.current = selectionGeneration;
@@ -1065,7 +1069,7 @@ export function useAudioModelSlot({
           );
           if (!variant) {
             toast.error(
-              `${ggufSibling} does not publish a runnable GGUF file.`,
+              t("audioPage.doesNotPublishARunnableGguf", { ggufSibling }),
             );
             return;
           }
@@ -1088,7 +1092,7 @@ export function useAudioModelSlot({
           toast.error(
             error instanceof Error
               ? error.message
-              : `Could not inspect ${ggufSibling}.`,
+              : t("audioPage.inspectModelFailed", { model: ggufSibling }),
           );
         } finally {
           if (ttsInspectionGeneration.current === selectionGeneration) {
@@ -1102,6 +1106,7 @@ export function useAudioModelSlot({
       await loadOrStageTtsModel(id, exactGguf, meta);
     },
     [
+      t,
       ensureSttLoaded,
       isMac,
       loadOrStageTtsModel,
@@ -1129,7 +1134,7 @@ export function useAudioModelSlot({
 
   const handleEject = useCallback(() => {
     if (busy !== null) {
-      toast.info("Stop the active audio task before ejecting its model.");
+      toast.info(t("audioPage.stopTheActiveAudioTaskBeforeEjecting"));
       return;
     }
 
@@ -1142,18 +1147,18 @@ export function useAudioModelSlot({
       }
 
       setBusy("unloading");
-      const toastId = toast.loading("Unloading transcription model…");
+      const toastId = toast.loading(t("audioPage.unloadingTranscriptionModelPending"));
       void (async () => {
         try {
           const outcome = await ejectTranscribeModel();
           if (outcome === "unloaded") {
-            toast.success("Transcription model unloaded", {
+            toast.success(t("audioPage.transcriptionModelUnloaded"), {
               id: toastId,
               duration: 1200,
             });
           } else if (outcome === "kept") {
             toast.info(
-              "A different transcription model is loaded, so nothing was unloaded.",
+              t("audioPage.aDifferentTranscriptionModelIsLoadedSo"),
               { id: toastId },
             );
           } else {
@@ -1163,7 +1168,7 @@ export function useAudioModelSlot({
           toast.error(
             error instanceof Error
               ? error.message
-              : "Failed to unload transcription model.",
+              : t("audioPage.failedToUnloadTranscriptionModel"),
             { id: toastId },
           );
         } finally {
@@ -1178,7 +1183,7 @@ export function useAudioModelSlot({
 
     const lifecycleLease = useChatRuntimeStore.getState().beginModelLoading();
     if (lifecycleLease === null) {
-      toast.info("Wait for the current model to finish loading.");
+      toast.info(t("audioPage.waitForTheCurrentModelToFinish"));
       return;
     }
 
@@ -1196,7 +1201,7 @@ export function useAudioModelSlot({
               promptQueueThreadIds: [],
               preStreamRunTokens: [],
             }
-          : await confirmStopRunningChatsIfNeeded("Unloading the model", "unload");
+          : await confirmStopRunningChatsIfNeeded(t("audioPage.unloadingTheModel"), "unload");
         if (!stopDecision.proceed) {
           setBusy(null);
           return;
@@ -1206,7 +1211,7 @@ export function useAudioModelSlot({
         invalidatePendingStagedTts();
         stageTtsDownload([]);
 
-        const toastId = toast.loading("Unloading model…");
+        const toastId = toast.loading(t("audioPage.unloadingModelPending"));
         try {
           if (!slotEject) {
             cancelPreStreamRunReservations(stopDecision.preStreamRunTokens);
@@ -1218,10 +1223,10 @@ export function useAudioModelSlot({
           });
           if (!slotEject) requestLocalPromptQueueStop();
           await refreshStatus();
-          toast.success("Model unloaded", { id: toastId, duration: 1200 });
+          toast.success(t("audioPage.modelUnloaded"), { id: toastId, duration: 1200 });
         } catch (error) {
           toast.error(
-            error instanceof Error ? error.message : "Failed to unload model.",
+            error instanceof Error ? error.message : t("audioPage.failedToUnloadModel"),
             { id: toastId },
           );
         } finally {
@@ -1232,6 +1237,7 @@ export function useAudioModelSlot({
       }
     })();
   }, [
+    t,
     busy,
     ejectTranscribeModel,
     mode,
@@ -1299,7 +1305,7 @@ export function useAudioModelSlot({
           ? listing.variants.find((v) => v.quant.toLowerCase() === wanted)
           : selectAutoGgufVariant(listing.variants, listing.default_variant);
         if (!variant) {
-          toast.error(`${id} does not publish a ${quant ? `${quant} file` : "runnable GGUF file"}.`);
+          toast.error(t("audioPage.doesNotPublishA", { id, value2: quant ? `${quant} file` : "runnable GGUF file" }));
           return;
         }
         await handleModelSelect(id, {
@@ -1313,11 +1319,11 @@ export function useAudioModelSlot({
         });
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : `Could not inspect ${id}.`,
+          error instanceof Error ? error.message : t("audioPage.inspectModelFailed", { model: id }),
         );
       }
     },
-    [busyRef, handleModelSelect],
+    [t, busyRef, handleModelSelect],
   );
   useEffect(() => {
     pickModelVariantRef.current = pickModelVariant;

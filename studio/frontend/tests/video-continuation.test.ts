@@ -78,7 +78,7 @@ test("the payload spreads the continuation fields and the gallery labels a conti
     page,
     /\.\.\.continuationRequest\(supportsContinuation, stagedClip\?\.dataUrl, continuationKeep\)/,
   );
-  assert.match(page, /v2v: "Continued a clip"/);
+  assert.match(page, /v2v: "videoPage\.continuedAClip"/);
 });
 
 test("a picked clip past the 15 s cap is flagged before Generate; unknown or shorter clips are not", () => {
@@ -87,14 +87,14 @@ test("a picked clip past the 15 s cap is flagged before Generate; unknown or sho
   assert.equal(continuationDurationWarning(3.9), null);
   assert.equal(continuationDurationWarning(15), null);
   assert.match(continuationDurationWarning(32.04) ?? "", /32\.0 s.*up to 15 s/);
-  assert.match(page, /continuationDurationWarning\(continuationClip\.durationSeconds\)/);
+  assert.match(page, /continuationDurationWarning\(continuationClip\.durationSeconds, t\)/);
 });
 
 test("a start frame and a clip replace each other, and the user is told which one went", () => {
-  assert.match(page, /Removed the start frame: the clip to continue replaces it/);
-  assert.match(page, /Removed the clip to continue: \$\{why\}/);
-  assert.match(page, /dropContinuationClip\("a start frame replaces it"\)/);
-  assert.match(page, /dropContinuationClip\("an end frame replaces it"\)/);
+  assert.match(page, /t\("videoPage\.continuationReplacesStartFrame"\)/);
+  assert.match(page, /translate\("videoPage\.removedContinuationClip", \{ reason: why \}\)/);
+  assert.match(page, /dropContinuationClip\(t\("videoPage\.aStartFrameReplacesIt"\)\)/);
+  assert.match(page, /dropContinuationClip\(t\("videoPage\.anEndFrameReplacesIt"\)\)/);
 });
 
 test("a staged clip sizes the canvas through Match source, as a start frame does", () => {
@@ -105,5 +105,5 @@ test("a staged clip sizes the canvas through Match source, as a start frame does
   assert.match(page, /const canvasSource = canvasKeyframe \?\? canvasClip;/);
   assert.match(page, /media\.onloadedmetadata = \(\) => done\(\[media\.videoWidth, media\.videoHeight\]\);/);
   assert.match(page, /const sourceSized = matchSource && canvasSource != null && matchedResolution != null;/);
-  assert.match(page, /canvasSource && matchedResolution \? \(\s*<SelectItem value=\{MATCH_SOURCE\}>Match source<\/SelectItem>/);
+  assert.match(page, /canvasSource && matchedResolution \? \(\s*<SelectItem value=\{MATCH_SOURCE\}>\{t\("videoPage\.matchSource"\)\}<\/SelectItem>/);
 });

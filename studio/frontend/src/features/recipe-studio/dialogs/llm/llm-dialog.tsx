@@ -11,6 +11,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { useT } from "@/i18n";
 
 type LlmDialogProps = {
   config: LlmConfig;
@@ -27,6 +28,7 @@ export function LlmDialog({
   toolProfileAliases,
   onUpdate,
 }: LlmDialogProps): ReactElement {
+  const t = useT();
   const modelAliasAnchorRef = useRef<HTMLDivElement>(null);
 
   if (config.llm_type !== "judge") {
@@ -45,8 +47,8 @@ export function LlmDialog({
   return (
     <Tabs defaultValue="general" className="w-full">
       <TabsList className="w-full">
-        <TabsTrigger value="general">General</TabsTrigger>
-        {config.llm_type === "judge" && <TabsTrigger value="scores">Scores</TabsTrigger>}
+        <TabsTrigger value="general">{t("recipeStudioPage.general")}</TabsTrigger>
+        {config.llm_type === "judge" && <TabsTrigger value="scores">{t("recipeStudioPage.scores")}</TabsTrigger>}
       </TabsList>
       <TabsContent value="general" className="pt-3">
         <LlmGeneralTab

@@ -30,9 +30,9 @@ test("fused rows say fused and unfused output can differ slightly", () => {
 
 test("the video Loaded build shows the LoRA fuse row from status", () => {
   const page = readSrc("features/video/video-page.tsx");
-  assert.match(page, /loraFuseLabel\(status\.lora_fuse\)/);
+  assert.match(page, /loraFuseLabel\(status\.lora_fuse, t\)/);
   const start = page.search(/function LoadedBuildSummary/);
   const panel = page.slice(start, start + 4000);
-  assert.match(panel, /<BuildRow\s+label="LoRA"/);
+  assert.match(panel, /<BuildRow\s+label=\{t\("videoPage\.lora"\)\}/);
   assert.match(readSrc("features/video/api.ts"), /lora_fuse\?: string \| null;/);
 });

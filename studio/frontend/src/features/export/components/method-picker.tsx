@@ -12,7 +12,8 @@ import {
   InformationCircleIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { EXPORT_METHODS, type ExportMethod } from "../constants";
+import { exportMethods, type ExportMethod } from "../constants";
+import { useT } from "@/i18n";
 
 interface MethodPickerProps {
   value: ExportMethod | null;
@@ -27,10 +28,11 @@ export function MethodPicker({
   disabledMethods = [],
   disabledReason,
 }: MethodPickerProps) {
+  const t = useT();
   return (
     <div data-tour="export-method" className="flex flex-col gap-3">
       <div className="grid grid-cols-1 gap-3 @xl/train-section:grid-cols-3">
-        {EXPORT_METHODS.map((m) => {
+        {exportMethods(t).map((m) => {
           const selected = value === m.value;
           const isDisabled = disabledMethods.includes(m.value);
 
@@ -59,7 +61,7 @@ export function MethodPicker({
                         type="button"
                         className="shrink-0 text-foreground/50 hover:text-foreground cursor-help"
                         onClick={(e) => e.stopPropagation()}
-                        aria-label={`${m.title} info`}
+                        aria-label={t("exportPage.info", { title: m.title })}
                       >
                         <HugeiconsIcon
                           icon={InformationCircleIcon}
@@ -79,7 +81,7 @@ export function MethodPicker({
                         rel="noopener noreferrer"
                         className="text-primary underline"
                       >
-                        Read more
+                        {t("exportPage.readMore")}
                       </a>
                     </TooltipContent>
                   </Tooltip>

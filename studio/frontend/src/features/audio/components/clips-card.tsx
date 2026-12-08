@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import type { IconSvgElement } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -64,6 +65,7 @@ export function ClipsDeleteAll({
   active: boolean;
   onConfirm: () => Promise<void>;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -73,19 +75,18 @@ export function ClipsDeleteAll({
     <>
       <button type="button" onClick={() => setOpen(true)} className={CLIPS_HEADER_LINK}>
         <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-3.5" />
-        Delete all
+        {t("audioPage.deleteAll")}
       </button>
       <AlertDialog open={active && open} onOpenChange={(next) => (busy ? undefined : setOpen(next))}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete all {noun}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("audioPage.deleteAll")} {noun}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes all {noun} on this page. Archived {noun} are kept. This cannot be
-              undone.
+              {t("audioPage.clearClipsDescription", { plural: noun })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{t("audioPage.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={busy}
@@ -98,7 +99,7 @@ export function ClipsDeleteAll({
                 });
               }}
             >
-              {busy ? "Deleting…" : "Delete all"}
+              {busy ? t("audioPage.deletingPending") : t("audioPage.deleteAll")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

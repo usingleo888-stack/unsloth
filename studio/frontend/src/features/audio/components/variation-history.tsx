@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon, ChevronRightStandardIcon } from "@/lib/chevron-icons";
 import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -72,10 +73,11 @@ export function VariationChips({
   selectedId: string;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   if (siblings.length < 2) return null;
   return (
     <fieldset
-      aria-label="Variations"
+      aria-label={t("audioPage.variations")}
       className={cn("m-0 flex min-w-0 flex-wrap items-center gap-1 border-0 p-0", CLIPS_TITLE_INSET)}
     >
       <span className="me-1.5 text-ui-12 text-muted-foreground">
@@ -88,8 +90,8 @@ export function VariationChips({
             key={clip.id}
             type="button"
             aria-pressed={current}
-            title={`Variation ${index + 1}`}
-            aria-label={`Variation ${index + 1} of ${siblings.length}`}
+            title={t("audioPage.variationIndex", { index: index + 1 })}
+            aria-label={t("audioPage.variationPosition", { index: index + 1, count: siblings.length })}
             onClick={() => onSelect(clip.id)}
             className={cn(
               "flex size-[calc(24px*var(--ui-space-scale,1))] items-center justify-center rounded-full font-mono text-ui-11p5 tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",

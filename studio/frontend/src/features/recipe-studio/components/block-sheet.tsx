@@ -52,6 +52,7 @@ import {
   RECIPE_STUDIO_ONBOARDING_ICON_TONE,
   RECIPE_STUDIO_ONBOARDING_SURFACE_TONE,
 } from "../utils/ui-tones";
+import { useT, translate } from "@/i18n";
 
 type SheetView =
   | "root"
@@ -109,30 +110,30 @@ export type RecipeBlockDragPayload = {
 
 function getSheetTitle(sheetView: SheetView): string {
   if (sheetView === "root") {
-    return "Add a step";
+    return translate("recipeStudioPage.addAStep");
   }
   if (sheetView === "sampler") {
-    return "Generated fields";
+    return translate("recipeStudioPage.generatedFields");
   }
   if (sheetView === "seed") {
-    return "Source data";
+    return translate("recipeStudioPage.sourceData");
   }
   if (sheetView === "expression") {
-    return "Formulas";
+    return translate("recipeStudioPage.formulas");
   }
   if (sheetView === "validator") {
-    return "Checks";
+    return translate("recipeStudioPage.checks");
   }
   if (sheetView === "note") {
-    return "Notes";
+    return translate("recipeStudioPage.notes");
   }
   if (sheetView === "processor") {
-    return "Processor blocks";
+    return translate("recipeStudioPage.processorBlocks");
   }
   if (sheetView === "model") {
-    return "Models";
+    return translate("recipeStudioPage.models");
   }
-  return "AI generation";
+  return translate("recipeStudioPage.aiGeneration");
 }
 
 const VIEW_KIND: Record<SheetView, SheetKind | null> = {
@@ -150,8 +151,8 @@ const VIEW_KIND: Record<SheetView, SheetKind | null> = {
 const ROOT_GROUPS: RootGroup[] = [...BLOCK_GROUPS];
 const MODEL_ROOT_GROUP: RootGroup = {
   kind: "model",
-  title: "Models",
-  description: "Connect a provider and pick which model powers your AI steps.",
+  get title() { return translate("recipeStudioPage.models"); },
+  get description() { return translate("recipeStudioPage.connectAProviderAndPickWhich"); },
   icon: Settings01Icon,
 };
 const MODEL_SETUP_TYPES = new Set<BlockType>(["model_provider", "model_config"]);
@@ -169,7 +170,7 @@ const SEARCHABLE_KINDS: SheetKind[] = [
   "note",
 ];
 const PROCESSOR_TITLE = "Final dataset shape";
-const PROCESSOR_DESCRIPTION = "Rename, reorder, or reshape the final dataset.";
+const PROCESSOR_DESCRIPTION = translate("recipeStudioPage.renameReorderOrReshapeTheFinal");
 const SHOW_PROCESSOR_IN_BLOCK_SHEET = false;
 const LLM_SETUP_TYPES = new Set<BlockType>([
   "model_provider",
@@ -271,6 +272,7 @@ export function BlockSheet({
   onCopy,
   onImport,
 }: BlockSheetProps): ReactElement {
+  const t = useT();
   const sheetTitle = getSheetTitle(sheetView);
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -434,8 +436,8 @@ export function BlockSheet({
             size="icon"
             className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
             variant="ghost"
-            aria-label="Add a step"
-            title="Add a step"
+            aria-label={t("recipeStudioPage.addAStep")}
+            title={t("recipeStudioPage.addAStep")}
           >
             <HugeiconsIcon
               icon={PlusSignIcon}
@@ -459,8 +461,8 @@ export function BlockSheet({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => onViewChange("root")}
-                  aria-label="Back to step groups"
-                  title="Back to step groups"
+                  aria-label={t("recipeStudioPage.backToStepGroups")}
+                  title={t("recipeStudioPage.backToStepGroups")}
                 >
                   <ArrowLeftIcon className="size-4" />
                 </Button>
@@ -475,9 +477,9 @@ export function BlockSheet({
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search steps..."
+                placeholder={t("recipeStudioPage.searchSteps")}
                 className="corner-squircle h-9 pl-8"
-                aria-label="Search steps"
+                aria-label={t("recipeStudioPage.searchSteps2")}
               />
             </div>
           </SheetHeader>
@@ -495,11 +497,10 @@ export function BlockSheet({
                     <div className="min-w-0 flex-1 space-y-2">
                       <div>
                         <p className="text-sm font-semibold text-foreground">
-                          Need a place to start?
+                          {t("recipeStudioPage.needAPlaceToStart")}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          Open Source data first, then add generation and checks
-                          on top of it.
+                          {t("recipeStudioPage.openSourceDataFirstThenAdd")}
                         </p>
                       </div>
                       <Button
@@ -509,7 +510,7 @@ export function BlockSheet({
                         className="corner-squircle justify-start px-0 text-primary hover:bg-transparent hover:text-primary/80"
                         onClick={() => onViewChange("seed")}
                       >
-                        Start with source data
+                        {t("recipeStudioPage.startWithSourceData")}
                       </Button>
                     </div>
                   </div>
@@ -587,11 +588,10 @@ export function BlockSheet({
                   <div className="pb-2">
                     <div className="px-3 pb-2">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Recommended first step
+                        {t("recipeStudioPage.recommendedFirstStep")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Best when you want to turn PDFs, ebooks, Office files,
-                        or text files into source rows.
+                        {t("recipeStudioPage.bestWhenYouWantToTurn")}
                       </p>
                     </div>
                     <BlockSheetButton
@@ -620,11 +620,10 @@ export function BlockSheet({
                 otherSeedBlocks.length > 0 && (
                   <div className="px-3 pt-2 pb-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Other source options
+                      {t("recipeStudioPage.otherSourceOptions")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Use a dataset or structured file when your source is
-                      already tabular.
+                      {t("recipeStudioPage.useADatasetOrStructuredFile")}
                     </p>
                   </div>
                 )}
@@ -633,10 +632,10 @@ export function BlockSheet({
                 llmCreateBlocks.length > 0 && (
                   <div className="px-3 pb-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Create
+                      {t("recipeStudioPage.create")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Start with the kind of output you want to generate.
+                      {t("recipeStudioPage.startWithTheKindOfOutput")}
                     </p>
                   </div>
                 )}
@@ -659,10 +658,10 @@ export function BlockSheet({
                 llmSetupBlocks.length > 0 && (
                   <div className="px-3 pt-4 pb-2">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Setup
+                      {t("recipeStudioPage.setup")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Add these only when you need a new model or tool setup.
+                      {t("recipeStudioPage.addTheseOnlyWhenYouNeed")}
                     </p>
                   </div>
                 )}
@@ -723,10 +722,10 @@ export function BlockSheet({
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground">
-                        Edit final dataset shape
+                        {t("recipeStudioPage.editFinalDatasetShape")}
                       </p>
                       <p className="break-words text-xs text-muted-foreground">
-                        Rename, reorder, or reshape your final output.
+                        {t("recipeStudioPage.renameReorderOrReshapeYourFinal")}
                       </p>
                     </div>
                     <HugeiconsIcon
@@ -738,7 +737,7 @@ export function BlockSheet({
               )}
               {showNoMatches && (
                 <p className="px-3 py-2 text-xs text-muted-foreground">
-                  No matching steps.
+                  {t("recipeStudioPage.noMatchingSteps")}
                 </p>
               )}
             </div>
@@ -751,8 +750,8 @@ export function BlockSheet({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={onImport}
-        aria-label="Paste recipe JSON"
-        title="Paste recipe JSON"
+        aria-label={t("recipeStudioPage.pasteRecipeJson")}
+        title={t("recipeStudioPage.pasteRecipeJson")}
       >
         <HugeiconsIcon
           icon={Upload01Icon}
@@ -765,8 +764,8 @@ export function BlockSheet({
         size="icon"
         className={RECIPE_FLOATING_ICON_BUTTON_CLASS}
         onClick={onCopy}
-        aria-label={copied ? "Recipe JSON copied" : "Copy recipe JSON"}
-        title={copied ? "Recipe JSON copied" : "Copy recipe JSON"}
+        aria-label={copied ? t("recipeStudioPage.recipeJsonCopied") : t("recipeStudioPage.copyRecipeJson")}
+        title={copied ? t("recipeStudioPage.recipeJsonCopied") : t("recipeStudioPage.copyRecipeJson")}
       >
         <HugeiconsIcon
           icon={copied ? Tick02Icon : Copy02Icon}

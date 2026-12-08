@@ -3,6 +3,8 @@
 
 /** Cosmos3-Nano's guardrail package: spotting the load refusal that offers an install, and following the install. */
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
+
 export interface CosmosGuardrailStatus {
   state: "idle" | "running" | "done" | "failed";
   installed: boolean;
@@ -20,22 +22,22 @@ export function isGuardrailInstallRefusal(text: string | null | undefined): bool
 /** Whether a polled install has finished, and how it ended. */
 export function guardrailInstallOutcome(
   status: CosmosGuardrailStatus,
+  t: Translator = translateEnglish,
 ): { finished: false } | { finished: true; ok: boolean; message: string } {
   if (status.installed) {
-    const added = status.added?.length ? ` Added ${status.added.join(", ")}.` : "";
+    const added = status.added?.length ? t("videoPage.guardrailAdded", { packages: status.added.join(", ") }) : "";
     return {
       finished: true,
       ok: true,
       message:
-        `cosmos-guardrail is installed.${added} Accept the licence at ` +
-        "https://huggingface.co/nvidia/Cosmos-1.0-Guardrail, add a Hugging Face token in Settings, and load the model again.",
+        t("videoPage.guardrailInstallSuccessDescription", { added, url: "https://huggingface.co/nvidia/Cosmos-1.0-Guardrail" }),
     };
   }
   if (status.state === "failed") {
-    return { finished: true, ok: false, message: status.error || "The cosmos-guardrail install failed." };
+    return { finished: true, ok: false, message: status.error || t("videoPage.theCosmosGuardrailInstallFailed") };
   }
   if (status.state === "running") return { finished: false };
-  return { finished: true, ok: false, message: "The cosmos-guardrail install did not start." };
+  return { finished: true, ok: false, message: t("videoPage.guardrailInstallDidNotStart") };
 }
 
 /** Start the install, then poll until it ends (or ``maxPolls`` runs out). */
@@ -43,12 +45,12 @@ export async function runGuardrailInstall(
   start: () => Promise<CosmosGuardrailStatus>,
   poll: () => Promise<CosmosGuardrailStatus>,
   wait: (ms: number) => Promise<void>,
-  { intervalMs = 3000, maxPolls = 900 }: { intervalMs?: number; maxPolls?: number } = {},
+  { intervalMs = 3000, maxPolls = 900, t = translateEnglish }: { intervalMs?: number; maxPolls?: number; t?: Translator } = {},
 ): Promise<{ ok: boolean; message: string }> {
   let status = await start();
   let misses = 0;
   for (let i = 0; i <= maxPolls; i += 1) {
-    const outcome = guardrailInstallOutcome(status);
+    const outcome = guardrailInstallOutcome(status, t);
     if (outcome.finished) return { ok: outcome.ok, message: outcome.message };
     await wait(intervalMs);
     try {
@@ -60,5 +62,5 @@ export async function runGuardrailInstall(
       if (misses >= 5) throw err;
     }
   }
-  return { ok: false, message: "The cosmos-guardrail install is still running; check again later." };
+  return { ok: false, message: t("videoPage.guardrailInstallStillRunning") };
 }

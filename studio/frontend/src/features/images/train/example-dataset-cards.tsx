@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -105,12 +106,14 @@ export function ExampleDatasetCards({
   onImport: (ex: DiffusionDatasetExample) => void;
   className?: string;
 }) {
+  const t = useT();
+  const localize = useT();
   if (examples.length === 0) return null;
 
   return (
     <div className={cn("grid gap-2", className)}>
       <span className="text-ui-11 font-medium text-muted-foreground">
-        Or start from an example dataset
+        {localize("imagesPage.orStartFromAnExampleDataset")}
       </span>
       <div className="grid gap-2">
         {examples.map((ex) => (
@@ -150,7 +153,7 @@ export function ExampleDatasetCards({
                 onClick={() => onImport(ex)}
                 disabled={busyId !== null}
               >
-                {busyId === ex.id ? "Importing..." : "Import"}
+                {busyId === ex.id ? t("imagesPage.importing") : t("imagesPage.import")}
               </Button>
             </div>
           </div>
@@ -166,8 +169,8 @@ export async function runExampleImport(
   const res = await importDiffusionDatasetExample(ex.id);
   toast.success(
     res.imported > 0
-      ? `Imported ${res.image_count} images into "${res.name}"`
-      : `"${res.name}" already imported (${res.image_count} images)`,
+      ? translate("imagesPage.importedImagesInto", { image_count: res.image_count, name: res.name })
+      : translate("imagesPage.alreadyImportedImages", { name: res.name, image_count: res.image_count }),
   );
   return res;
 }

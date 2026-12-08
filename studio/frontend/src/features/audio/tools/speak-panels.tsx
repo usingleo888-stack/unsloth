@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -36,18 +37,20 @@ const builtinVoiceSpecs = (
 
 const speakVoicePanel: AudioToolPanel<SpeakVoiceValue> = {
   ...speakVoiceLogic,
-  Component: ({ value, onChange, disabled, specs, ctx }) => (
+  Component: ({ value, onChange, disabled, specs, ctx }) => {
+    const t = useT();
+    return (
     <div className="grid gap-2">
       {ctx.audioWorkflows?.includes("clone") ? (
         <>
           {/* The voice list carries its own label. */}
           {builtinVoiceSpecs(specs, value, ctx).length === 0 ? (
             <span className="text-ui-13 font-medium text-foreground">
-              Voice
+              {t("audioPage.voice")}
             </span>
           ) : null}
           <PillTabs
-            ariaLabel="Voice"
+            ariaLabel={t("audioPage.voice")}
             value={value.source}
             onValueChange={(source) =>
               onChange({
@@ -60,8 +63,8 @@ const speakVoicePanel: AudioToolPanel<SpeakVoiceValue> = {
             compact={true}
             className="[&>button]:px-3"
             tabs={[
-              { value: "builtin", label: "Built-in" },
-              { value: "saved", label: "Saved" },
+              { value: "builtin", label: t("audioPage.builtIn") },
+              { value: "saved", label: t("audioPage.saved") },
             ]}
           />
         </>
@@ -87,25 +90,25 @@ const speakVoicePanel: AudioToolPanel<SpeakVoiceValue> = {
         />
       ) : (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          The model's own voice, shaped by a voice description when you give
-          one.
+          {t("audioPage.theModelSOwnVoiceShapedBy")}
         </p>
       )}
     </div>
-  ),
+    );
+  },
 };
 
 const vibeVoiceDialoguePanel: AudioToolPanel<null> = {
   ...vibeVoiceDialogueLogic,
   Component: ({ core }) => {
+    const t = useT();
     const text = core?.text.trim() ?? "";
     const script = formatVibeVoiceScript(text);
     return (
       <div className="grid gap-2">
-        <span className="text-ui-13 font-medium text-foreground">Dialogue</span>
+        <span className="text-ui-13 font-medium text-foreground">{t("audioPage.dialogue")}</span>
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          This model reads a script with one line per speaker, such as “Speaker
-          1: Hello.” Plain text is read by Speaker 1.
+          {t("audioPage.thisModelReadsAScriptWithOne")}
         </p>
         {text && script !== text ? (
           <pre className="max-h-24 overflow-auto whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 font-mono text-ui-11p5 text-muted-foreground">
@@ -123,13 +126,15 @@ const DEFAULT_LANGUAGE = "__default__";
 
 const supertonicLanguagePanel: AudioToolPanel<string> = {
   ...supertonicLanguageLogic,
-  Component: ({ value, onChange, disabled }) => (
+  Component: ({ value, onChange, disabled }) => {
+    const t = useT();
+    return (
     <div className="grid gap-2">
       <FieldLabel
         className="text-ui-13 font-medium text-foreground"
         htmlFor="supertonic-language"
       >
-        Language
+        {t("audioPage.language")}
       </FieldLabel>
       <Select
         value={value || DEFAULT_LANGUAGE}
@@ -142,7 +147,7 @@ const supertonicLanguagePanel: AudioToolPanel<string> = {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={DEFAULT_LANGUAGE}>English (default)</SelectItem>
+          <SelectItem value={DEFAULT_LANGUAGE}>{t("audioPage.englishDefault")}</SelectItem>
           {SUPERTONIC_LANGUAGES.filter((code) => code !== "en").map((code) => (
             <SelectItem key={code} value={code}>
               {LANGUAGE_NAMES.of(code) ?? code}
@@ -151,10 +156,11 @@ const supertonicLanguagePanel: AudioToolPanel<string> = {
         </SelectContent>
       </Select>
       <p className="text-ui-12 leading-normal text-muted-foreground">
-        The language of the text, so it is pronounced right.
+        {t("audioPage.theLanguageOfTheTextSoIt")}
       </p>
     </div>
-  ),
+    );
+  },
 };
 
 export const SPEAK_TOOL_PANELS = [

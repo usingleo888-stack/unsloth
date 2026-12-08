@@ -3,49 +3,47 @@
 
 import { DIFFUSION_TRAIN_GUIDE_URLS } from "../train/diffusion-train-guides";
 import { ReadMore, type TourStep } from "@/features/tour";
-
-const modeStep: TourStep = {
-  id: "mode",
-  target: "images-mode",
-  title: "Create or Train",
-  body: (
-    <>
-      Create generates images. Train fine-tunes a diffusion LoRA on your own
-      pictures. The sidebar workflows, such as edit, inpaint, extend and
-      upscale, all run in Create.
-    </>
-  ),
-};
+import type { Translator } from "@/i18n/message-format";
 
 export function buildImagesTourSteps({
   pageMode,
+  localize,
   trainGuide = "image",
 }: {
   pageMode: "create" | "train";
+  localize: Translator;
   trainGuide?: keyof typeof DIFFUSION_TRAIN_GUIDE_URLS;
 }): TourStep[] {
+  const modeStep: TourStep = {
+    id: "mode",
+    target: "images-mode",
+    title: localize("imagesPage.createOrTrain"),
+    body: (
+      <>
+        {localize("imagesPage.createGeneratesImagesTrainFineTunes")}
+      </>
+    ),
+  };
   if (pageMode === "train") {
     return [
       modeStep,
       {
         id: "train-dataset",
         target: "images-train-dataset",
-        title: "Your images",
+        title: localize("imagesPage.yourImages"),
         body: (
           <>
-            Drop in a folder, pick a dataset, or start from an example. Captions
-            matter here, so fill gaps in the labeling grid before you train.
+            {localize("imagesPage.dropInAFolderPickA")}
           </>
         ),
       },
       {
         id: "train-start",
         target: "images-train-start",
-        title: "Start training",
+        title: localize("imagesPage.startTraining"),
         body: (
           <>
-            Runs a LoRA on the base model above. Progress and samples appear on
-            the right, and finished LoRAs load back into Create.{" "}
+            {localize("imagesPage.runsALoRAOnTheBase")}{" "}
             <ReadMore href={DIFFUSION_TRAIN_GUIDE_URLS[trainGuide]} />
           </>
         ),
@@ -58,34 +56,30 @@ export function buildImagesTourSteps({
     {
       id: "model",
       target: "images-model",
-      title: "Pick a model",
+      title: localize("imagesPage.pickAModel"),
       body: (
         <>
-          Image models you have downloaded, plus anything on Hugging Face. The
-          model decides which controls appear below, such as LoRAs and
-          ControlNet.
+          {localize("imagesPage.imageModelsYouHaveDownloadedPlus")}
         </>
       ),
     },
     {
       id: "settings",
       target: "images-settings",
-      title: "Settings",
+      title: localize("imagesPage.settings"),
       body: (
         <>
-          Prompt, aspect ratio, steps, guidance, batch size and seed. Save a
-          setup as a preset, and reuse a seed to repeat a result exactly.
+          {localize("imagesPage.promptAspectRatioStepsGuidanceBatch")}
         </>
       ),
     },
     {
       id: "preview",
       target: "images-preview",
-      title: "Results",
+      title: localize("imagesPage.results"),
       body: (
         <>
-          The selected image fills this pane and everything you make lines up
-          below. Save it here, or send it into another workflow like upscale.
+          {localize("imagesPage.theSelectedImageFillsThisPane")}
         </>
       ),
     },

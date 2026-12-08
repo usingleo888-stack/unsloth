@@ -221,7 +221,7 @@ test("a slider only shows for a bounded number with a default", () => {
   assert.equal(audioOptionDisplayValue(guidance, {}), undefined);
   const fields = readSrc("features/audio/audio-options-fields.tsx");
   assert.match(fields, /audioOptionUsesSlider\(spec\)/);
-  assert.match(fields, /"Model default"/);
+  assert.match(fields, /t\("audioPage\.modelDefault"\)/);
 });
 
 test("Reset model options returns every control to the recommended value", () => {

@@ -13,6 +13,7 @@ import { buildDefaultSchemaTransform } from "../utils/processors";
 import { AvailableVariables } from "./shared/available-variables";
 import { FieldLabel } from "./shared/field-label";
 import { RecipeDialogContent } from "./shared/recipe-dialog-content";
+import { useT } from "@/i18n";
 type ProcessorsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,6 +29,7 @@ export function ProcessorsDialog({
   onProcessorsChange,
   container,
 }: ProcessorsDialogProps): ReactElement {
+  const t = useT();
   const schemaIndex = useMemo(
     () =>
       processors.findIndex(
@@ -72,14 +74,14 @@ export function ProcessorsDialog({
         viewportClassName="overflow-auto"
       >
         <VisuallyHidden.Root>
-          <DialogTitle>Processors</DialogTitle>
+          <DialogTitle>{t("recipeStudioPage.processors")}</DialogTitle>
         </VisuallyHidden.Root>
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-3 corner-squircle rounded-lg border border-border/60 px-3 py-2">
             <div>
-              <p className="text-sm font-semibold">Schema transform</p>
+              <p className="text-sm font-semibold">{t("recipeStudioPage.schemaTransform")}</p>
               <p className="text-xs text-muted-foreground">
-                Transform final rows to target schema (post-batch).
+                {t("recipeStudioPage.transformFinalRowsToTargetSchema")}
               </p>
             </div>
             <Switch
@@ -94,9 +96,9 @@ export function ProcessorsDialog({
               <AvailableVariables configId="" />
               <div className="grid gap-1.5">
                 <FieldLabel
-                  label="Name"
+                  label={t("recipeStudioPage.name")}
                   htmlFor={nameId}
-                  hint="Processor name shown in graph and payload."
+                  hint={t("recipeStudioPage.processorNameShownInGraphAnd")}
                 />
                 <Input
                   id={nameId}
@@ -107,9 +109,9 @@ export function ProcessorsDialog({
               </div>
               <div className="grid gap-1.5">
                 <FieldLabel
-                  label="Template (JSON)"
+                  label={t("recipeStudioPage.templateJson")}
                   htmlFor={templateId}
-                  hint="Target output schema template using Jinja references."
+                  hint={t("recipeStudioPage.targetOutputSchemaTemplateUsingJinja")}
                 />
                 <Textarea
                   id={templateId}
@@ -120,7 +122,7 @@ export function ProcessorsDialog({
                   }
                 />
                 <p className="text-xs text-muted-foreground">
-                  Use Jinja refs like {"{{ customer_review }}"} in values.
+                  {t("recipeStudioPage.useJinjaRefsLike")} {"{{ customer_review }}"} {t("recipeStudioPage.inValues")}
                 </p>
               </div>
             </div>
@@ -132,7 +134,7 @@ export function ProcessorsDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Done
+            {t("recipeStudioPage.done2")}
           </Button>
         </DialogFooter>
       </RecipeDialogContent>

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-// Import-free so node tests can load it.
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 
 export interface SttCapabilities {
   engine: string | null;
@@ -53,33 +53,34 @@ const ACCENT_UNSUPPORTED =
 function accentFor(
   supported: boolean,
   speakerAccent: string,
+  t: Translator,
 ): { accent: TranscribeAccent; speakerAccent: string } {
   if (!supported)
     return {
-      accent: { disabled: true, hint: ACCENT_UNSUPPORTED },
+      accent: { disabled: true, hint: t("audioPage.accentUnsupported") },
       speakerAccent: "",
     };
   return {
-    accent: { disabled: false, hint: ACCENT_HINT },
+    accent: { disabled: false, hint: t("audioPage.accentHint") },
     speakerAccent: speakerAccent.trim().replace(/\s+/g, " ").slice(0, 200),
   };
 }
 
 export const SPEAKERS_MODEL_NAME = "MOSS-Transcribe-Diarize";
 
-function lengthWords(seconds: number): string {
+function lengthWords(seconds: number, t: Translator): string {
   if (seconds >= 3600 && seconds % 3600 === 0) {
     const hours = seconds / 3600;
-    return hours === 1 ? "1 hour" : `${hours} hours`;
+    return hours === 1 ? t("audioPage.label1Hour") : t("audioPage.durationHours", { count: hours });
   }
-  return `${Math.floor(seconds / 60)} minutes`;
+  return t("audioPage.durationMinutes", { count: Math.floor(seconds / 60) });
 }
 
 /** The source card's hint; without a model's limit it keeps the 30 minutes every engine takes. */
-export function transcribeSourceHint(maxSeconds?: number | null): string {
+export function transcribeSourceHint(maxSeconds?: number | null, t: Translator = translateEnglish): string {
   if (maxSeconds == null)
-    return "Up to 30 minutes. Drop a file, record, or reuse a clip.";
-  return `Up to ${lengthWords(maxSeconds)} with this model. Drop a file, record, or reuse a clip.`;
+    return t("audioPage.upTo30MinutesDropAFile");
+  return t("audioPage.transcribeSourceMaxDuration", { duration: lengthWords(maxSeconds, t) });
 }
 
 /** The aligner download a timestamped run needs first, staged like any other quant so it shows in
@@ -157,29 +158,31 @@ const OPENAI_UNTIMED_MODEL = /^gpt-(?:[\w.]+-)*transcribe(?:-[\w-]+)?$/i;
 export function connectionTranscribeSwitches(
   prefs: { timestamps: boolean; speakerAccent?: string },
   model: string,
+  t: Translator = translateEnglish,
 ): TranscribeSwitches {
   const untimed = OPENAI_UNTIMED_MODEL.test(model);
   // Mirrors connection_takes_accent_hint in stt_capabilities.py.
   const { accent, speakerAccent } = accentFor(
     !/diarize|whisper/i.test(model),
     prefs.speakerAccent ?? "",
+    t,
   );
   return {
     timestamps: untimed
       ? {
           checked: false,
           disabled: true,
-          hint: "This model returns text only. Use whisper-1 for timestamps.",
+          hint: t("audioPage.thisModelReturnsTextOnlyUseWhisper"),
         }
       : {
           checked: prefs.timestamps,
           disabled: false,
-          hint: "Asks the connection for the time of each line. Not every model returns them.",
+          hint: t("audioPage.asksTheConnectionForTheTimeOf"),
         },
     speakers: {
       checked: false,
       disabled: true,
-      hint: "A connection returns no speaker labels.",
+      hint: t("audioPage.aConnectionReturnsNoSpeakerLabels"),
     },
     accent,
     notice: null,
@@ -188,7 +191,7 @@ export function connectionTranscribeSwitches(
       speakers: false,
       speakerAccent,
     },
-    sourceHint: transcribeSourceHint(null),
+    sourceHint: transcribeSourceHint(null, t),
   };
 }
 
@@ -196,13 +199,14 @@ export function transcribeSwitches(
   caps: SttCapabilities | null,
   prefs: { timestamps: boolean; speakers: boolean; speakerAccent?: string },
   state: { loading: boolean; hasModel: boolean },
+  t: Translator = translateEnglish,
 ): TranscribeSwitches {
   if (!caps) {
     const hint = state.loading
-      ? "Checking what this model supports…"
+      ? t("audioPage.checkingWhatThisModelSupportsPending")
       : state.hasModel
-        ? "Could not check what this model supports. Transcribing still works."
-        : "Pick a speech-to-text model to see what it can add.";
+        ? t("audioPage.couldNotCheckWhatThisModelSupports")
+        : t("audioPage.pickModelToCheckCapabilities");
     const off = { checked: false, disabled: true, hint };
     return {
       timestamps: off,
@@ -210,7 +214,7 @@ export function transcribeSwitches(
       accent: { disabled: true, hint },
       notice: null,
       request: { timestamps: false, speakers: false, speakerAccent: "" },
-      sourceHint: transcribeSourceHint(null),
+      sourceHint: transcribeSourceHint(null, t),
     };
   }
 
@@ -225,36 +229,37 @@ export function transcribeSwitches(
           checked: true,
           disabled: true,
           always: true,
-          hint: "This model always adds timestamps.",
+          hint: t("audioPage.thisModelAlwaysAddsTimestamps"),
         }
       : onRequest
         ? {
             checked: prefs.timestamps,
             disabled: false,
-            hint: `Adds the time of each line, using a separate timing aligner.${size ? ` The first run downloads it (${size}).` : ""}`,
+            hint: t("audioPage.timestampAlignerHint", { download: size ? t("audioPage.firstRunAlignerDownload", { size }) : "" }),
           }
         : {
             checked: false,
             disabled: true,
             // No model names: the catalog grows.
-            hint: "This model returns plain text. Timestamps need a model that supports them.",
+            hint: t("audioPage.thisModelReturnsPlainTextTimestampsNeed"),
             suggestSpeakersModel: true,
           };
   const speakers: TranscribeSwitch = caps.speakers
     ? {
         checked: prefs.speakers,
         disabled: false,
-        hint: "Labels who is speaking. You can rename speakers afterwards.",
+        hint: t("audioPage.labelsWhoIsSpeakingYouCanRename"),
       }
     : {
         checked: false,
         disabled: true,
-        hint: "This model cannot tell speakers apart. Speaker labels need a model that can.",
+        hint: t("audioPage.thisModelCannotTellSpeakersApartSpeaker"),
         suggestSpeakersModel: true,
       };
   const { accent, speakerAccent } = accentFor(
     caps.accent_hint === true,
     prefs.speakerAccent ?? "",
+    t,
   );
   const request = {
     timestamps: onRequest && prefs.timestamps,
@@ -264,19 +269,19 @@ export function transcribeSwitches(
   const aligner = !request.timestamps
     ? null
     : size
-      ? `Downloads the timing aligner (${size}) and reloads the model.`
-      : "Reloads the model with its timing aligner if it is not loaded yet.";
+      ? t("audioPage.downloadAlignerAndReload", { size: size })
+      : t("audioPage.reloadsTheModelWithItsTimingAligner");
   const notice = !caps.cpu_only
     ? aligner
     : aligner
-      ? `${aligner} Runs on the CPU.`
-      : "This model runs on the CPU.";
+      ? t("audioPage.alignerUsesCpu", { aligner: aligner })
+      : t("audioPage.thisModelRunsOnTheCpu");
   return {
     timestamps,
     speakers,
     accent,
     notice,
     request,
-    sourceHint: transcribeSourceHint(caps.max_seconds),
+    sourceHint: transcribeSourceHint(caps.max_seconds, t),
   };
 }

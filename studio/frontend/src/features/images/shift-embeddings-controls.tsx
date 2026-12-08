@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { InfoHint } from "@/components/ui/info-hint";
@@ -60,18 +61,20 @@ export function ShiftField({
   value: ShiftValue;
   onChange: (next: ShiftValue) => void;
 }) {
+  const t = useT();
+  const localize = useT();
   if (!control) return null;
   if (control.node === "sd3") {
     return (
       <div className="flex flex-col gap-1.5 pt-2">
         <Label
-          label="Shift"
-          hint="Moves denoising effort toward the early, composition-forming steps (higher) or the late, detail steps (lower). Same as ComfyUI's ModelSamplingSD3 / AuraFlow shift. Leave empty for the model's default."
+          label={localize("imagesPage.shift")}
+          hint={localize("imagesPage.movesDenoisingEffortTowardTheEarly")}
         />
         <NumberBox
-          ariaLabel="Shift"
+          ariaLabel={t("imagesPage.shift")}
           value={value.shift}
-          placeholder={control.shift != null ? `Model default (${roundShift(control.shift)})` : "Model default"}
+          placeholder={control.shift != null ? localize("imagesPage.modelDefault", { value1: roundShift(control.shift) }) : localize("imagesPage.modelDefault2")}
           exclusiveMin
           onChange={(shift) => onChange({ ...value, shift })}
         />
@@ -81,21 +84,21 @@ export function ShiftField({
   return (
     <div className="flex flex-col gap-1.5 pt-2">
       <Label
-        label="Shift (base / max)"
-        hint="Resolution-dependent shift, as ComfyUI's ModelSamplingFlux: base shift applies at 256 latent tokens, max shift at 4096 (1024x1024), interpolated for your size. Higher spends more steps on composition. Empty boxes keep the value Unsloth already uses for this model (shown in grey)."
+        label={localize("imagesPage.shiftBaseMax")}
+        hint={localize("imagesPage.resolutionDependentShiftAsComfyUIS")}
       />
       <div className="flex items-center gap-2">
         <NumberBox
-          ariaLabel="Base shift"
+          ariaLabel={localize("imagesPage.baseShift")}
           value={value.baseShift}
-          placeholder={`Base (${roundShift(control.base_shift ?? 0.5)})`}
+          placeholder={localize("imagesPage.base", { value1: roundShift(control.base_shift ?? 0.5) })}
           exclusiveMin={false}
           onChange={(baseShift) => onChange({ ...value, baseShift })}
         />
         <NumberBox
-          ariaLabel="Max shift"
+          ariaLabel={localize("imagesPage.maxShift")}
           value={value.maxShift}
-          placeholder={`Max (${roundShift(control.max_shift ?? 1.15)})`}
+          placeholder={localize("imagesPage.max", { value1: roundShift(control.max_shift ?? 1.15) })}
           exclusiveMin={false}
           onChange={(maxShift) => onChange({ ...value, maxShift })}
         />
@@ -132,6 +135,7 @@ export function EmbeddingsField({
   enabled: boolean;
   onInsert: (trigger: string, target: "prompt" | "negative") => void;
 }) {
+  const localize = useT();
   // Keyed by family, so a list fetched for the previous model is never shown for this one.
   const [listing, setListing] = useState<{
     family: string;
@@ -160,22 +164,21 @@ export function EmbeddingsField({
   return (
     <div className="flex flex-col gap-1.5 pt-2">
       <Label
-        label="Embeddings"
+        label={localize("imagesPage.embeddings")}
         hint={
           <>
-            Textual inversion embeddings (.safetensors) such as EasyNegative. Put files in{" "}
-            {dir ? <code className="break-all">{dir}</code> : "the Unsloth embeddings folder"}; the file name is the
-            trigger word, so writing it in the prompt or negative prompt uses the embedding.
+            {localize("imagesPage.embeddingFolderPrefix")}
+            {dir ? <code className="break-all">{dir}</code> : localize("imagesPage.theUnslothEmbeddingsFolder")}{localize("imagesPage.embeddingFolderSuffix")}
           </>
         }
       />
       {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No embeddings for this model yet.</p>
+        <p className="text-xs text-muted-foreground">{localize("imagesPage.noEmbeddingsForThisModelYet")}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {items.map((e) => (
             <div key={e.id} className="flex items-center rounded-full border text-xs">
-              <span className="px-2 py-1" title={`${e.vectors} vector${e.vectors === 1 ? "" : "s"}`}>
+              <span className="px-2 py-1" title={localize(e.vectors === 1 ? "imagesPage.embeddingVectorCount" : "imagesPage.embeddingVectorsCount", { count: e.vectors })}>
                 {e.trigger}
               </span>
               <Button
@@ -183,20 +186,20 @@ export function EmbeddingsField({
                 variant="ghost"
                 size="sm"
                 className="h-6 px-1.5 text-xs"
-                aria-label={`Add ${e.trigger} to the prompt`}
+                aria-label={localize("imagesPage.addToThePrompt", { value1: e.trigger })}
                 onClick={() => onInsert(e.trigger, "prompt")}
               >
-                + Prompt
+                {localize("imagesPage.prompt2")}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 className="h-6 px-1.5 text-xs"
-                aria-label={`Add ${e.trigger} to the negative prompt`}
+                aria-label={localize("imagesPage.addToTheNegativePrompt", { value1: e.trigger })}
                 onClick={() => onInsert(e.trigger, "negative")}
               >
-                + Negative
+                {localize("imagesPage.negative2")}
               </Button>
             </div>
           ))}

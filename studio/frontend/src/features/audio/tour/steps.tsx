@@ -1,64 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import type { Translator } from "@/i18n/message-format";
 import type { TourStep } from "@/features/tour";
 import type { AudioWorkflowId } from "../workflows";
-
-const modeStep: TourStep = {
-  id: "mode",
-  target: "audio-mode",
-  title: "Pick a page",
-  body: (
-    <>
-      Open the page title to switch pages. Speak turns text into speech, Clone
-      speaks in the voice from a short recording, Edit changes words in a
-      recording, Convert makes a recording sound like another voice, Music
-      makes songs and sound effects, Separate splits a track into vocals and
-      instruments, and Transcribe turns a recording into text. Each lists only
-      the models that can do it, so the picker above follows the page.
-    </>
-  ),
-};
-
-const MAIN_SLOT = "Loading one replaces the model in the main slot.";
-
-const MODEL_STEP_BODY: Record<AudioWorkflowId, string> = {
-  speak: `Text-to-speech models, including voices you fine-tuned under On Device. ${MAIN_SLOT}`,
-  clone: `Models that can speak in the voice of a short recording you give them. ${MAIN_SLOT}`,
-  edit: `Models that can change words in a recording and keep the voice. ${MAIN_SLOT}`,
-  convert: `Voice conversion models. ${MAIN_SLOT}`,
-  music: `Music models. ${MAIN_SLOT}`,
-  separate: `Source separation models. ${MAIN_SLOT}`,
-  transcribe:
-    "Speech recognition models. They run beside your chat model, not in its place.",
-};
-
-function modelStep(workflow: AudioWorkflowId): TourStep {
-  return {
-    id: "model",
-    target: "audio-model",
-    title: "Pick a model",
-    body: <>{MODEL_STEP_BODY[workflow]}</>,
-  };
-}
-
-const outputStep: TourStep = {
-  id: "output",
-  target: "audio-output",
-  title: "Output",
-  body: (
-    <>
-      Clips play here and stay in the history list beside them, ready to
-      download. Transcripts appear here too and keep their own history.
-    </>
-  ),
-};
 
 export function buildAudioTourSteps({
   workflow,
 }: {
   workflow: AudioWorkflowId;
-}): TourStep[] {
+}, t: Translator): TourStep[] {
+  const modeStep: TourStep = {
+    id: "mode",
+    target: "audio-mode",
+    title: t("audioPage.tourPickPage"),
+    body: t("audioPage.tourPickPageHelp"),
+  };
+
+  const mainSlot = t("audioPage.tourMainSlot");
+
+  const modelStepBody: Record<AudioWorkflowId, string> = {
+    speak: t("audioPage.tourModelSpeak", { mainSlot: mainSlot }),
+    clone: t("audioPage.tourModelClone", { mainSlot: mainSlot }),
+    edit: t("audioPage.tourModelEdit", { mainSlot: mainSlot }),
+    convert: t("audioPage.tourModelConvert", { mainSlot: mainSlot }),
+    music: t("audioPage.tourModelMusic", { mainSlot: mainSlot }),
+    separate: t("audioPage.tourModelSeparate", { mainSlot: mainSlot }),
+    transcribe:
+      t("audioPage.tourModelTranscribe"),
+  };
+
+  function modelStep(workflow: AudioWorkflowId): TourStep {
+    return {
+      id: "model",
+      target: "audio-model",
+      title: t("audioPage.tourPickModel"),
+      body: modelStepBody[workflow],
+    };
+  }
+
+  const outputStep: TourStep = {
+    id: "output",
+    target: "audio-output",
+    title: t("audioPage.tourOutput"),
+    body: t("audioPage.tourOutputHelp"),
+  };
+
   if (workflow === "transcribe") {
     return [
       modeStep,
@@ -66,13 +53,8 @@ export function buildAudioTourSteps({
       {
         id: "record",
         target: "audio-record",
-        title: "Record or upload",
-        body: (
-          <>
-            Record from your microphone and it transcribes when you stop, or
-            upload a wav, mp3, m4a or webm file instead.
-          </>
-        ),
+        title: t("audioPage.tourRecordOrUpload"),
+        body: t("audioPage.tourRecordOrUploadHelp"),
       },
       outputStep,
     ];
@@ -85,24 +67,14 @@ export function buildAudioTourSteps({
       {
         id: "source",
         target: "audio-separate-source",
-        title: "Track",
-        body: (
-          <>
-            Upload, record or pick the track to split. It is converted to 44.1
-            kHz for the model.
-          </>
-        ),
+        title: t("audioPage.tourTrack"),
+        body: t("audioPage.tourTrackHelp"),
       },
       {
         id: "output",
         target: "audio-output",
-        title: "Stems",
-        body: (
-          <>
-            Each stem gets its own row with solo, mute and volume, all playing
-            in sync. Download one stem or all of them.
-          </>
-        ),
+        title: t("audioPage.tourStems"),
+        body: t("audioPage.tourStemsHelp"),
       },
     ];
   }
@@ -114,30 +86,20 @@ export function buildAudioTourSteps({
       {
         id: "reference",
         target: "audio-clone-reference",
-        title: "Reference clip",
-        body: (
-          <>
-            Upload, record or pick a few seconds of the voice to copy. A saved
-            voice works too.
-          </>
-        ),
+        title: t("audioPage.tourReference"),
+        body: t("audioPage.tourReferenceHelp"),
       },
       {
         id: "transcript",
         target: "audio-clone-transcript",
-        title: "What's said in the clip",
-        body: (
-          <>
-            Some models need the clip's words to match its voice. Type them or
-            press Transcribe.
-          </>
-        ),
+        title: t("audioPage.whatSSaidInTheClip"),
+        body: t("audioPage.tourReferenceTranscriptHelp"),
       },
       {
         id: "text",
         target: "audio-clone-text",
-        title: "Text to speak",
-        body: <>What the cloned voice should say.</>,
+        title: t("audioPage.textToSpeak"),
+        body: t("audioPage.tourCloneTextHelp"),
       },
       outputStep,
     ];
@@ -150,33 +112,18 @@ export function buildAudioTourSteps({
       {
         id: "source",
         target: "audio-convert-source",
-        title: "Recording",
-        body: (
-          <>
-            Upload, record or pick the speech or singing to convert. Its words
-            and timing stay; only the voice changes.
-          </>
-        ),
+        title: t("audioPage.recording"),
+        body: t("audioPage.tourConvertSourceHelp"),
       },
       {
         id: "target",
         target: "audio-convert-target",
-        title: "Target voice",
-        body: (
-          <>
-            The voice it should sound like: a short clip, a saved voice, or one
-            of the model's built-in voices.
-          </>
-        ),
+        title: t("audioPage.targetVoice"),
+        body: t("audioPage.tourConvertTargetHelp"),
       },
       {
         ...outputStep,
-        body: (
-          <>
-            Results play here and stay in the history list. Switch between
-            Source and Converted to hear the difference at the same moment.
-          </>
-        ),
+        body: t("audioPage.tourConvertOutputHelp"),
       },
     ];
   }
@@ -188,35 +135,20 @@ export function buildAudioTourSteps({
       {
         id: "recording",
         target: "audio-edit-recording",
-        title: "Recording",
-        body: (
-          <>
-            Upload, record or pick up to 30 seconds of one voice from your
-            history.
-          </>
-        ),
+        title: t("audioPage.recording"),
+        body: t("audioPage.tourEditRecordingHelp"),
       },
       {
         id: "transcript",
         target: "audio-edit-transcript",
-        title: "Check the transcript",
-        body: (
-          <>
-            It fills in by itself. Fix any word the recognizer got wrong so it
-            matches what's said.
-          </>
-        ),
+        title: t("audioPage.tourEditTranscript"),
+        body: t("audioPage.tourEditTranscriptHelp"),
       },
       {
         id: "changes",
         target: "audio-edit-changes",
-        title: "Make your changes",
-        body: (
-          <>
-            Change, add or remove words. The voice stays the same, and the
-            result plays against the original.
-          </>
-        ),
+        title: t("audioPage.tourEditChanges"),
+        body: t("audioPage.tourEditChangesHelp"),
       },
       outputStep,
     ];
@@ -228,19 +160,9 @@ export function buildAudioTourSteps({
     {
       id: "settings",
       target: "audio-settings",
-      title: "Settings",
+      title: t("audioPage.tourSettings"),
       body:
-        workflow === "music" ? (
-          <>
-            Lyrics, plus a description of the style where the model takes one.
-            Length sits under Advanced.
-          </>
-        ) : (
-          <>
-            Your text, plus voice and style where the model supports them.
-            Length and temperature sit under Advanced.
-          </>
-        ),
+        workflow === "music" ? t("audioPage.tourMusicSettingsHelp") : t("audioPage.tourSpeakSettingsHelp"),
     },
     outputStep,
   ];

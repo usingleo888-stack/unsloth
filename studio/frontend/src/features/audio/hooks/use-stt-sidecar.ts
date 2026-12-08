@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useRef, useState } from "react";
 import {
   fetchSttStatus,
@@ -39,6 +40,7 @@ export function useSttSidecar({
   setBusy,
   activeRef,
 }: Pick<AudioHostState, "setBusy" | "activeRef">) {
+  const t = useT();
   const [lastSttRepo, setLastSttRepoChoice] = usePersistedChoice("unsloth:audio:last-stt-model", "");
   const [lastSttVariant, setLastSttVariant] = usePersistedChoice("unsloth:audio:last-stt-variant", "");
   const [lastSttEngine, setLastSttEngine] = usePersistedChoice("unsloth:audio:last-stt-engine", "");
@@ -241,7 +243,7 @@ export function useSttSidecar({
 
       setBusy("loading");
       // Claim ownership only once resident: a cancelled download would otherwise unload another surface's model.
-      const toastId = toast.loading(`Preparing ${audioModelLabel(sidecarKey)}…`);
+      const toastId = toast.loading(t("audioPage.preparingModel", { model: audioModelLabel(sidecarKey) }));
       const ggufVariant =
         engine === "audiocpp"
           ? (sttGgufVariants.current.get(repoId.toLowerCase()) ?? null)
@@ -290,7 +292,7 @@ export function useSttSidecar({
             if (!download?.downloading) break;
           }
           if (!isCurrent()) return;
-          toast.loading(`Loading ${audioModelLabel(sidecarKey)}…`, {
+          toast.loading(t("audioPage.loadingModelNamed", { model: audioModelLabel(sidecarKey) }), {
             id: toastId,
           });
           await loadSttModel(
@@ -304,7 +306,7 @@ export function useSttSidecar({
         }
         if (isCurrent()) {
           setLastSttRepo(repoId);
-          toast.success("Transcription model ready", { id: toastId });
+          toast.success(t("audioPage.transcriptionModelReady"), { id: toastId });
           return true;
         }
         return false;
@@ -313,7 +315,7 @@ export function useSttSidecar({
           toast.error(
             error instanceof Error
               ? error.message
-              : "Transcription model failed.",
+              : t("audioPage.transcriptionModelFailed"),
             { id: toastId },
           );
         }
@@ -334,7 +336,7 @@ export function useSttSidecar({
         if (sttLoadAbort.current === controller) sttLoadAbort.current = null;
       }
     },
-    [refreshSttStatus, setLastSttRepo],
+    [t, refreshSttStatus, setLastSttRepo],
   );
 
   return {

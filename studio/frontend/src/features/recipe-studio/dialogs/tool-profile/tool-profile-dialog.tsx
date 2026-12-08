@@ -31,6 +31,7 @@ import {
   isProviderReadyForToolFetch,
   toApiProvider,
 } from "./helpers";
+import { useT } from "@/i18n";
 
 type ToolProfileDialogProps = {
   config: ToolProfileConfig;
@@ -101,6 +102,7 @@ function McpServerCard({
   ) => void;
   onRemoveProviderEnv: (index: number, envIndex: number) => void;
 }): ReactElement {
+  const t = useT();
   const args = provider.args && provider.args.length > 0 ? provider.args : [""];
   const envVars =
     provider.env && provider.env.length > 0
@@ -170,7 +172,7 @@ function McpServerCard({
           )}
 
           <div className="grid gap-1.5">
-            <FieldLabel label="Server name" hint="Name shown in this tool access setup." />
+            <FieldLabel label={t("recipeStudioPage.serverName")} hint={t("recipeStudioPage.nameShownInThisToolAccess")} />
             <Input
               className="nodrag"
               value={provider.name}
@@ -194,16 +196,16 @@ function McpServerCard({
             }
           >
               <TabsList className="w-full">
-                <TabsTrigger value="stdio">Local command</TabsTrigger>
-                <TabsTrigger value="streamable_http">HTTP endpoint</TabsTrigger>
-                <TabsTrigger value="sse">SSE endpoint</TabsTrigger>
+                <TabsTrigger value="stdio">{t("recipeStudioPage.localCommand")}</TabsTrigger>
+                <TabsTrigger value="streamable_http">{t("recipeStudioPage.httpEndpoint")}</TabsTrigger>
+                <TabsTrigger value="sse">{t("recipeStudioPage.sseEndpoint")}</TabsTrigger>
               </TabsList>
           </Tabs>
 
           {provider.provider_type === "stdio" ? (
             <div className="space-y-4">
               <div className="grid gap-1.5">
-                <FieldLabel label="Command" hint="Command used to start the tool server." />
+                <FieldLabel label={t("recipeStudioPage.command")} hint={t("recipeStudioPage.commandUsedToStartTheTool")} />
                 <Input
                   className="nodrag"
                   value={provider.command ?? ""}
@@ -216,7 +218,7 @@ function McpServerCard({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <FieldLabel label="Arguments" hint="Optional command arguments." />
+                  <FieldLabel label={t("recipeStudioPage.arguments")} hint={t("recipeStudioPage.optionalCommandArguments")} />
                   <Button
                     type="button"
                     size="xs"
@@ -224,7 +226,7 @@ function McpServerCard({
                     onClick={() => onAddProviderArg(index)}
                   >
                     <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-                    Add arg
+                    {t("recipeStudioPage.addArg")}
                   </Button>
                 </div>
                 {args.map((arg, argIndex) => (
@@ -232,7 +234,7 @@ function McpServerCard({
                     <Input
                       className="nodrag"
                       value={arg}
-                      placeholder={argIndex === 0 ? "-y" : "argument"}
+                      placeholder={argIndex === 0 ? "-y" : t("recipeStudioPage.argument")}
                       onChange={(event) =>
                         onUpdateProviderArg(index, argIndex, event.target.value)
                       }
@@ -251,7 +253,7 @@ function McpServerCard({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <FieldLabel label="Environment variables" hint="Optional values passed to the tool server." />
+                  <FieldLabel label={t("recipeStudioPage.environmentVariables")} hint={t("recipeStudioPage.optionalValuesPassedToTheTool")} />
                   <Button
                     type="button"
                     size="xs"
@@ -259,7 +261,7 @@ function McpServerCard({
                     onClick={() => onAddProviderEnv(index)}
                   >
                     <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-                    Add env
+                    {t("recipeStudioPage.addEnv")}
                   </Button>
                 </div>
                 {envVars.map((item, envIndex) => (
@@ -281,7 +283,7 @@ function McpServerCard({
                       className="nodrag"
                       data-reload-snapshot-sensitive
                       value={item.value}
-                      placeholder="value"
+                      placeholder={t("recipeStudioPage.value2")}
                       onChange={(event) =>
                         onUpdateProviderEnv(index, envIndex, {
                           value: event.target.value,
@@ -303,7 +305,7 @@ function McpServerCard({
           ) : (
             <div className="space-y-4">
               <div className="grid gap-1.5">
-                <FieldLabel label="Endpoint" hint="URL for the tool server." />
+                <FieldLabel label={t("recipeStudioPage.endpoint")} hint={t("recipeStudioPage.urlForTheToolServer")} />
                 <Input
                   className="nodrag"
                   value={provider.endpoint ?? ""}
@@ -316,8 +318,8 @@ function McpServerCard({
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <FieldLabel
-                    label="API key environment variable"
-                    hint="Optional environment variable that stores the API key."
+                    label={t("recipeStudioPage.apiKeyEnvironmentVariable")}
+                    hint={t("recipeStudioPage.optionalEnvironmentVariableThatStoresThe")}
                   />
                   <Input
                     className="nodrag"
@@ -333,14 +335,14 @@ function McpServerCard({
                 </div>
                 <div className="grid gap-1.5">
                   <FieldLabel
-                    label="API key"
-                    hint="Optional API key."
+                    label={t("recipeStudioPage.apiKey")}
+                    hint={t("recipeStudioPage.optionalApiKey")}
                   />
                   <Input
                     className="nodrag"
                     data-reload-snapshot-sensitive
                     value={provider.api_key ?? ""}
-                    placeholder="token"
+                    placeholder={t("recipeStudioPage.token")}
                     onChange={(event) =>
                       onUpdateProviderAt(index, {
                         // biome-ignore lint/style/useNamingConvention: api schema
@@ -362,6 +364,7 @@ export function ToolProfileDialog({
   config,
   onUpdate,
 }: ToolProfileDialogProps): ReactElement {
+  const t = useT();
   const providers = config.mcp_providers;
   const [activeTab, setActiveTab] = useState<"profile" | "servers">(
     providers.length > 0 ? "profile" : "servers",
@@ -543,8 +546,8 @@ export function ToolProfileDialog({
     const readyProviders = providers.filter(isProviderReadyForToolFetch);
     if (readyProviders.length === 0) {
       toastError(
-        "No tool servers are ready",
-        "Add a server name plus a command or endpoint first.",
+        t("recipeStudioPage.noToolServersAreReady"),
+        t("recipeStudioPage.addAServerNamePlusA"),
       );
       return;
     }
@@ -582,8 +585,8 @@ export function ToolProfileDialog({
       setDuplicateTools(response.duplicate_tools ?? {});
     } catch (error) {
       toastError(
-        "Couldn't load tools",
-        error instanceof Error ? error.message : "We couldn't load the tools for these servers.",
+        t("recipeStudioPage.couldnTLoadTools"),
+        error instanceof Error ? error.message : t("recipeStudioPage.weCouldnTLoadTheTools"),
       );
     } finally {
       setLoadingTools(false);
@@ -618,13 +621,13 @@ export function ToolProfileDialog({
       className="w-full"
     >
       <TabsList className="w-full">
-        <TabsTrigger value="servers">1. Add servers</TabsTrigger>
-        <TabsTrigger value="profile">2. Choose tools</TabsTrigger>
+        <TabsTrigger value="servers">{t("recipeStudioPage.text1AddServers")}</TabsTrigger>
+        <TabsTrigger value="profile">{t("recipeStudioPage.text2ChooseTools")}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="profile" className="space-y-4 pt-3">
         <NameField
-          label="Tool access name"
+          label={t("recipeStudioPage.toolAccessName")}
           value={config.name}
           onChange={(value) => onUpdate({ name: value })}
         />
@@ -632,8 +635,8 @@ export function ToolProfileDialog({
         {!hasProviders ? (
           <div className="space-y-3">
             <EmptyState
-              title="Add a server to start choosing tools"
-              description="Set up a server first, then come back here to choose which tools this step can use."
+              title={t("recipeStudioPage.addAServerToStartChoosing")}
+              description={t("recipeStudioPage.setUpAServerFirstThen")}
             />
             <Button
               type="button"
@@ -641,28 +644,27 @@ export function ToolProfileDialog({
               onClick={() => setActiveTab("servers")}
             >
               <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              Add servers first
+              {t("recipeStudioPage.addServersFirst")}
             </Button>
           </div>
         ) : (
           <>
             <div className="rounded-lg border border-border/60 bg-muted/10 px-4 py-3">
               <p className="text-sm font-semibold text-foreground">
-                Pick which tools this setup may use
+                {t("recipeStudioPage.pickWhichToolsThisSetupMay")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                1. Load tool names from your servers. 2. Leave the list empty to
-                allow all tools, or add only the ones this step should use.
+                {t("recipeStudioPage.text1LoadToolNamesFromYour")}
               </p>
             </div>
             <div className="space-y-3 rounded-xl border border-border/60 bg-muted/10 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    Available tools
+                    {t("recipeStudioPage.availableTools")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Load tool names so you can pick from a list instead of guessing.
+                    {t("recipeStudioPage.loadToolNamesSoYouCan")}
                   </p>
                 </div>
                 <Button
@@ -675,14 +677,14 @@ export function ToolProfileDialog({
                     void loadTools();
                   }}
                 >
-                  {loadingTools ? "Loading..." : "Load tools"}
+                  {loadingTools ? t("recipeStudioPage.loading2") : t("recipeStudioPage.loadTools")}
                 </Button>
               </div>
 
               {Object.keys(toolsByProvider).length === 0 &&
                 Object.keys(providerErrors).length === 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Load tools to browse what's available.
+                    {t("recipeStudioPage.loadToolsToBrowseWhatS")}
                   </p>
                 )}
 
@@ -708,7 +710,7 @@ export function ToolProfileDialog({
 
               {Object.entries(duplicateTools).length > 0 && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                  Some tool names appear on more than one server:
+                  {t("recipeStudioPage.someToolNamesAppearOnMore")}
                   {" "}
                   {Object.entries(duplicateTools)
                     .map(([toolName, providerList]) => `${toolName} (${providerList.join(", ")})`)
@@ -719,8 +721,8 @@ export function ToolProfileDialog({
 
             <div className="grid gap-1.5">
               <FieldLabel
-                label="Tools this setup may use"
-                hint="Leave this empty to allow every tool from these servers."
+                label={t("recipeStudioPage.toolsThisSetupMayUse")}
+                hint={t("recipeStudioPage.leaveThisEmptyToAllowEvery")}
               />
               <ChipInput
                 values={config.allow_tools ?? []}
@@ -739,14 +741,14 @@ export function ToolProfileDialog({
                     ),
                   })
                 }
-                placeholder="Type tool name and press Enter"
+                placeholder={t("recipeStudioPage.typeToolNameAndPressEnter")}
               />
             </div>
 
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
               <CollapsibleTrigger asChild={true}>
                 <CollapsibleSectionTriggerButton
-                  label="Tool-call limits"
+                  label={t("recipeStudioPage.toolCallLimits")}
                   open={advancedOpen}
                 />
               </CollapsibleTrigger>
@@ -754,8 +756,8 @@ export function ToolProfileDialog({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <FieldLabel
-                      label="Max tool-use turns"
-                      hint="How many back-and-forth tool calls an AI step can make."
+                      label={t("recipeStudioPage.maxToolUseTurns")}
+                      hint={t("recipeStudioPage.howManyBackAndForthTool")}
                     />
                     <Input
                       className="nodrag"
@@ -770,8 +772,8 @@ export function ToolProfileDialog({
                   </div>
                   <div className="grid gap-1.5">
                     <FieldLabel
-                      label="Timeout (seconds)"
-                      hint="How long to wait when loading or calling tools."
+                      label={t("recipeStudioPage.timeoutSeconds")}
+                      hint={t("recipeStudioPage.howLongToWaitWhenLoading")}
                     />
                     <Input
                       className="nodrag"
@@ -794,28 +796,27 @@ export function ToolProfileDialog({
       <TabsContent value="servers" className="space-y-4 pt-3">
         <div className="rounded-lg border border-border/60 bg-muted/10 px-4 py-3">
           <p className="text-sm font-semibold text-foreground">
-            Add one or more tool servers
+            {t("recipeStudioPage.addOneOrMoreToolServers")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            After your servers are ready, switch to Choose tools to load names
-            and decide which ones this setup should allow.
+            {t("recipeStudioPage.afterYourServersAreReadySwitch")}
           </p>
         </div>
         <div className="flex items-center justify-between gap-3">
           <FieldLabel
-            label="Tool servers"
-            hint="These servers belong to this tool access setup and can be reused by linked AI steps."
+            label={t("recipeStudioPage.toolServers")}
+            hint={t("recipeStudioPage.theseServersBelongToThisTool")}
           />
           <Button type="button" size="xs" variant="outline" onClick={addProvider}>
             <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-            Add server
+            {t("recipeStudioPage.addServer")}
           </Button>
         </div>
 
         {!hasProviders ? (
           <EmptyState
-            title="No tool servers yet"
-            description="Add one or more servers here, then go back to Access to load and choose tools."
+            title={t("recipeStudioPage.noToolServersYet")}
+            description={t("recipeStudioPage.addOneOrMoreServersHere")}
           />
         ) : (
           <div className="space-y-3">

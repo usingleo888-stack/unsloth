@@ -16,6 +16,7 @@ import {
 } from "../data/recipes-db";
 import { RecipeApiError } from "../data/recipes-api";
 import type { RecipeRecord } from "../types";
+import { useT } from "@/i18n";
 
 type EditRecipePageProps = {
   recipeId: string;
@@ -35,6 +36,7 @@ function RecipeLoadState({
   description: string;
   onBack: () => void;
 }): ReactElement {
+  const t = useT();
   return (
     <div className="min-h-[calc(100dvh-var(--studio-titlebar-height,0px))] bg-background">
       <main className="mx-auto flex min-h-[70dvh] w-full max-w-4xl items-center justify-center px-6 py-8">
@@ -42,7 +44,7 @@ function RecipeLoadState({
           <h1 className="text-lg font-semibold">{title}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{description}</p>
           <Button type="button" variant="outline" className="mt-5" onClick={onBack}>
-            Back to Recipes
+            {t("dataRecipesPage.backToRecipes")}
           </Button>
         </div>
       </main>
@@ -53,6 +55,7 @@ function RecipeLoadState({
 const ALSO_BASE_LIMIT = 500;
 
 export function EditRecipePage({ recipeId }: EditRecipePageProps): ReactElement {
+  const t = useT();
   const signalReady = useAppShellReadySignal();
   const navigate = useNavigate();
   const reloadReadySent = useRef(false);
@@ -188,8 +191,8 @@ export function EditRecipePage({ recipeId }: EditRecipePageProps): ReactElement 
   if (loadState.status === "loading") {
     return (
       <RecipeLoadState
-        title="Loading recipe..."
-        description="Please wait while we load your recipe."
+        title={t("dataRecipesPage.loadingRecipe")}
+        description={t("dataRecipesPage.pleaseWaitWhileWeLoadYour")}
         onBack={() => void navigate({ to: "/data-recipes" })}
       />
     );
@@ -198,8 +201,8 @@ export function EditRecipePage({ recipeId }: EditRecipePageProps): ReactElement 
   if (loadState.status === "missing") {
     return (
       <RecipeLoadState
-        title="Recipe not found"
-        description="This recipe may have been deleted."
+        title={t("dataRecipesPage.recipeNotFound")}
+        description={t("dataRecipesPage.thisRecipeMayHaveBeenDeleted")}
         onBack={() => void navigate({ to: "/data-recipes" })}
       />
     );

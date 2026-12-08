@@ -3,6 +3,7 @@
 
 import { cn } from "@/lib/utils";
 import type { ReactElement, ReactNode } from "react";
+import { useT } from "@/i18n";
 
 export interface ExportSummaryRow {
   label: string;
@@ -21,6 +22,7 @@ export function ExportSummaryCard({
   steps: readonly string[];
   cta?: ReactNode;
 }): ReactElement {
+  const t = useT();
   return (
     <aside
       className={cn(
@@ -30,7 +32,7 @@ export function ExportSummaryCard({
     >
       <header className="flex items-center justify-between gap-3">
         <h2 className="text-ui-11 font-medium tracking-nav text-muted-foreground">
-          Export summary
+          {t("exportPage.exportSummary")}
         </h2>
         <span
           className={cn(
@@ -40,7 +42,7 @@ export function ExportSummaryCard({
               : "bg-[color-mix(in_oklab,var(--foreground)_calc(3%*var(--contrast-wash-gain,1)),transparent)] text-muted-foreground/70 dark:bg-[rgb(255_255_255_/_calc(0.04*var(--contrast-wash-gain,1)))]",
           )}
         >
-          {ready ? "Ready" : "Not ready"}
+          {ready ? t("exportPage.ready") : t("exportPage.notReady")}
         </span>
       </header>
 
@@ -68,7 +70,7 @@ export function ExportSummaryCard({
 
       <section className="flex flex-col gap-3">
         <p className="text-ui-11 font-medium tracking-nav text-muted-foreground">
-          Quick guide
+          {t("exportPage.quickGuide")}
         </p>
         <ol className="flex flex-col gap-2.5">
           {steps.map((step, i) => (

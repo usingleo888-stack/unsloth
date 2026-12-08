@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT, type TranslationKey } from "@/i18n";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,28 +31,24 @@ const POLL_MS = 1000;
 const MAX_FRAMES = 121;
 const IMAGE_RE = /\.(png|jpe?g|webp|bmp)$/i;
 
-const PHASE_LABEL: Record<string, string> = {
-  edges: "Tracing edges",
-  loading: "Loading Cosmos3 (about a minute)",
-  generate: "Restyling",
-  decode: "Decoding video",
-  export: "Saving",
+const PHASE_LABEL: Partial<Record<string, TranslationKey>> = {
+  edges: "videoPage.tracingEdges",
+  loading: "videoPage.loadingCosmos3AboutAMinute",
+  generate: "videoPage.restyling",
+  decode: "videoPage.decodingVideo",
+  export: "videoPage.saving",
 };
 
 const CLIPS = [
-  { kind: "input", label: "Input" },
-  { kind: "control", label: "Edges (what the model follows)" },
-  { kind: "output", label: "Restyled" },
+  { kind: "input", label: "videoPage.input" },
+  { kind: "control", label: "videoPage.edgesWhatTheModelFollows" },
+  { kind: "output", label: "videoPage.restyled" },
 ] as const;
 
 // Cosmos3 makes one latent frame per 4 output frames (the first stands alone).
 function outputFrames(step: number, total?: number): number {
   const done = step <= 0 ? 0 : 1 + 4 * (step - 1);
   return total ? Math.min(done, total) : done;
-}
-
-function seconds(value: number): string {
-  return `${value.toFixed(1)} s`;
 }
 
 function useObjectUrl(blob: Blob | null): string | null {
@@ -73,6 +70,7 @@ export interface RestyleRecipe {
 }
 
 export function VideoRestylePanel({ active, restore }: { active: boolean; restore: RestyleRecipe | null }) {
+  const t = useT();
   const [video, setVideo] = useState<File | null>(null);
   const [frames, setFrames] = useState<File[]>([]);
   const [prompt, setPrompt] = useState("");
@@ -107,7 +105,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
   const running = progress?.active === true || progress?.pending === true;
   if (!running && cancelling) setCancelling(false);
   const unavailable = status !== null && !status.available;
-  const setupView = restyleSetupView(status);
+  const setupView = restyleSetupView(status, t);
   const settingUp = setupView?.kind === "running";
   const [setupError, setSetupError] = useState<string | null>(null);
   // An error from an earlier start or cancel is stale once a setup runs or Restyle is ready.
@@ -122,7 +120,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
       if (next.id) lastJob.current = next.id;
       setProgress(next);
       if (next.phase === "error") {
-        setError(next.error ?? "Restyle failed.");
+        setError(next.error ?? translate("videoPage.restyleFailed"));
       }
       if (ticket !== clipsFor.current) {
         // A clip was chosen meanwhile: a finished job this stale answer names was discarded with it.
@@ -299,10 +297,11 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
     }
   };
 
-  const source = video ? video.name : frames.length ? `${frames.length} frames` : null;
+  const source = video ? video.name : frames.length ? t("videoPage.restyleFrameCount", { frames: frames.length }) : null;
   const step = progress?.step ?? 0;
   const total = progress?.total ?? 0;
   const phase = progress?.phase ?? null;
+  const phaseLabel = phase ? PHASE_LABEL[phase] : undefined;
   const busy = running || submitting;
   const trimmed =
     preview?.source_seconds != null && preview.source_seconds > preview.seconds + 0.05;
@@ -312,18 +311,17 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
       <div className="flex w-full shrink-0 flex-col gap-4 border-b border-border/60 px-10 pt-9 pb-6 max-sm:px-5 @[50rem]:w-[min(var(--media-rail-width,calc(408px*var(--ui-space-scale,1))),calc(100%-var(--media-header-min-width)))] @[50rem]:overflow-y-auto @[50rem]:border-r @[50rem]:border-b-0">
         <div className="grid gap-1.5">
           <h2 className="font-heading text-xl font-medium leading-none text-foreground">
-            Restyle a video
+            {t("videoPage.restyleAVideo")}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Cosmos3-Nano-Sim-Transfer keeps the clip's shapes and motion (from its edges) and
-            repaints it from your prompt. Uses up to the first 4 seconds, at 832 x 480 and 30 fps.
+            {t("videoPage.restyleDescription")}
           </p>
         </div>
 
         {(setupView?.kind === "refused" || setupView?.kind === "blocked") && (
           <Alert data-testid="restyle-unavailable">
             <AlertTitle>
-              {setupView.kind === "refused" ? "Restyle cannot run here" : "Restyle is not set up here"}
+              {setupView.kind === "refused" ? t("videoPage.restyleCannotRunHere") : t("videoPage.restyleIsNotSetUpHere")}
             </AlertTitle>
             <AlertDescription>{setupView.message}</AlertDescription>
           </Alert>
@@ -331,7 +329,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
 
         {setupView?.kind === "offer" && (
           <Alert data-testid="restyle-setup-offer">
-            <AlertTitle>Restyle is not set up yet</AlertTitle>
+            <AlertTitle>{t("videoPage.restyleIsNotSetUpYet")}</AlertTitle>
             <AlertDescription className="grid gap-2">
               <span>{setupView.message}</span>
               {(setupError ?? setupView.error) && (
@@ -347,7 +345,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
                   data-testid="restyle-setup-start"
                 >
                   {setupStarting ? <Spinner className="size-3.5" /> : null}
-                  Set up Restyle
+                  {t("videoPage.setUpRestyle")}
                 </Button>
               </span>
             </AlertDescription>
@@ -356,7 +354,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
 
         {setupView?.kind === "running" && (
           <Alert data-testid="restyle-setup-progress">
-            <AlertTitle>Setting up Restyle</AlertTitle>
+            <AlertTitle>{t("videoPage.settingUpRestyle")}</AlertTitle>
             <AlertDescription className="grid gap-2">
               <span data-testid="restyle-setup-phase">{setupView.label}</span>
               {setupView.percent != null ? <Progress value={setupView.percent} /> : <Spinner className="size-4" />}
@@ -368,7 +366,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
                   disabled={setupView.cancelling}
                   data-testid="restyle-setup-cancel"
                 >
-                  {setupView.cancelling ? "Stopping after the current step" : "Cancel"}
+                  {setupView.cancelling ? t("videoPage.stoppingAfterTheCurrentStep") : t("videoPage.cancel")}
                 </Button>
               </span>
             </AlertDescription>
@@ -376,11 +374,11 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
         )}
 
         <div className="grid gap-2">
-          <Label>Input</Label>
+          <Label>{t("videoPage.input")}</Label>
           <div className="flex flex-wrap gap-2">
             <Button asChild={true} variant="outline" size="sm" disabled={busy}>
               <label>
-                Choose video
+                {t("videoPage.chooseVideo")}
                 <input
                   type="file"
                   accept="video/*"
@@ -395,7 +393,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
             </Button>
             <Button asChild={true} variant="outline" size="sm" disabled={busy}>
               <label>
-                Choose frame folder
+                {t("videoPage.chooseFrameFolder")}
                 <input
                   type="file"
                   multiple={true}
@@ -415,53 +413,54 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
             </Button>
           </div>
           <span className="truncate text-xs text-muted-foreground">
-            {source ?? "No input chosen"}
+            {source ?? t("videoPage.noInputChosen")}
           </span>
           {previewing && (
-            <span className="text-xs text-muted-foreground">Reading the clip...</span>
+            <span className="text-xs text-muted-foreground">{t("videoPage.readingTheClip")}</span>
           )}
           {preview && (
             <div className="grid gap-1.5" data-testid="restyle-preview">
               <div className="grid grid-cols-2 gap-2">
                 <img
                   src={`data:image/jpeg;base64,${preview.frame_jpeg}`}
-                  alt="A frame of the input"
+                  alt={t("videoPage.aFrameOfTheInput")}
                   className="w-full rounded-md bg-black"
                 />
                 <img
                   src={`data:image/jpeg;base64,${preview.edges_jpeg}`}
-                  alt="The edges the model follows for that frame"
+                  alt={t("videoPage.theEdgesTheModelFollowsForThatFrame")}
                   className="w-full rounded-md bg-black"
                 />
               </div>
               <span className="text-xs text-muted-foreground">
-                Control: edges (Canny). Uses {preview.frames} frames, {seconds(preview.seconds)}
-                {trimmed && ` of a ${seconds(preview.source_seconds as number)} clip`}.
+                {trimmed
+                  ? t("videoPage.restyleTrimmedPreview", { frames: preview.frames, seconds: preview.seconds.toFixed(1), duration: preview.source_seconds?.toFixed(1) })
+                  : t("videoPage.restylePreview", { frames: preview.frames, seconds: preview.seconds.toFixed(1) })}
               </span>
             </div>
           )}
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="restyle-prompt">Prompt</Label>
+          <Label htmlFor="restyle-prompt">{t("videoPage.prompt")}</Label>
           <Textarea
             id="restyle-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Make it a red rally car at golden hour"
+            placeholder={t("videoPage.makeItARedRallyCarAtGoldenHour")}
             rows={4}
             disabled={busy}
           />
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="restyle-seed">Seed</Label>
+          <Label htmlFor="restyle-seed">{t("videoPage.seed")}</Label>
           <Input
             id="restyle-seed"
             inputMode="numeric"
             value={seed}
             onChange={(e) => setSeed(e.target.value.replace(/[^0-9]/g, ""))}
-            placeholder="Random"
+            placeholder={t("videoPage.random")}
             disabled={busy}
           />
         </div>
@@ -482,7 +481,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
             }}
           >
             <Spinner className="mr-2 size-4" />
-            {cancelling ? "Stopping..." : "Cancel"}
+            {cancelling ? t("videoPage.stopping") : t("videoPage.cancel")}
           </Button>
         ) : (
           <Button
@@ -491,7 +490,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
             disabled={!source || !prompt.trim() || submitting || previewing || unavailable}
             onClick={() => void submit()}
           >
-            {submitting ? "Uploading..." : "Restyle"}
+            {submitting ? t("videoPage.uploading") : t("videoPage.restyle")}
           </Button>
         )}
 
@@ -500,17 +499,17 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>
                 {cancelling
-                  ? "Stopping"
+                  ? t("videoPage.stoppingBrief")
                   : phase === "generate" && step === 0
-                  ? "Preparing the edges for the model"
-                  : (PHASE_LABEL[phase] ?? phase)}
+                  ? t("videoPage.preparingTheEdgesForTheModel")
+                  : phaseLabel ? t(phaseLabel) : phase}
               </span>
               {phase === "generate" && step > 0 && (
                 <span>
-                  Frame {outputFrames(step, progress?.num_frames)} of {progress?.num_frames ?? "?"}
+                  {t("videoPage.restyleProgressFrame", { frame: outputFrames(step, progress?.num_frames), total: progress?.num_frames ?? "?" })}
                   {!cancelling &&
                     progress?.eta_seconds != null &&
-                    ` · about ${Math.ceil(progress.eta_seconds)} s left`}
+                    t("videoPage.restyleEta", { seconds: Math.ceil(progress.eta_seconds) })}
                 </span>
               )}
             </div>
@@ -521,7 +520,7 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
           </div>
         )}
         {phase === "cancelled" && !running && !outcomeStale && (
-          <p className="text-xs text-muted-foreground">Cancelled.</p>
+          <p className="text-xs text-muted-foreground">{t("videoPage.cancelled")}</p>
         )}
         {error && <p className="text-xs text-destructive">{error}</p>}
         {previewError && <p className="text-xs text-destructive">{previewError}</p>}
@@ -546,25 +545,25 @@ export function VideoRestylePanel({ active, restore }: { active: boolean; restor
                     controls={true}
                     className="w-full rounded-lg bg-black"
                   />
-                  <figcaption className="text-xs text-muted-foreground">{clip.label}</figcaption>
+                  <figcaption className="text-xs text-muted-foreground">{t(clip.label)}</figcaption>
                 </figure>
               ))}
             </div>
             <div className="flex items-center gap-2">
               <Button size="sm" variant="outline" onClick={() => syncPlay(true)}>
-                Play all
+                {t("videoPage.playAll")}
               </Button>
               <Button size="sm" variant="outline" onClick={() => syncPlay(false)}>
-                Pause
+                {t("videoPage.pause")}
               </Button>
               {progress?.seed != null && (
-                <span className="text-xs text-muted-foreground">Seed {progress.seed}</span>
+                <span className="text-xs text-muted-foreground">{t("videoPage.restyleSeed", { seed: progress.seed })}</span>
               )}
             </div>
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            The input, its edges and the restyled clip play here side by side.
+            {t("videoPage.restylePreviewEmpty")}
           </p>
         )}
       </div>

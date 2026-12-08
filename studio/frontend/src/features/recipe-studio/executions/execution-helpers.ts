@@ -8,6 +8,7 @@ import type {
   RecipeExecutionStatus,
 } from "../execution-types";
 import type { RecipePayload } from "../utils/payload/types";
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 
 export const DATASET_PAGE_SIZE = 20;
 
@@ -15,15 +16,15 @@ export function buildSignature(name: string, payload: RecipePayload): string {
   return JSON.stringify({ name, payload });
 }
 
-export function formatSavedLabel(savedAt: number | null): string {
+export function formatSavedLabel(savedAt: number | null, t: Translator = translateEnglish): string {
   if (!savedAt) {
-    return "Not saved yet";
+    return t("recipeStudioPage.notSavedYet");
   }
   const time = new Date(savedAt).toLocaleTimeString(
     [],
     withTimeFormat({ hour: "numeric", minute: "2-digit" }),
   );
-  return `Saved ${time}`;
+  return t("recipeStudioPage.saved", { time });
 }
 
 export function toErrorMessage(error: unknown, fallback: string): string {
@@ -89,8 +90,8 @@ export function isExecutionInProgress(status: RecipeExecutionStatus): boolean {
   );
 }
 
-export function executionLabel(kind: "preview" | "full"): string {
-  return kind === "preview" ? "Preview" : "Full run";
+export function executionLabel(kind: "preview" | "full", t: Translator = translateEnglish): string {
+  return kind === "preview" ? t("recipeStudioPage.preview2") : t("recipeStudioPage.fullRun");
 }
 
 export function normalizeRunName(value: unknown): string | null {

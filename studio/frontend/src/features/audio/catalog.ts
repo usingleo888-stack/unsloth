@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import {
   AUDIO_CATALOG,
   catalogToModelOptions,
@@ -145,24 +146,12 @@ export function audioModelsForTask(task: AudioTask): ModelOption[] {
   return AUDIO_MODEL_OPTIONS.filter(matches);
 }
 
-const CAPABILITY_LABEL: Record<
-  AudioTask | "music" | "clone" | "edit" | "convert" | "separate",
-  string
-> = {
-  music: "Music generation",
-  separate: "Source separation",
-  clone: "Voice cloning",
-  edit: "Speech editing",
-  convert: "Voice conversion",
-  tts: "Text-to-speech",
-  stt: "Speech-to-text",
-};
-
 export function audioCapabilityLine(
   task: AudioTask | "music" | "clone" | "edit" | "convert" | "separate",
   detail?: string | null,
+  t: Translator = translateEnglish,
 ): string {
-  const base = CAPABILITY_LABEL[task];
+  const base = t(`audioPage.capability.${task}`);
   // GGUF audio models report one runtime-wide type; the internal name means nothing to a user.
   const shown = detail && AUDIO_CPP_AUDIO_TYPES.has(detail) ? "GGUF" : detail;
   return shown ? `${base} · ${shown}` : base;

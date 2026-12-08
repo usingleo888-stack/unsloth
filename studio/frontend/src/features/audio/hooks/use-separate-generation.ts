@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AudioApiError, runAudio } from "../api";
@@ -80,6 +81,7 @@ export function useSeparateGeneration({
   Pick<AudioModelSlot, "pendingTranscribeRelease" | "replayQueuedTtsPick"> & {
     audioOptionValues: AudioOptionValues;
   }) {
+  const t = useT();
   const source = useAudioSeparateStore((state) => state.source);
   const lastOverlapByModel = useAudioSeparateStore(
     (state) => state.lastOverlapByModel,
@@ -178,7 +180,7 @@ export function useSeparateGeneration({
     sourceError: sourceStatus.phase === "error" ? sourceStatus.message : null,
   });
   const addTrack = {
-    label: "Add a recording",
+    label: t("audioPage.addARecording"),
     onClick: () => sourceHandle.current?.focus(),
   };
   const blockerActions: Partial<
@@ -188,7 +190,7 @@ export function useSeparateGeneration({
     "source-error": [addTrack],
     "source-expired": [
       {
-        label: "Add it again",
+        label: t("audioPage.addItAgain"),
         onClick: () => {
           useAudioSeparateStore.getState().setSource(null);
           sourceHandle.current?.browse();
@@ -197,7 +199,7 @@ export function useSeparateGeneration({
     ],
     "too-long": [
       {
-        label: "Pick a shorter recording",
+        label: t("audioPage.pickAShorterRecording"),
         onClick: () => sourceHandle.current?.browse(),
       },
     ],
@@ -284,7 +286,7 @@ export function useSeparateGeneration({
           ? SEPARATE_TRACK_EXPIRED_MESSAGE
           : error instanceof Error
             ? error.message
-            : "Separation failed.";
+            : t("audioPage.separationFailed");
         setGenerationError(message);
         if (!expired) toast.error(message);
         await refreshStatus();
@@ -300,6 +302,7 @@ export function useSeparateGeneration({
         replayQueuedTtsPick();
     }
   }, [
+    t,
     inputBlocker,
     busyRef,
     setBusy,

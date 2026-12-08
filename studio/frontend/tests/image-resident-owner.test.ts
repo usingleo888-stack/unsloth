@@ -42,6 +42,6 @@ test("every status read on the Images page goes through ownDiffusionStatus", () 
 test("the Images page explains the account mismatch", () => {
   const page = readSrc("features/images/images-page.tsx");
   assert.match(page, /heldByOtherAccount\(status\)/);
-  assert.match(page, /\{HELD_BY_OTHER_ACCOUNT_NOTICE\}/);
+  assert.match(page, /\{localize\("imagesPage\.heldByOtherAccount2"\)\}/);
   assert.match(HELD_BY_OTHER_ACCOUNT_NOTICE, /Another account/);
 });

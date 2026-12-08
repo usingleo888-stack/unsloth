@@ -20,6 +20,7 @@ import { type ReactElement, useMemo, useRef } from "react";
 import { useRecipeStudioStore } from "../../stores/recipe-studio";
 import type { LlmConfig } from "../../types";
 import { InlineField } from "./inline-field";
+import { useT } from "@/i18n";
 
 type InlineLlmProps = {
   config: LlmConfig;
@@ -46,6 +47,7 @@ const CODE_LANG_OPTIONS = [
 ] as const;
 
 export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
+  const t = useT();
   const isCode = config.llm_type === "code";
   const configs = useRecipeStudioStore((state) => state.configs);
   const modelConfigAliases = useMemo(
@@ -73,7 +75,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
 
   return (
     <div className="space-y-3">
-      <InlineField label="Model alias">
+      <InlineField label={t("recipeStudioPage.modelAlias")}>
         <div ref={anchorRef}>
           <Combobox
             items={modelConfigAliases}
@@ -94,7 +96,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
           >
             <ComboboxInput
               className="nodrag h-8 w-full text-xs"
-              placeholder="Model alias"
+              placeholder={t("recipeStudioPage.modelAlias")}
               onBlur={() => {
                 const next = aliasInputRef.current;
                 if (next !== config.model_alias) {
@@ -106,7 +108,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
               }}
             />
             <ComboboxContent anchor={anchorRef}>
-              <ComboboxEmpty>No model configs found</ComboboxEmpty>
+              <ComboboxEmpty>{t("recipeStudioPage.noModelConfigsFound")}</ComboboxEmpty>
               <ComboboxList>
                 {(alias: string) => (
                   <ComboboxItem key={alias} value={alias}>
@@ -118,7 +120,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
           </Combobox>
         </div>
       </InlineField>
-      <InlineField label="Tool profile">
+      <InlineField label={t("recipeStudioPage.toolProfile")}>
         <div ref={toolAnchorRef}>
           <Combobox
             items={toolProfileAliases}
@@ -136,7 +138,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
           >
             <ComboboxInput
               className="nodrag h-8 w-full text-xs"
-              placeholder="Tool profile"
+              placeholder={t("recipeStudioPage.toolProfile")}
               onBlur={(event) => {
                 const next = event.target.value;
                 if (next !== (config.tool_alias ?? "")) {
@@ -148,7 +150,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
               }}
             />
             <ComboboxContent anchor={toolAnchorRef}>
-              <ComboboxEmpty>No tool profiles found</ComboboxEmpty>
+              <ComboboxEmpty>{t("recipeStudioPage.noToolProfilesFound")}</ComboboxEmpty>
               <ComboboxList>
                 {(alias: string) => (
                   <ComboboxItem key={alias} value={alias}>
@@ -161,7 +163,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
         </div>
       </InlineField>
       {isCode && (
-        <InlineField label="Code language">
+        <InlineField label={t("recipeStudioPage.codeLanguage")}>
           <Select
             value={config.code_lang?.trim() || "python"}
             onValueChange={(value) =>
@@ -172,7 +174,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
             }
           >
             <SelectTrigger className="nodrag h-8 w-full text-xs">
-              <SelectValue placeholder="Language" />
+              <SelectValue placeholder={t("recipeStudioPage.language")} />
             </SelectTrigger>
             <SelectContent>
               {CODE_LANG_OPTIONS.map((lang) => (
@@ -185,7 +187,7 @@ export function InlineLlm({ config, onUpdate }: InlineLlmProps): ReactElement {
         </InlineField>
       )}
       <p className="text-ui-11 text-muted-foreground">
-        Prompt/system edited on aux nodes.
+        {t("recipeStudioPage.promptSystemEditedOnAuxNodes")}
       </p>
     </div>
   );

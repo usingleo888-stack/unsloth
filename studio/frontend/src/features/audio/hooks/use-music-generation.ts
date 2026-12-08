@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { runAudio } from "../api";
@@ -115,6 +116,7 @@ export function useMusicGeneration({
     modelName: string | null;
     musicLoaded: boolean;
   }) {
+  const t = useT();
   const pickedMode = useAudioMusicStore((state) => state.mode);
   const song = useAudioMusicStore((state) => state.song);
   const sfx = useAudioMusicStore((state) => state.sfx);
@@ -157,7 +159,7 @@ export function useMusicGeneration({
   const editProblem =
     rule?.id === "edit"
       ? sourceStatus.phase === "uploading" || sourceStatus.phase === "recording"
-        ? "Waiting for the clip to finish uploading."
+        ? t("audioPage.waitingForTheClipToFinishUploading")
         : sourceStatus.phase === "error"
           ? sourceStatus.message
           : sourceExpired
@@ -176,7 +178,7 @@ export function useMusicGeneration({
             ? {
                 actions: [
                   {
-                    label: "Add a clip",
+                    label: t("audioPage.addAClip"),
                     onClick: () => sourceHandle.current?.browse(),
                   },
                 ],
@@ -211,7 +213,7 @@ export function useMusicGeneration({
       setBusy(null);
       setAdvancedOpen(true);
       toast.error(
-        `Set ${missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ")} in Advanced before generating.`,
+        t("audioPage.setOptionsBeforeGenerating", { options: missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ") }),
       );
       return;
     }
@@ -231,14 +233,14 @@ export function useMusicGeneration({
     const reloads = notice !== null;
     setRunStatus(
       reloads
-        ? `Reloading ${modelName ?? "the model"} for ${variations} variations…`
+        ? t("audioPage.reloadingForVariations", { model: modelName ?? t("audioPage.theModel"), count: variations })
         : rule.id === "edit"
-          ? "Editing the clip…"
+          ? t("audioPage.editingTheClipPending")
           : variations > 1
-            ? `Making ${variations} variations…`
+            ? t("audioPage.makingVariations", { count: variations })
             : rule.id === "sfx"
-              ? "Making the sound…"
-              : "Making the music…",
+              ? t("audioPage.makingTheSoundPending")
+              : t("audioPage.makingTheMusicPending"),
     );
     const controller = new AbortController();
     generateAbort.current = controller;
@@ -269,7 +271,7 @@ export function useMusicGeneration({
         reportAudioFailure(error);
         updateGenerationPhase("finishing");
         const message =
-          error instanceof Error ? error.message : "Music generation failed.";
+          error instanceof Error ? error.message : t("audioPage.musicGenerationFailed");
         setGenerationError(message);
         toast.error(message);
         await refreshStatus();
@@ -284,6 +286,7 @@ export function useMusicGeneration({
         replayQueuedTtsPick();
     }
   }, [
+    t,
     rule,
     blocker,
     busyRef,

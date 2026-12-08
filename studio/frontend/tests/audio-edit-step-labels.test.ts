@@ -4,13 +4,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { readSrc } from "./helpers/kit.ts";
+import { readSrc, registerBundlerResolver } from "./helpers/kit.ts";
+
+registerBundlerResolver();
+const { EDIT_COPY } = await import("../src/features/audio/edit-policy.ts");
 
 test("Edit numbers its steps in text, not circled glyphs", () => {
   const policy = readSrc("features/audio/edit-policy.ts");
-  assert.match(policy, /transcriptLabel: "1\. Check the transcript"/);
-  assert.match(policy, /changesLabel: "2\. Make your changes"/);
-  assert.match(policy, /deliveryLabel: "2\. Change the delivery"/);
+  assert.equal(EDIT_COPY.transcriptLabel, "1. Check the transcript");
+  assert.equal(EDIT_COPY.changesLabel, "2. Make your changes");
+  assert.equal(EDIT_COPY.deliveryLabel, "2. Change the delivery");
   for (const line of policy.split("\n")) {
     if (/[①②]/.test(line)) assert.match(line.trim(), /^(\/\/|\/\*|\*)/);
   }
@@ -25,7 +28,7 @@ test("Transcribe buttons use the Transcribe workflow's icon, sized from the labe
     const src = readSrc(`features/audio/pages/${page}-page.tsx`);
     assert.match(
       src,
-      /<HugeiconsIcon icon=\{ClosedCaptionIcon\} className="size-\[1em\]" \/>\s*\{transcriber\.transcribing \? "Transcribing…" : "Transcribe"\}/,
+      /<HugeiconsIcon icon=\{ClosedCaptionIcon\} className="size-\[1em\]" \/>\s*\{transcriber\.transcribing \? t\("audioPage\.transcribingPending"\) : t\("audioPage\.transcribe"\)\}/,
     );
     assert.doesNotMatch(src, /SpeechToTextIcon/);
   }

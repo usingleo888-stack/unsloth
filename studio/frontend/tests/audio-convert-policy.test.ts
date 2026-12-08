@@ -304,9 +304,9 @@ const CONVERT_REFRESHES_ON_ARRIVAL =
 const CONVERTS_ONLY =
   /const loadedConvertsOnly =\s*!!status\?\.audio_workflows\?\.includes\("convert"\) &&\s*!status\.audio_workflows\.includes\("clone"\);/;
 const SPEAK_BLOCKER_OPENS_CONVERT =
-  /ttsWorkflow === "speak" && loadedConvertsOnly\s*\?\s*\{\s*reason: "The loaded model converts recordings\.",[\s\S]*?label: "open Convert",\s*onClick: \(\) => transitionWorkflow\("convert"\)/;
+  /ttsWorkflow === "speak" && loadedConvertsOnly\s*\?\s*\{\s*reason: t\("audioPage\.theLoadedModelConvertsRecordings"\),[\s\S]*?label: t\("audioPage\.openConvert"\),\s*onClick: \(\) => transitionWorkflow\("convert"\)/;
 const SPEAK_STATUS_LINE_CONVERTS =
-  /ttsWorkflow === "speak" && loadedConvertsOnly\s*\?\s*"The loaded model converts recordings\. Pick a speech model\."/;
+  /ttsWorkflow === "speak" && loadedConvertsOnly\s*\?\s*t\("audioPage\.theLoadedModelConvertsRecordingsPickA"\)/;
 
 test("Convert's reload notice reads a status refreshed after a Clone run, a stopped Clone or a stopped switch", () => {
   const clone = readSrc("features/audio/hooks/use-clone-generation.ts");
@@ -336,7 +336,7 @@ test("the Convert source card states Convert's own length cap", () => {
     /maxRecordSeconds=\{caps\?\.source_max_seconds \?\? 300\}/,
   );
   const card = readSrc("features/audio/components/audio-source-input.tsx");
-  assert.match(card, /`Uses the first \$\{usesFirstSeconds \/ 60\} min\.`/);
+  assert.match(card, /t\("audioPage\.usesFirstMinutes", \{ count: usesFirstSeconds \/ 60 \}\)/);
 });
 
 test("Use again re-uploads a conversion's kept source instead of its expiring upload id", () => {

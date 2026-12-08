@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import { audioWorkflowTab } from "./workflows";
 import {
   useCallback,
@@ -82,6 +83,7 @@ export function TranscriptExportItems({
   label: (format: TranscriptExportFormat) => ReactNode;
   onExport: (format: TranscriptExportFormat) => void;
 }) {
+  const t = useT();
   return TRANSCRIPT_EXPORT_FORMATS.map((format) => {
     const blocked = !timed && (format === "srt" || format === "vtt");
     return (
@@ -93,7 +95,7 @@ export function TranscriptExportItems({
         {label(format)}
         {blocked ? (
           <span className="ml-auto pl-3 text-ui-11p5 text-muted-foreground">
-            Needs timestamps
+            {t("audioPage.needsTimestamps")}
           </span>
         ) : null}
       </DropdownMenuItem>
@@ -111,7 +113,7 @@ async function downloadRecord(
       full = await getTranscript(record.id);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not load transcript.",
+        error instanceof Error ? error.message : translate("audioPage.couldNotLoadTranscript"),
       );
       return;
     }
@@ -148,15 +150,15 @@ async function copyRecord(
     : load.ready !== undefined
       ? await copyToClipboard(load.ready)
       : await copyToClipboardFrom(() => load.text);
-  if (ok) toast.success("Transcript copied");
-  else toast.error("Could not copy transcript.");
+  if (ok) toast.success(translate("audioPage.transcriptCopied"));
+  else toast.error(translate("audioPage.couldNotCopyTranscript"));
 }
 
 function recordBadge(record: TranscriptRecord): string | null {
   const speakers = record.speakers?.length ?? 0;
   if (speakers > 0)
-    return speakers === 1 ? "1 speaker" : `${speakers} speakers`;
-  return (record.segment_count ?? 0) > 0 ? "Timestamps" : null;
+    return speakers === 1 ? translate("audioPage.label1Speaker") : translate("audioPage.speakerCount", { count: speakers });
+  return (record.segment_count ?? 0) > 0 ? translate("audioPage.timestamps") : null;
 }
 
 export type TranscriptSendHandlers = (transcript: {
@@ -193,6 +195,7 @@ export function TranscriptGallery({
   canSelect: () => boolean;
   sendHandlersFor: TranscriptSendHandlers;
 }) {
+  const t = useT();
   const [records, setRecords] = useState<TranscriptRecord[]>([]);
   const [archived, setArchived] = useState(false);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -229,7 +232,7 @@ export function TranscriptGallery({
         setRecords([]);
         setCursor(null);
         toast.error(
-          error instanceof Error ? error.message : "Could not load transcripts.",
+          error instanceof Error ? error.message : t("audioPage.loadTranscriptsFailed"),
         );
       })
       .finally(() => {
@@ -238,7 +241,7 @@ export function TranscriptGallery({
           setLoading(false);
         }
       });
-  }, [archived]);
+  }, [t, archived]);
   const refreshRef = useRef(refresh);
   useLayoutEffect(() => {
     refreshRef.current = refresh;
@@ -269,7 +272,7 @@ export function TranscriptGallery({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Could not load more transcripts.",
+          : t("audioPage.couldNotLoadMoreTranscripts"),
       );
     } finally {
       if (ticket === generation.current) {
@@ -291,7 +294,7 @@ export function TranscriptGallery({
       toast.error(
         error instanceof Error
           ? error.message
-          : "Could not update transcript history.",
+          : t("audioPage.couldNotUpdateTranscriptHistory"),
       );
     }
   };
@@ -302,8 +305,8 @@ export function TranscriptGallery({
             variant="ghost"
             size="icon"
             className={triggerClassName}
-            title="More"
-            aria-label="Transcript actions"
+            title={t("audioPage.more")}
+            aria-label={t("audioPage.transcriptActions")}
           >
             <HugeiconsIcon icon={MoreVerticalIcon} className="size-3.5" />
           </Button>
@@ -315,7 +318,7 @@ export function TranscriptGallery({
             label={(format) => (
               <>
                 <HugeiconsIcon icon={Download01Icon} />
-                Download .{format}
+                {t("audioPage.downloadExtension", { extension: format })}
               </>
             )}
             onExport={(format) => void downloadRecord(record, format)}
@@ -329,7 +332,7 @@ export function TranscriptGallery({
             }
           >
             <HugeiconsIcon icon={Copy01Icon} />
-            Copy
+            {t("audioPage.copy")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -341,7 +344,7 @@ export function TranscriptGallery({
             }
           >
             <HugeiconsIcon icon={ArchiveIcon} />
-            {record.archived ? "Unarchive" : "Archive"}
+            {record.archived ? t("audioPage.unarchive") : t("audioPage.archive")}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -350,7 +353,7 @@ export function TranscriptGallery({
             }
           >
             <HugeiconsIcon icon={TrashIcon} />
-            Delete
+            {t("audioPage.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -364,7 +367,7 @@ export function TranscriptGallery({
     // `contents`: the card is the layout box; this wrapper only holds it and the confirm dialog.
     <div className="contents">
       <ClipsCard
-        label="Transcripts"
+        label={t("audioPage.transcripts")}
         title={
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -372,7 +375,7 @@ export function TranscriptGallery({
                 type="button"
                 className="-mx-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 transition-colors hover:bg-wash-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {archived ? "Archived transcripts" : "Transcripts"}
+                {archived ? t("audioPage.archivedTranscripts") : t("audioPage.transcripts")}
                 <HugeiconsIcon
                   icon={ChevronDownStandardIcon}
                   className="size-3.5 text-muted-foreground"
@@ -381,10 +384,10 @@ export function TranscriptGallery({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem onClick={() => setArchived(false)}>
-                Transcripts
+                {t("audioPage.transcripts")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setArchived(true)}>
-                Archived transcripts
+                {t("audioPage.archivedTranscripts")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -403,7 +406,7 @@ export function TranscriptGallery({
               )}
             >
               <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-3.5" />
-              Delete all
+              {t("audioPage.deleteAll")}
             </Button>
           ) : null
         }
@@ -412,7 +415,7 @@ export function TranscriptGallery({
         {!topRow && !archived && !loading && records.length === 0 ? (
           <ClipsCardEmpty
             icon={audioWorkflowTab("transcribe").icon}
-            title="Transcripts will appear here"
+            title={t("audioPage.transcriptsWillAppearHere")}
             text={emptyText}
           />
         ) : null}
@@ -465,7 +468,7 @@ export function TranscriptGallery({
         ))}
         {archived && !loading && !records.length ? (
           <p className="px-3 py-1.5 text-ui-13 text-muted-foreground">
-            No archived transcripts.
+            {t("audioPage.noArchivedTranscripts")}
           </p>
         ) : null}
         {cursor && (
@@ -475,7 +478,7 @@ export function TranscriptGallery({
             disabled={loading}
             onClick={() => void loadMore()}
           >
-            {loading ? "Loading…" : "Load more"}
+            {loading ? t("audioPage.loadingPending") : t("audioPage.loadMore")}
           </Button>
         )}
       </div>
@@ -484,19 +487,18 @@ export function TranscriptGallery({
       <AlertDialog open={active && confirmingClear} onOpenChange={setConfirmingClear}>
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete all transcripts?</AlertDialogTitle>
+            <AlertDialogTitle>{t("audioPage.deleteAllTranscripts")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes all transcripts on this page. Archived transcripts are kept. This
-              cannot be undone.
+              {t("audioPage.thisPermanentlyDeletesAllTranscriptsOnThis")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("audioPage.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => void mutate(() => deleteTranscript(), null)}
             >
-              Delete all
+              {t("audioPage.deleteAll")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

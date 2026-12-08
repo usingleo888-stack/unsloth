@@ -131,9 +131,9 @@ test("a failed upload shows its reason; an expired one says so", () => {
     REFERENCE_EXPIRED_MESSAGE,
     "This reference expired. Add it again.",
   );
-  assert.match(card, /REFERENCE_EXPIRED_MESSAGE/);
-  assert.match(card, /Add it again/);
-  assert.match(card, /Try another file/);
+  assert.match(card, /audioPage\.referenceExpired/);
+  assert.match(card, /audioPage\.addItAgain/);
+  assert.match(card, /audioPage\.tryAnotherFile/);
 });
 
 test("a decode that lands after the card moved on draws nothing", () => {
@@ -197,7 +197,7 @@ test("a too-large or empty file is refused before any upload, at the server's ca
     "This file is empty.",
   );
   assert.match(hook, /await loadUploadLimitSettings\(\)/);
-  assert.match(hook, /audioFileProblem\(\s*\{[^}]*\},\s*maxBytes,\s*\)/);
+  assert.match(hook, /audioFileProblem\(\s*\{[^}]*\},\s*maxBytes,\s*t,\s*\)/);
   assert.match(
     audioFileProblem({ size: 10, type: "image/png", name: "a.png" }) ?? "",
     /not an audio file/,
@@ -242,8 +242,8 @@ test("the whole card is the drop target, with every way in", () => {
   assert.match(section, /onDrop=/);
   assert.match(section, /nativeDropRef\(element\)/);
   assert.match(card, /type="file"/);
-  for (const tab of ["Upload", "Record", "From history", "Saved voice"]) {
-    assert.ok(card.includes(`label: "${tab}"`), tab);
+  for (const key of ["upload", "record", "fromHistory", "savedVoice"]) {
+    assert.ok(card.includes(`label: t("audioPage.${key}")`), key);
   }
   assert.doesNotMatch(section, /bg-card|ring-1/);
   assert.doesNotMatch(card, /shadow-/);
@@ -297,9 +297,9 @@ test("recording uses the Settings → Voice microphone and falls back when it is
     hook,
     /if \(deviceId === "default" \|\| !isMissingDeviceError\(error\)\) throw error;\s*return navigator\.mediaDevices\.getUserMedia\(\{\s*audio: micAudioConstraints\(null\),/,
   );
-  assert.match(hook, /message: micErrorMessage\(error, isTauri\)/);
+  assert.match(hook, /message: micErrorMessage\(error, isTauri, t\)/);
   // A failed recording never picked a file, so its way out is uploading one.
-  assert.match(card, /\{tab === "record" \? "Upload a file" : "Try another file"\}/);
+  assert.match(card, /\{tab === "record" \? t\("audioPage\.uploadAFile"\) : t\("audioPage\.tryAnotherFile"\)\}/);
 });
 
 test("a blocked microphone and a missing one say different things", () => {
@@ -386,14 +386,14 @@ test("a saved voice cannot take a name another voice already has", () => {
     /voice\.id !== voiceId &&\s*voice\.name\.trim\(\)\.toLowerCase\(\) === clean\.toLowerCase\(\)/,
   );
   assert.match(dialog, /disabled=\{!clean \|\| taken \|\| saving\}/);
-  assert.match(dialog, /You already have a voice named \{clean\}/);
+  assert.match(dialog, /audioPage\.voiceNameAlreadyExists", \{ name: clean \}/);
   const picker = readSrc("features/audio/components/voice-picker.tsx");
   assert.match(picker, /mode="edit"\s*voiceId=\{editing\?\.id\}/);
 });
 
 test("a deleted clip or voice keeps the card in error, which holds Clone's Generate", () => {
-  assert.match(hook, /"This saved voice was deleted\. Pick another one\."/);
-  assert.match(hook, /"This clip was deleted\. Pick another one\."/);
+  assert.match(hook, /"audioPage\.thisSavedVoiceWasDeletedPickAnother"/);
+  assert.match(hook, /"audioPage\.thisClipWasDeletedPickAnotherOne"/);
   const generation = readSrc("features/audio/hooks/use-clone-generation.ts");
   assert.match(
     generation,

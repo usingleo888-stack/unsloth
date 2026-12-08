@@ -57,7 +57,7 @@ test("the page wires the setting, the request field and the toast action", () =>
   const page = readSrc("features/images/images-page.tsx");
   assert.match(page, /usePersistedToggle\(\s*"unsloth_images_allow_oversized"/);
   assert.match(page, /allow_oversized: allowOversizedSent \? true : undefined/);
-  assert.match(page, /label: GENERATE_ANYWAY_LABEL/);
+  assert.match(page, /label: translate\("imagesPage\.generateAnyway"\)/);
   assert.match(page, /checked=\{allowOversized\}/);
   const api = readSrc("features/images/api.ts");
   assert.match(api, /allow_oversized\?: boolean;/);

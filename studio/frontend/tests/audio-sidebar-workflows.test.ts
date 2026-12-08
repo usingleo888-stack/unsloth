@@ -30,7 +30,7 @@ test("Images keeps its list and chevron, now thin wrappers over the shared media
     images,
     /function ImagesWorkflowList\(\{\s*active,\s*collapsed,\s*onPick,\s*\}/,
   );
-  assert.match(images, /tabs=\{WORKFLOW_TABS\}/);
+  assert.match(images, /tabs=\{localizedImageWorkflowTabs\(t\)\}/);
   assert.match(
     images,
     /enabled=\{\(id\) => isWorkflowEnabled\(id, supported\)\}/,
@@ -68,7 +68,7 @@ test("the Audio list highlights the requested or committed workflow, and never d
     audio,
     /const current = active \? \(requested \?\? workflow\) : null;/,
   );
-  assert.match(audio, /tabs=\{AUDIO_WORKFLOWS\}/);
+  assert.match(audio, /tabs=\{localizedAudioWorkflowTabs\(t\)\}/);
   assert.match(audio, /enabled=\{audioWorkflowAlwaysEnabled\}/);
   assert.match(SIDEBAR, /const audioWorkflowAlwaysEnabled = \(\) => true;/);
   assert.match(audio, /listed=\{!collapsed && \(active \|\| expanded\)\}/);
@@ -134,7 +134,7 @@ test("More opens Audio's workflows in a submenu that keeps the flyout open on th
     "function AudioMoreSubmenu(",
     "export function AppSidebar()",
   );
-  assert.match(audio, /tabs=\{AUDIO_WORKFLOWS\}/);
+  assert.match(audio, /tabs=\{localizedAudioWorkflowTabs\(t\)\}/);
   assert.match(
     audio,
     /const current = props\.active \? \(requested \?\? workflow\) : null;/,
@@ -186,7 +186,7 @@ test("a nav row's New pill sits beside its label, clear of the trailing disclosu
   const item = block(
     SIDEBAR,
     "function NavItem(",
-    "const WORKFLOW_UNAVAILABLE",
+    "// Re-read cadences",
   );
   // no ml-auto: a trailing pill would sit under the overlay's chevron.
   assert.match(

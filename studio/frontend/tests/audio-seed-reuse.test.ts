@@ -23,15 +23,15 @@ test("Reuse seed shows only for a clip with a numeric seed and fills the field",
   const workspace = readSrc("features/audio/pages/tts-workspace.tsx");
   assert.match(
     workspace,
-    /\{onReuseSeed && typeof clip\.settings\?\.seed === "number" \? \([\s\S]{0,400}Reuse seed/,
+    /\{onReuseSeed && typeof clip\.settings\?\.seed === "number" \? \([\s\S]{0,400}audioPage\.reuseSeed/,
   );
   const page = readSrc("features/audio/audio-page.tsx");
   const handler = page.slice(page.indexOf("const handleReuseSeed"));
   assert.match(handler, /specs\.some\(\(spec\) => spec\.name === "seed"\)/);
-  assert.match(handler, /toast\.info\("This model doesn't take a seed\."\)/);
+  assert.match(handler, /toast\.info\(t\("audioPage\.thisModelDoesnTTakeASeed"\)\)/);
   assert.match(
     handler,
-    /handleAudioOptionChange\("seed", seed\);\s*setAdvancedOpen\(true\);\s*toast\.success\(`Seed \$\{seed\} set for the next take\.`\)/,
+    /handleAudioOptionChange\("seed", seed\);\s*setAdvancedOpen\(true\);\s*toast\.success\(t\("audioPage\.seedSetForNextTake", \{ seed: seed \}\)\)/,
   );
   assert.match(page, /onReuseSeed: handleReuseSeed/);
 });

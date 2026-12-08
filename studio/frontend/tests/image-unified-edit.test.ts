@@ -266,7 +266,7 @@ test("restoreSettings reopens Edit and Reference instead of Create", () => {
   assert.match(body, /setInitImage\(null\)/);
   assert.match(body, /setReferenceImages\(/);
   assert.match(src, /usesInit && !initImage/);
-  assert.match(src, /is empty\. Add it, or remove that slot\./);
+  assert.match(src, /translate\("imagesPage\.imageIsEmptyAddItOr"/);
 });
 
 test("the Reference raise starts from the size fitted to the loaded model's limits", () => {

@@ -33,7 +33,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { SortIcon } from "@/lib/sort-icon";
 import type { ReactNode } from "react";
 import type { LibrarySource } from "../api";
-import type { LibraryAudioWorkflow } from "../audio-items";
+import { audioWorkflowText, type LibraryAudioWorkflow } from "../audio-items";
 import type { LibraryTypeFilter } from "../file-kind";
 import { EMPTY_FILTERS, type LibraryFilters, filtersActive } from "../filters";
 import type { LibrarySortKey, LibraryView } from "../settings-store";
@@ -175,7 +175,7 @@ function FilterMenu({
             {workflows.map((workflow) =>
               option(
                 { value: workflow.id, icon: workflow.icon },
-                workflow.label,
+                audioWorkflowText(workflow.id, t).label,
                 filters.workflows.has(workflow.id),
                 () => onChange({ ...filters, workflows: toggled(filters.workflows, workflow.id) }),
               ),

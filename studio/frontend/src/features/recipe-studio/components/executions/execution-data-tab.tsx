@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { isExecutionInProgress } from "../../executions/execution-helpers";
 import type { RecipeExecutionRecord } from "../../execution-types";
 import { formatMetricValue } from "./executions-view-helpers";
+import { translate, useT } from "@/i18n";
 
 function formatSourceResource(value: string | null | undefined): string {
   if (value === "pulls") {
@@ -42,12 +43,12 @@ function formatFetchedValue(execution: RecipeExecutionRecord): string {
 function formatGitHubSourceMessage(execution: RecipeExecutionRecord): string {
   const source = execution.source_progress;
   if (!source) {
-    return "Collecting repository threads before rows are available.";
+    return translate("recipeStudioPage.collectingRepositoryThreadsBeforeRowsAre");
   }
   if (source.status === "rate_limited") {
-    return source.message ?? "Waiting for GitHub rate limit. Unsloth will resume automatically.";
+    return source.message ?? translate("recipeStudioPage.waitingForGithubRateLimitUnsloth");
   }
-  return source.message ?? "Collecting repository threads before rows are available.";
+  return source.message ?? translate("recipeStudioPage.collectingRepositoryThreadsBeforeRowsAre");
 }
 
 function RunningDatasetEmptyState({
@@ -57,6 +58,7 @@ function RunningDatasetEmptyState({
   execution: RecipeExecutionRecord;
   onOpenOverview: () => void;
 }): ReactElement {
+  const t = useT();
   const source = execution.source_progress;
   if (source?.source === "github") {
     const title =
@@ -86,32 +88,32 @@ function RunningDatasetEmptyState({
             </div>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={onOpenOverview}>
-            Open Overview
+            {t("recipeStudioPage.openOverview")}
           </Button>
         </div>
         {showProgress && <Progress value={source.percent ?? 0} className="mt-3 h-1" />}
         <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-5">
           <p className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Repo</span>
+            <span className="text-muted-foreground">{t("recipeStudioPage.repo")}</span>
             <span className="truncate font-semibold">{source.repo ?? "--"}</span>
           </p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Resource</span>
+            <span className="text-muted-foreground">{t("recipeStudioPage.resource")}</span>
             <span className="font-semibold">
               {formatSourceResource(source.resource)}
-              {typeof source.page === "number" ? ` page ${source.page}` : ""}
+              {typeof source.page === "number" ? t("recipeStudioPage.page", { page: source.page }) : ""}
             </span>
           </p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Fetched</span>
+            <span className="text-muted-foreground">{t("recipeStudioPage.fetched")}</span>
             <span className="font-semibold">{formatFetchedValue(execution)}</span>
           </p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Rate remaining</span>
+            <span className="text-muted-foreground">{t("recipeStudioPage.rateRemaining")}</span>
             <span className="font-semibold">{formatMetricValue(source.rate_remaining)}</span>
           </p>
           <p className="flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Retry wait</span>
+            <span className="text-muted-foreground">{t("recipeStudioPage.retryWait")}</span>
             <span className="font-semibold">
               {typeof source.retry_after_sec === "number"
                 ? `${formatMetricValue(source.retry_after_sec)}s`
@@ -129,16 +131,16 @@ function RunningDatasetEmptyState({
         <Spinner className="size-5" />
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground">
-            Generating data…
+            {t("recipeStudioPage.generatingData")}
           </p>
           <p className="text-xs text-muted-foreground">
             {execution.current_column
-              ? `Current column: ${execution.current_column}`
-              : "Rows will appear here once the run produces a dataset sample."}
+              ? t("recipeStudioPage.currentColumn", { current_column: execution.current_column })
+              : t("recipeStudioPage.rowsWillAppearHereOnceThe")}
           </p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={onOpenOverview}>
-          Open Overview
+          {t("recipeStudioPage.openOverview")}
         </Button>
       </div>
     </div>
@@ -174,14 +176,15 @@ export function ExecutionDataTab({
   onPrevPage,
   onNextPage,
 }: ExecutionDataTabProps): ReactElement {
+  const t = useT();
   return (
     <div className="mt-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
-          <p className="text-sm font-semibold">Dataset sample</p>
+          <p className="text-sm font-semibold">{t("recipeStudioPage.datasetSample")}</p>
           {isExecutionInProgress(execution.status) && execution.dataset.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              Live preview: new rows appear as each batch finishes.
+              {t("recipeStudioPage.livePreviewNewRowsAppearAs")}
             </p>
           )}
         </div>
@@ -190,11 +193,11 @@ export function ExecutionDataTab({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" size="sm" variant="outline">
-                  Columns
+                  {t("recipeStudioPage.columns")}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
+                <DropdownMenuLabel>{t("recipeStudioPage.visibleColumns")}</DropdownMenuLabel>
                 {datasetColumnNames.map((columnName) => (
                   <DropdownMenuCheckboxItem
                     key={columnName}
@@ -220,7 +223,7 @@ export function ExecutionDataTab({
           {canPageDataset && (
             <>
               <span>
-                Page {currentDatasetPage}/{totalPages}
+                {t("recipeStudioPage.page2")} {currentDatasetPage}/{totalPages}
               </span>
               <Button
                 type="button"
@@ -231,7 +234,7 @@ export function ExecutionDataTab({
                 }
                 onClick={onPrevPage}
               >
-                Prev
+                {t("recipeStudioPage.prev")}
               </Button>
               <Button
                 type="button"
@@ -243,7 +246,7 @@ export function ExecutionDataTab({
                 }
                 onClick={onNextPage}
               >
-                Next
+                {t("recipeStudioPage.next")}
               </Button>
             </>
           )}
@@ -256,11 +259,11 @@ export function ExecutionDataTab({
             onOpenOverview={onOpenOverview}
           />
         ) : (
-          <p className="text-xs text-muted-foreground">No rows returned.</p>
+          <p className="text-xs text-muted-foreground">{t("recipeStudioPage.noRowsReturned")}</p>
         )
       ) : tableColumns.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          All columns hidden. Use Columns to show at least one.
+          {t("recipeStudioPage.allColumnsHiddenUseColumnsTo")}
         </p>
       ) : (
         <div className="max-h-[55vh] overflow-auto">

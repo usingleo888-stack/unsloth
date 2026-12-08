@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Cancel01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
@@ -76,6 +77,7 @@ export function WaveformRangeSelect({
   disabled?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const duration = durationS && durationS > 0 ? durationS : 0;
   const limits: RangeLimits = useMemo(
     () => ({ durationS: duration, maxRanges, beyondEndS }),
@@ -232,7 +234,7 @@ export function WaveformRangeSelect({
                     key={edge}
                     role="slider"
                     tabIndex={ready ? 0 : -1}
-                    aria-label={`${edge === "start" ? "Start" : "End"} of range ${index + 1}`}
+                    aria-label={t("audioPage.rangeEdge", { edge: edge === "start" ? t("audioPage.start") : t("audioPage.end"), index: index + 1 })}
                     aria-valuemin={0}
                     aria-valuemax={Math.round(timeline * 10) / 10}
                     aria-valuenow={Math.round(value * 10) / 10}
@@ -287,7 +289,7 @@ export function WaveformRangeSelect({
       <div className="flex flex-wrap items-center gap-1.5">
         <ul
           ref={listRef}
-          aria-label={`Selected parts of ${label}`}
+          aria-label={t("audioPage.selectedPartsOfNamed", { name: label })}
           className="contents"
         >
           {ranges.map((range, index) => {
@@ -302,9 +304,9 @@ export function WaveformRangeSelect({
                   type="button"
                   data-range-chip=""
                   disabled={disabled}
-                  aria-label={`${rangeLabel(index, range)}${beyond > 0 ? `, ${beyond} seconds past the end` : ""}`}
+                  aria-label={t("audioPage.rangeWithBeyondEnd", { range: rangeLabel(index, range), beyondEnd: beyond > 0 ? t("audioPage.rangeBeyondEnd", { seconds: beyond }) : "" })}
                   aria-keyshortcuts="Delete Backspace ArrowLeft ArrowRight"
-                  title="Arrow keys move it, Shift+arrow by a second, Delete removes it"
+                  title={t("audioPage.arrowKeysMoveItShiftArrowBy")}
                   className={cn(
                     "rounded-l-full py-0.5 pl-2.5 pr-1 font-mono text-ui-11p5 tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     focused === index && "underline underline-offset-2",
@@ -318,8 +320,8 @@ export function WaveformRangeSelect({
                 <button
                   type="button"
                   disabled={disabled}
-                  title="Remove range"
-                  aria-label={`Remove range ${index + 1}`}
+                  title={t("audioPage.removeRange")}
+                  aria-label={t("audioPage.removeRangeIndex", { index: index + 1 })}
                   className="flex items-center rounded-r-full py-1 pl-0.5 pr-2 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={() => remove(index)}
                 >
@@ -348,7 +350,7 @@ export function WaveformRangeSelect({
             }}
           >
             <HugeiconsIcon icon={PlusSignIcon} className="size-3" />
-            {ranges.length === 0 ? "Select a part" : "Add a part"}
+            {ranges.length === 0 ? t("audioPage.selectAPart") : t("audioPage.addAPart")}
           </Button>
         ) : null}
       </div>

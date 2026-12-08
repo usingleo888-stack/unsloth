@@ -16,6 +16,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactElement } from "react";
 import type { LlmConfig, Score } from "../../types";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 type LlmScoresTabProps = {
   config: LlmConfig;
@@ -26,6 +27,7 @@ export function LlmScoresTab({
   config,
   onUpdate,
 }: LlmScoresTabProps): ReactElement {
+  const t = useT();
   const scores = config.scores ?? [];
 
   function updateScores(nextScores: Score[]): void {
@@ -100,28 +102,28 @@ export function LlmScoresTab({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <FieldLabel
-          label="Scorers"
-          hint="Rubrics used by LLM Judge to score each generated row."
+          label={t("recipeStudioPage.scorers")}
+          hint={t("recipeStudioPage.rubricsUsedByLlmJudgeTo")}
         />
         {scores.length > 0 && (
           <Button type="button" size="xs" variant="outline" onClick={addScore}>
             <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-            Add scorer
+            {t("recipeStudioPage.addScorer")}
           </Button>
         )}
       </div>
       {scores.length === 0 && (
         <Empty className="rounded-xl border border-dashed border-border/70 p-5">
           <EmptyHeader>
-            <EmptyTitle className="text-sm">No scorers yet</EmptyTitle>
+            <EmptyTitle className="text-sm">{t("recipeStudioPage.noScorersYet")}</EmptyTitle>
             <EmptyDescription className="text-xs">
-              Add a scorer rubric before running judge generation.
+              {t("recipeStudioPage.addAScorerRubricBeforeRunning")}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="max-w-none">
             <Button variant="secondary" type="button" size="sm" onClick={addScore}>
               <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              Add first scorer
+              {t("recipeStudioPage.addFirstScorer")}
             </Button>
           </EmptyContent>
         </Empty>
@@ -133,7 +135,7 @@ export function LlmScoresTab({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-foreground">
-              {score.name.trim() || `Scorer ${index + 1}`}
+              {score.name.trim() || t("recipeStudioPage.scorer", { value1: index + 1 })}
             </p>
             <Button
               type="button"
@@ -141,12 +143,12 @@ export function LlmScoresTab({
               variant="ghost"
               onClick={() => removeScore(index)}
             >
-              Remove
+              {t("recipeStudioPage.remove")}
             </Button>
           </div>
           <Input
             className="nodrag h-8 text-xs"
-            placeholder="Score name"
+            placeholder={t("recipeStudioPage.scoreName")}
             value={score.name}
             onChange={(event) =>
               updateScore(index, { name: event.target.value })
@@ -154,7 +156,7 @@ export function LlmScoresTab({
           />
           <Textarea
             className="corner-squircle nodrag min-h-[calc(56px*var(--ui-space-scale,1))] text-xs"
-            placeholder="Score description"
+            placeholder={t("recipeStudioPage.scoreDescription")}
             value={score.description}
             onChange={(event) =>
               updateScore(index, { description: event.target.value })
@@ -168,7 +170,7 @@ export function LlmScoresTab({
               >
                 <Input
                   className="nodrag h-7 text-xs"
-                  placeholder="Value"
+                  placeholder={t("recipeStudioPage.value")}
                   value={option.value}
                   onChange={(event) =>
                     updateOption(index, optionIndex, {
@@ -178,7 +180,7 @@ export function LlmScoresTab({
                 />
                 <Input
                   className="nodrag h-7 text-xs"
-                  placeholder="Description"
+                  placeholder={t("recipeStudioPage.description")}
                   value={option.description}
                   onChange={(event) =>
                     updateOption(index, optionIndex, {
@@ -203,7 +205,7 @@ export function LlmScoresTab({
               onClick={() => addOption(index)}
             >
               <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              Add option
+              {t("recipeStudioPage.addOption")}
             </Button>
           </div>
         </div>

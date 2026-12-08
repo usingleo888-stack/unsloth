@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Refresh01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useState } from "react";
@@ -34,6 +35,7 @@ export function VideoLoraField({
   reloadDisabled: boolean;
   onReload: () => void;
 }) {
+  const t = useT();
   const [focusRow, setFocusRow] = useState<number | null>(null);
   const sorted = useMemo(
     () => [...catalog].sort((a, b) => Number(Boolean(b.fine_tuned)) - Number(Boolean(a.fine_tuned))),
@@ -46,10 +48,9 @@ export function VideoLoraField({
   return (
     <div className="flex flex-col gap-1.5" data-testid="video-loras">
       <div className="flex items-center gap-1">
-        <span className="text-xs font-medium text-muted-foreground">LoRAs</span>
+        <span className="text-xs font-medium text-muted-foreground">{t("videoPage.loras")}</span>
         <InfoHint>
-          Adapters trained for this model, merged into its weights when it loads. Changing the
-          set or a weight reloads the model; 1.0 is the full effect, 0 leaves it out.
+          {t("videoPage.loraHint")}
         </InfoHint>
       </div>
       <div className="space-y-2">
@@ -57,7 +58,7 @@ export function VideoLoraField({
           <datalist id="video-lora-suggestions">
             {sorted.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.fine_tuned ? `${a.display_name} (fine-tuned)` : a.display_name}
+                {a.fine_tuned ? t("videoPage.fineTunedLora", { name: a.display_name }) : a.display_name}
               </option>
             ))}
           </datalist>
@@ -75,8 +76,8 @@ export function VideoLoraField({
                 autoFocus={i === focusRow}
                 onFocus={i === focusRow ? () => setFocusRow(null) : undefined}
                 list={sorted.length > 0 ? "video-lora-suggestions" : undefined}
-                placeholder="LoRA id"
-                aria-label={`LoRA ${i + 1}`}
+                placeholder={t("videoPage.loraId")}
+                aria-label={t("videoPage.loraNumber", { number: i + 1 })}
                 spellCheck={false}
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -88,7 +89,7 @@ export function VideoLoraField({
                 variant="ghost"
                 size="icon"
                 className="size-8 shrink-0"
-                aria-label={`Remove LoRA ${i + 1}`}
+                aria-label={t("videoPage.removeLora", { number: i + 1 })}
                 onClick={() => onSelectionChange(selection.filter((_, j) => j !== i))}
               >
                 <HugeiconsIcon icon={TrashIcon} className="size-3.5" />
@@ -96,7 +97,7 @@ export function VideoLoraField({
             </div>
             <ParamSlider
               inline={true}
-              label="Weight"
+              label={t("videoPage.weight")}
               value={sel.weight}
               min={0}
               max={2}
@@ -119,12 +120,12 @@ export function VideoLoraField({
         )}
         {baked.length > 0 && (
           <p className="text-ui-11 leading-snug text-muted-foreground" data-testid="video-baked-loras">
-            Baked into the loaded model: {baked.join(", ")}
+            {t("videoPage.bakedIntoTheLoadedModel")}{" "}{baked.join(", ")}
           </p>
         )}
         {reloadNeeded && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
-            <span>LoRAs are merged at load. Reload to apply this selection.</span>
+            <span>{t("videoPage.loraReloadHint")}</span>
             <Button
               type="button"
               size="sm"
@@ -134,7 +135,7 @@ export function VideoLoraField({
               onClick={onReload}
             >
               <HugeiconsIcon icon={Refresh01Icon} className="size-3.5" />
-              Reload to apply
+              {t("videoPage.reloadToApply")}
             </Button>
           </div>
         )}

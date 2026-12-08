@@ -30,6 +30,7 @@ import type { RecipeExecutionKind } from "../execution-types";
 import type { RecipeRunSettings } from "../stores/recipe-executions";
 import { FieldLabel } from "./shared/field-label";
 import { RecipeDialogContent } from "./shared/recipe-dialog-content";
+import { useT } from "@/i18n";
 
 type RunDialogProps = {
   open: boolean;
@@ -197,6 +198,7 @@ function ValidationResultPanel({
 }: {
   validateResult: ValidationResult;
 }): ReactElement | null {
+  const t = useT();
   if (!validateResult) {
     return null;
   }
@@ -235,12 +237,12 @@ function ValidationResultPanel({
                 : "text-destructive",
             )}
           >
-            {validateResult.valid ? "Ready to run" : "Fix these issues first"}
+            {validateResult.valid ? t("recipeStudioPage.readyToRun") : t("recipeStudioPage.fixTheseIssuesFirst")}
           </p>
           <p className="text-xs text-muted-foreground">
             {validateResult.valid
-              ? "Everything checks out. Start the run when you're ready."
-              : "Update the recipe, then check it again."}
+              ? t("recipeStudioPage.everythingChecksOutStartTheRun")
+              : t("recipeStudioPage.updateTheRecipeThenCheckIt")}
           </p>
         </div>
       </div>
@@ -291,6 +293,7 @@ function RunDialogBody({
   onValidate,
   onClose,
 }: RunDialogBodyProps): ReactElement {
+  const t = useT();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const kindLabel = kind === "preview" ? "Test run" : "Full run";
   const normalizedFullRunName = fullRunName.trim();
@@ -331,14 +334,14 @@ function RunDialogBody({
       <DialogHeader className="space-y-2">
         <DialogTitle>{kindLabel}</DialogTitle>
         <p className="text-sm text-muted-foreground">
-          Choose a quick test or a full run. Advanced settings are optional.
+          {t("recipeStudioPage.chooseAQuickTestOrA")}
         </p>
       </DialogHeader>
 
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Run type"
-          hint="Start with a quick check or generate the full dataset."
+          label={t("recipeStudioPage.runType")}
+          hint={t("recipeStudioPage.startWithAQuickCheckOr")}
         />
         <div className="grid grid-cols-2 gap-2">
           <Button
@@ -348,7 +351,7 @@ function RunDialogBody({
             aria-pressed={kind === "preview"}
             onClick={() => onKindChange("preview")}
           >
-            Test run
+            {t("recipeStudioPage.testRun")}
           </Button>
           <Button
             type="button"
@@ -357,7 +360,7 @@ function RunDialogBody({
             aria-pressed={kind === "full"}
             onClick={() => onKindChange("full")}
           >
-            Full run
+            {t("recipeStudioPage.fullRun")}
           </Button>
         </div>
       </div>
@@ -365,28 +368,28 @@ function RunDialogBody({
       {kind === "full" && (
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Run name"
+            label={t("recipeStudioPage.runName")}
             htmlFor="run-name"
-            hint="Name shown in your run history."
+            hint={t("recipeStudioPage.nameShownInYourRunHistory")}
           />
           <Input
             id="run-name"
             type="text"
             value={fullRunName}
             onChange={(event) => onFullRunNameChange(event.target.value)}
-            placeholder="Sprint dataset v2"
+            placeholder={t("recipeStudioPage.sprintDatasetV2")}
             aria-invalid={isFullRunNameMissing}
           />
           {isFullRunNameMissing ? (
             <p className="text-xs text-destructive">
-              Give this full run a name before you start.
+              {t("recipeStudioPage.giveThisFullRunAName")}
             </p>
           ) : null}
         </div>
       )}
 
       <div className="grid gap-1.5">
-        <FieldLabel label="Records" htmlFor="run-rows" hint={rowHint} />
+        <FieldLabel label={t("recipeStudioPage.records")} htmlFor="run-rows" hint={rowHint} />
         <Input
           id="run-rows"
           type="text"
@@ -420,21 +423,21 @@ function RunDialogBody({
               )}
             />
             {advancedOpen
-              ? "Hide advanced run settings"
-              : "Show advanced run settings"}
+              ? t("recipeStudioPage.hideAdvancedRunSettings")
+              : t("recipeStudioPage.showAdvancedRunSettings")}
           </button>
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-3 space-y-4">
           {kind === "full" && (
             <AdvancedSettingsSection
-              title="Batching"
-              description="Use batches when you want to split a larger run into smaller pieces."
+              title={t("recipeStudioPage.batching")}
+              description={t("recipeStudioPage.useBatchesWhenYouWantTo")}
             >
               <div className="flex items-start justify-between gap-3 text-sm">
                 <div className="space-y-0.5">
-                  <span className="font-medium">Enable batching</span>
+                  <span className="font-medium">{t("recipeStudioPage.enableBatching")}</span>
                   <p className="text-xs text-muted-foreground">
-                    Split a larger run into smaller chunks.
+                    {t("recipeStudioPage.splitALargerRunIntoSmaller")}
                   </p>
                 </div>
                 <Switch
@@ -447,20 +450,20 @@ function RunDialogBody({
               </div>
               {rows >= 1000 && !settings.batchEnabled ? (
                 <p className="text-xs text-muted-foreground">
-                  Larger runs are usually easier to manage in batches.
+                  {t("recipeStudioPage.largerRunsAreUsuallyEasierTo")}
                 </p>
               ) : null}
             </AdvancedSettingsSection>
           )}
           <AdvancedSettingsSection
-            title="Throughput"
-            description="Control how much work runs at the same time."
+            title={t("recipeStudioPage.throughput")}
+            description={t("recipeStudioPage.controlHowMuchWorkRunsAt")}
           >
             <div className="grid gap-4 md:grid-cols-2">
               <DraftInputField
                 id="run-llm-parallel"
-                label="AI requests at once"
-                hint="Leave empty to use each saved model's own setting."
+                label={t("recipeStudioPage.aiRequestsAtOnce")}
+                hint={t("recipeStudioPage.leaveEmptyToUseEachSaved")}
                 inputMode="numeric"
                 value={llmParallelDraft}
                 onChange={setLlmParallelDraft}
@@ -484,12 +487,12 @@ function RunDialogBody({
                   onSettingsChange({ llmParallelRequests: next });
                   setLlmParallelDraft(String(next));
                 }}
-                placeholder="Use saved model setting"
+                placeholder={t("recipeStudioPage.useSavedModelSetting")}
               />
               <DraftInputField
                 id="run-non-inference-workers"
-                label="CPU workers"
-                hint="Used for steps like source data, generated fields, and formulas."
+                label={t("recipeStudioPage.cpuWorkers")}
+                hint={t("recipeStudioPage.usedForStepsLikeSourceData")}
                 inputMode="numeric"
                 value={workersDraft}
                 onChange={setWorkersDraft}
@@ -508,8 +511,8 @@ function RunDialogBody({
                 <>
                   <DraftInputField
                     id="run-batch-size"
-                    label="Batch size"
-                    hint="How many rows to generate in each batch."
+                    label={t("recipeStudioPage.batchSize")}
+                    hint={t("recipeStudioPage.howManyRowsToGenerateIn")}
                     inputMode="numeric"
                     value={batchSizeDraft}
                     onChange={setBatchSizeDraft}
@@ -526,9 +529,9 @@ function RunDialogBody({
                   />
                   <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-sm text-foreground">
                     <div className="space-y-0.5">
-                      <p className="font-medium">Merge batches into one file</p>
+                      <p className="font-medium">{t("recipeStudioPage.mergeBatchesIntoOneFile")}</p>
                       <p className="text-xs text-muted-foreground">
-                        Combine every batch output into one final file.
+                        {t("recipeStudioPage.combineEveryBatchOutputIntoOne")}
                       </p>
                     </div>
                     <Switch
@@ -544,14 +547,14 @@ function RunDialogBody({
             </div>
           </AdvancedSettingsSection>
           <AdvancedSettingsSection
-            title="Retries and recovery"
-            description="Choose how hard the run should try before it gives up."
+            title={t("recipeStudioPage.retriesAndRecovery")}
+            description={t("recipeStudioPage.chooseHowHardTheRunShould")}
           >
             <div className="grid gap-4 md:grid-cols-2">
               <DraftInputField
                 id="run-shutdown-window"
-                label="Failure check window"
-                hint="How many recent attempts to inspect before stopping early."
+                label={t("recipeStudioPage.failureCheckWindow")}
+                hint={t("recipeStudioPage.howManyRecentAttemptsToInspect")}
                 inputMode="numeric"
                 value={windowDraft}
                 onChange={setWindowDraft}
@@ -568,8 +571,8 @@ function RunDialogBody({
               />
               <DraftInputField
                 id="run-shutdown-rate"
-                label="Stop after too many failures"
-                hint="Example: 0.5 stops when about half of recent attempts fail."
+                label={t("recipeStudioPage.stopAfterTooManyFailures")}
+                hint={t("recipeStudioPage.example05StopsWhenAbout")}
                 inputMode="decimal"
                 value={shutdownRateDraft}
                 onChange={setShutdownRateDraft}
@@ -586,8 +589,8 @@ function RunDialogBody({
               />
               <DraftInputField
                 id="run-max-restarts"
-                label="Full retries"
-                hint="How many times to retry when a model answer fails checks."
+                label={t("recipeStudioPage.fullRetries")}
+                hint={t("recipeStudioPage.howManyTimesToRetryWhen")}
                 inputMode="numeric"
                 value={restartsDraft}
                 onChange={setRestartsDraft}
@@ -605,8 +608,8 @@ function RunDialogBody({
               />
               <DraftInputField
                 id="run-correction-steps"
-                label="Correction attempts"
-                hint="How many follow-up fixes to try before starting over."
+                label={t("recipeStudioPage.correctionAttempts")}
+                hint={t("recipeStudioPage.howManyFollowUpFixesTo")}
                 inputMode="numeric"
                 value={correctionsDraft}
                 onChange={setCorrectionsDraft}
@@ -626,10 +629,9 @@ function RunDialogBody({
               />
               <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-sm text-foreground md:col-span-2">
                 <div className="space-y-0.5">
-                  <p className="font-medium">Keep running through failures</p>
+                  <p className="font-medium">{t("recipeStudioPage.keepRunningThroughFailures")}</p>
                   <p className="text-xs text-muted-foreground">
-                    Useful for longer runs when you want as many rows as
-                    possible.
+                    {t("recipeStudioPage.usefulForLongerRunsWhenYou")}
                   </p>
                 </div>
                 <Switch
@@ -661,7 +663,7 @@ function RunDialogBody({
                 variant="outline"
                 className="rounded-full text-ui-10 text-destructive"
               >
-                Before you run
+                {t("recipeStudioPage.beforeYouRun")}
               </Badge>
             </div>
             {errors.map((error) => (
@@ -683,7 +685,7 @@ function RunDialogBody({
           disabled={loading}
           className="corner-squircle"
         >
-          Cancel
+          {t("recipeStudioPage.cancel")}
         </Button>
         <Button
           type="button"
@@ -693,7 +695,7 @@ function RunDialogBody({
           className="corner-squircle"
         >
           <HugeiconsIcon icon={TestTube01Icon} className="size-3.5" />
-          {validateLoading ? "Checking..." : "Check recipe"}
+          {validateLoading ? t("recipeStudioPage.checking") : t("recipeStudioPage.checkRecipe")}
         </Button>
         <Button
           variant="dark"
@@ -703,7 +705,7 @@ function RunDialogBody({
           className="corner-squircle"
         >
           <HugeiconsIcon icon={CookBookIcon} className="size-3.5" />
-          {loading ? "Starting..." : `Start ${kindLabel.toLowerCase()}`}
+          {loading ? t("recipeStudioPage.starting") : t("recipeStudioPage.start", { value1: kindLabel.toLowerCase() })}
         </Button>
       </DialogFooter>
     </>

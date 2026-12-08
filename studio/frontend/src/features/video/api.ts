@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate } from "@/i18n";
 import { withBackgroundLoadNotice } from "@/lib/model-lifecycle-events";
 import { authFetch } from "@/features/auth";
 // Both /download-plan routes share a response model.
@@ -493,7 +494,7 @@ export async function fetchGalleryVideoSignedUrl(id: string): Promise<string> {
   );
   if (!res.ok) throw new Error(await readFastApiError(res));
   const body = (await res.json()) as { url?: string };
-  if (!body.url) throw new Error("The server returned no video link.");
+  if (!body.url) throw new Error(translate("videoPage.theServerReturnedNoVideoLink"));
   // Absolute because consumers bypass authFetch and Tauri resolves relative paths to the webview.
   return apiUrl(body.url);
 }
@@ -508,7 +509,7 @@ export async function fetchGalleryVideoThumbnail(
   if (!res.ok) throw new Error(await readFastApiError(res));
   const blob = await res.blob();
   // An empty 200 would cache a card that never renders and end every retry.
-  if (blob.size === 0) throw new Error("The thumbnail response was empty.");
+  if (blob.size === 0) throw new Error(translate("videoPage.theThumbnailResponseWasEmpty"));
   return { url: URL.createObjectURL(blob), bytes: blob.size };
 }
 

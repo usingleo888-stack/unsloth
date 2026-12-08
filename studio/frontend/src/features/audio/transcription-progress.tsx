@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { TranscriptProgress } from "./transcript-stream";
 import "./transcription-progress.css";
 
 // audio.cpp reports no progress numbers, so the server says which step it is on instead.
-const PHASE_LABELS: Record<NonNullable<TranscriptProgress["phase"]>, string> = {
-  loading: "Loading the model…",
-  downloading_aligner: "Downloading the timing aligner…",
-  transcribing: "Transcribing…",
-};
-
 export function TranscriptionProgress({
   startedAt,
   finishedAt,
@@ -26,6 +21,7 @@ export function TranscriptionProgress({
   progress: TranscriptProgress | null;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (finishedAt !== null) return;
@@ -59,13 +55,13 @@ export function TranscriptionProgress({
         <span role="status">
           {running
             ? stopping
-              ? "Stopping…"
+              ? t("audioPage.stoppingPending")
               : progress?.phase
-                ? PHASE_LABELS[progress.phase]
-                : "Transcribing…"
-            : "Elapsed"}
+                ? t(`audioPage.transcriptionPhase.${progress.phase}`)
+                : t("audioPage.transcribingPending")
+            : t("audioPage.elapsed")}
         </span>
-        <span className="font-mono tabular-nums" aria-label={`Elapsed time ${elapsed}`}>
+        <span className="font-mono tabular-nums" aria-label={t("audioPage.elapsedTime", { elapsed: elapsed })}>
           {elapsed}
         </span>
         {running && (
@@ -76,7 +72,7 @@ export function TranscriptionProgress({
             onClick={onCancel}
             disabled={stopping}
           >
-            Cancel
+            {t("audioPage.cancel")}
           </Button>
         )}
       </div>

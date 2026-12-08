@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator, type TranslationKey } from "../../../i18n/message-format.ts";
 import type { DiffusionLoraInfo } from "../api.ts";
 
 export interface LoraAddOption {
@@ -13,15 +14,15 @@ export interface LoraAddGroup {
   options: LoraAddOption[];
 }
 
-const GROUPS: { heading: string; match: (l: DiffusionLoraInfo) => boolean }[] =
+const GROUPS: { heading: TranslationKey; match: (l: DiffusionLoraInfo) => boolean }[] =
   [
-    { heading: "Fine-tuned in Unsloth", match: (l) => Boolean(l.fine_tuned) },
+    { heading: "imagesPage.loraGroupFineTuned", match: (l) => Boolean(l.fine_tuned) },
     {
-      heading: "On this device",
+      heading: "imagesPage.loraGroupDevice",
       match: (l) => !l.fine_tuned && l.source === "local",
     },
     {
-      heading: "From Hugging Face",
+      heading: "imagesPage.loraGroupHub",
       match: (l) => !l.fine_tuned && l.source !== "local",
     },
   ];
@@ -31,6 +32,7 @@ export function loraAddGroups(
   catalog: readonly DiffusionLoraInfo[],
   takenIds: ReadonlySet<string>,
   query: string,
+  t: Translator = translateEnglish,
 ): LoraAddGroup[] {
   const needle = query.trim().toLowerCase();
   const shown = needle
@@ -41,7 +43,7 @@ export function loraAddGroups(
       )
     : catalog;
   return GROUPS.map(({ heading, match }) => ({
-    heading,
+    heading: t(heading),
     options: shown
       .filter(match)
       .map((lora) => ({ lora, added: takenIds.has(lora.id) })),

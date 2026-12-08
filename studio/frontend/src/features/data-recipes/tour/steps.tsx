@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { TourStep } from "@/features/tour";
+import { translate } from "@/i18n";
 
 export function buildDataRecipesTourSteps({
   ready,
@@ -14,11 +15,10 @@ export function buildDataRecipesTourSteps({
     {
       id: "new",
       target: "recipes-new",
-      title: "Build a dataset",
+      title: translate("dataRecipesPage.buildADataset"),
       body: (
         <>
-          A recipe turns raw documents into training data. Start empty, or from
-          a learning recipe already wired up for a common job.
+          {translate("dataRecipesPage.aRecipeTurnsRawDocumentsInto")}
         </>
       ),
     },
@@ -31,22 +31,20 @@ export function buildDataRecipesTourSteps({
       ? {
           id: "list",
           target: "recipes-list",
-          title: "Your recipes",
+          title: translate("dataRecipesPage.yourRecipes"),
           body: (
             <>
-              Open one to edit its steps or rerun it. Recipes are saved on this
-              device, and a run's dataset is ready to pick on the Train page.
+              {translate("dataRecipesPage.openOneToEditItsSteps")}
             </>
           ),
         }
       : {
           id: "templates",
           target: "recipes-templates",
-          title: "Learning recipes",
+          title: translate("dataRecipesPage.learningRecipes2"),
           body: (
             <>
-              Worked examples you can open and run as they are. The fastest way
-              to see how nodes connect.
+              {translate("dataRecipesPage.workedExamplesYouCanOpenAnd")}
             </>
           ),
         },

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { RecommendedModelPicks } from "../components/recommended-model-picks";
 import { audioWorkflowTab } from "../workflows";
 import {
@@ -106,10 +107,11 @@ type RailProps = Omit<
 >;
 
 function StemChips({ stems }: { stems: readonly string[] }) {
+  const t = useT();
   return (
     <div className="grid gap-1">
       <span className="text-ui-13 font-medium text-foreground">
-        {stems.length === 1 ? "Output" : "Outputs"}
+        {stems.length === 1 ? t("audioPage.outputSingular") : t("audioPage.outputPlural")}
       </span>
       <p className="text-ui-12 leading-normal text-muted-foreground">
         {stems.map(stemLabel).join(" · ")}
@@ -131,6 +133,7 @@ function SeparateInputs({
   pageModelLoaded: boolean;
   pageModelId: string | null;
 }) {
+  const t = useT();
   const setSource = useAudioSeparateStore((state) => state.setSource);
   const outputs = separateOutputStems(
     pageModelLoaded ? separate.family : null,
@@ -142,8 +145,8 @@ function SeparateInputs({
       <div data-tour="audio-separate-source">
         <AudioSourceInput
           id="separate-source"
-          label="Recording"
-          hint="A song, a voice memo or any audio. Up to 10 minutes."
+          label={t("audioPage.recording")}
+          hint={t("audioPage.aSongAVoiceMemoOrAny")}
           value={separate.source}
           onChange={setSource}
           disabled={disabled}
@@ -160,7 +163,7 @@ function SeparateInputs({
       {outputs ? <StemChips stems={outputs} /> : null}
       {pageModelLoaded ? null : (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          Loading a model here replaces the model in the main slot.
+          {t("audioPage.loadingAModelHereReplacesTheModel")}
         </p>
       )}
       {pageModelLoaded && separate.cpuWarning ? (
@@ -236,6 +239,7 @@ export function SeparateFooter({
   separate: SeparateGeneration;
   generationPhase: string | null;
 }) {
+  const t = useT();
   const presentation = separatePresentation(
     generationPresentation,
     generationPhase,
@@ -258,16 +262,10 @@ export function SeparateFooter({
       {ready && !presentation && !props.error ? (
         <p className="text-center text-ui-12 leading-normal text-muted-foreground">
           {separate.willReload
-            ? "Reloads the model with the new overlap first (a few seconds). "
+            ? t("audioPage.reloadsTheModelWithTheNewOverlap")
             : ""}
           {separate.estimateSeconds !== null && !separate.cpuWarning ? (
-            <>
-              About{" "}
-              <span className="font-mono tabular-nums">
-                {separate.estimateSeconds}
-              </span>{" "}
-              s on the GPU.
-            </>
+            t("audioPage.separationDurationGpu", { seconds: separate.estimateSeconds })
           ) : null}
         </p>
       ) : null}
@@ -306,6 +304,7 @@ function SelectedSeparation({
     name: string,
   ) => void;
 }) {
+  const t = useT();
   const inputs = useMemo(
     () => group.stems.map((clip) => ({ clipId: clip.id, url: clip.url })),
     [group.stems],
@@ -356,15 +355,14 @@ function SelectedSeparation({
       />
       {sources.failedIds.length > 0 ? (
         <p role="alert" className="mt-2 text-ui-11p5 text-muted-foreground">
-          Could not load {sources.failedIds.length} of {group.stems.length}{" "}
-          stems.{" "}
+          {t("audioPage.couldNotLoadStems", { failed: sources.failedIds.length, count: group.stems.length })}{" "}
           <Button
             variant="link"
             size="sm"
             className="h-auto p-0"
             onClick={() => setAttempt((n) => n + 1)}
           >
-            Try again
+            {t("audioPage.tryAgain")}
           </Button>
         </p>
       ) : null}
@@ -417,6 +415,7 @@ export function SeparateOutput({
       name: string,
     ) => void;
   }) {
+  const t = useT();
   const groups = useMemo(
     () => groupSeparationClips(clips, hasMore),
     [clips, hasMore],
@@ -456,7 +455,7 @@ export function SeparateOutput({
       );
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not archive the stems.",
+        error instanceof Error ? error.message : t("audioPage.couldNotArchiveTheStems"),
       );
       return;
     }
@@ -489,7 +488,7 @@ export function SeparateOutput({
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <HugeiconsIcon icon={FloppyDiskIcon} strokeWidth={1.75} className="size-icon" />
-            Save as voice…
+            {t("audioPage.saveAsVoicePending")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent>
             {group.stems.map((clip) => (
@@ -531,14 +530,14 @@ export function SeparateOutput({
         {announcement}
       </output>
       <ClipsCard
-        label={groups.length > 0 ? "Separations" : "Separate audio"}
-        title="Separations"
+        label={groups.length > 0 ? t("audioPage.separations") : t("audioPage.separateAudio")}
+        title={t("audioPage.separations")}
         bare={groups.length === 0 && !pendingRun && !selected && !fallbackClip}
         count={groups.length}
         countMore={hasMore}
         action={
           groups.length > 0 ? (
-            <ClipsDeleteAll noun="separations" active={active} onConfirm={handleClearGallery} />
+            <ClipsDeleteAll noun={t("audioPage.listNounSeparations")} active={active} onConfirm={handleClearGallery} />
           ) : null
         }
       >
@@ -558,9 +557,9 @@ export function SeparateOutput({
               </span>
               <span className="text-ui-12 text-muted-foreground">
                 {pendingRun.model
-                  ? `${separateVerb(pendingRun.goal)} with ${audioModelLabel(pendingRun.model)}…`
-                  : `${separateVerb(pendingRun.goal)}…`}{" "}
-                The result appears here when it is ready.
+                  ? t("audioPage.separateActionWithModel", { action: separateVerb(pendingRun.goal), model: audioModelLabel(pendingRun.model) })
+                  : t("audioPage.separateActionPending", { action: separateVerb(pendingRun.goal) })}{" "}
+                {t("audioPage.theResultAppearsHereWhenItIs")}
               </span>
             </span>
           </output>
@@ -579,14 +578,13 @@ export function SeparateOutput({
             />
             {selected.complete ? null : (
               <p className={cn("mt-2 text-ui-12 text-muted-foreground", CLIPS_TITLE_INSET)}>
-                {selected.stems.length} of {selected.expectedStems} stems; the
-                others were deleted.
+                {t("audioPage.deletedStemsSummary", { count: selected.stems.length, total: selected.expectedStems })}
               </p>
             )}
           </div>
         ) : fallbackClip ? (
           <ClipsCardEmpty
-            text="Stems saved, waiting for the history to list them."
+            text={t("audioPage.stemsSavedWaitingForTheHistoryTo")}
             actions={
               <div>
                 <Button
@@ -595,7 +593,7 @@ export function SeparateOutput({
                   onClick={handleDownloadFallbackClip}
                 >
                   <HugeiconsIcon icon={Download01Icon} className="size-3.5" />
-                  Download the first stem
+                  {t("audioPage.downloadTheFirstStem")}
                 </Button>
               </div>
             }
@@ -606,8 +604,8 @@ export function SeparateOutput({
             title={separateEmptyTitle(separate.goal)}
             text={
               modelReady
-                ? "Add a recording and press Generate."
-                : "Load a model, add a recording, and press Generate."
+                ? t("audioPage.addARecordingAndPressGenerate")
+                : t("audioPage.separateEmptyHelp")
             }
             actions={
               modelReady ? null : (
@@ -671,7 +669,7 @@ export function SeparateOutput({
                   </button>
                   {group.pinned && (
                     <GalleryPinBadge
-                      noun="clip"
+                      noun={t("audioPage.clip")}
                       className={CLIP_ROW_PIN}
                       onUnpin={() => pinGroup(group, false)}
                     />

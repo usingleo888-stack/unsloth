@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import type { SamplerConfig } from "../../types";
 import { NameField } from "../shared/name-field";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 type UuidDialogProps = {
   config: SamplerConfig;
@@ -16,6 +17,7 @@ export function UuidDialog({
   config,
   onUpdate,
 }: UuidDialogProps): ReactElement {
+  const t = useT();
   const uuidId = `${config.id}-uuid-format`;
   const updateField = <K extends keyof SamplerConfig>(
     key: K,
@@ -31,9 +33,9 @@ export function UuidDialog({
       />
       <div className="grid gap-1.5">
         <FieldLabel
-          label="UUID format (optional)"
+          label={t("recipeStudioPage.uuidFormatOptional")}
           htmlFor={uuidId}
-          hint="Optional formatter e.g. prefix:, short, uppercase."
+          hint={t("recipeStudioPage.optionalFormatterEGPrefixShort")}
         />
         <Input
           id={uuidId}

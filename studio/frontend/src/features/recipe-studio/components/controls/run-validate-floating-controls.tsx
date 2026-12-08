@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import type { RecipeExecutionKind } from "../../execution-types";
+import { useT } from "@/i18n";
 
 type RunValidateFloatingControlsProps = {
   runBusy: boolean;
@@ -24,6 +25,7 @@ export function RunValidateFloatingControls({
   onOpenRunDialog,
   onValidate,
 }: RunValidateFloatingControlsProps): ReactElement {
+  const t = useT();
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center">
       <div
@@ -38,7 +40,7 @@ export function RunValidateFloatingControls({
           disabled={runBusy}
         >
           <HugeiconsIcon icon={CookBookIcon} className="size-4" />
-          {runBusy ? "Running..." : "Run"}
+          {runBusy ? t("recipeStudioPage.running2") : t("recipeStudioPage.run")}
         </Button>
         <Button
           type="button"
@@ -48,7 +50,7 @@ export function RunValidateFloatingControls({
           disabled={validateLoading || executionLocked}
         >
           <HugeiconsIcon icon={TestTube01Icon} className="size-4" />
-          {validateLoading ? "Checking..." : "Check"}
+          {validateLoading ? t("recipeStudioPage.checking") : t("recipeStudioPage.check")}
         </Button>
       </div>
     </div>

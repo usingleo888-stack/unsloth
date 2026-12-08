@@ -39,10 +39,10 @@ test("the Export page puts each flow behind its own tab", async () => {
 
 test("the Export page names AMD NPUs only when one is detected", async () => {
   const page = await readSrcAsync("features/export/export-page.tsx");
-  const npuMentions = page.match(/convert GGUFs for AMD NPUs/g) ?? [];
+  const npuMentions = page.match(/t\("exportPage\.exportModelsAndAdaptersForDeployment"\)/g) ?? [];
   assert.equal(npuMentions.length, 1);
   assert.match(
     page,
-    /\{hasNpu\s*\?\s*"Export models and adapters for deployment, or convert GGUFs for AMD NPUs"/,
+    /\{hasNpu\s*\?\s*t\("exportPage\.exportModelsAndAdaptersForDeployment"\)/,
   );
 });

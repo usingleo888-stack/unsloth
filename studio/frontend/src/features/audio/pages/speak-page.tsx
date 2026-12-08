@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,26 +36,27 @@ export function SpeakConnectionRail({
   setSpeed: (value: number) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   return (
     <>
       <Field
-        label="Text"
+        label={t("audioPage.text")}
         htmlFor="audio-prompt"
-        hint={`What ${connection.providerName} should say. The clip lands in the gallery.`}
+        hint={t("audioPage.connectionSpeechHint", { provider: connection.providerName })}
       >
         <Textarea
           data-type-to-activate="prompt"
           id="audio-prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Type the sentence to speak…"
+          placeholder={t("audioPage.typeTheSentenceToSpeakPending")}
           className="min-h-28"
         />
       </Field>
       <Field
-        label="Voice"
+        label={t("audioPage.voice")}
         htmlFor="audio-connection-voice"
-        hint="A voice the connection offers. Empty uses alloy."
+        hint={t("audioPage.aVoiceTheConnectionOffersEmptyUses")}
       >
         <Input
           id="audio-connection-voice"
@@ -64,20 +66,20 @@ export function SpeakConnectionRail({
         />
       </Field>
       <Field
-        label="Style instructions"
+        label={t("audioPage.styleInstructions")}
         htmlFor="audio-instructions"
-        hint="Optional. Sent to models that take instructions; others ignore them."
+        hint={t("audioPage.optionalSentToModelsThatTakeInstructions")}
       >
         <Textarea
           id="audio-instructions"
           value={instructions}
           onChange={(event) => setInstructions(event.target.value)}
-          placeholder="Warm, measured delivery with a calm conversational tone…"
+          placeholder={t("audioPage.warmMeasuredDeliveryWithACalmConversationalPending")}
           className="min-h-24"
         />
       </Field>
       <ParamSlider
-        label="Speed"
+        label={t("audioPage.speed")}
         value={connection.speed}
         min={0.25}
         max={connection.maxSpeed}
@@ -101,6 +103,7 @@ export function SpeakOutput(
     onPickModel?: (id: string) => void;
   },
 ) {
+  const t = useT();
   return (
     <TtsOutput
       {...props}
@@ -109,11 +112,11 @@ export function SpeakOutput(
           <RecommendedModelPicks models={recommendedModels} onPick={onPickModel} />
         )
       }
-      emptyTitle="Generated speech will appear here"
+      emptyTitle={t("audioPage.generatedSpeechWillAppearHere")}
       emptyText={
         modelReady
-          ? "Type a sentence and press Generate."
-          : "Load a speech model, type a sentence, and press Generate. For a conversation between several voices, load VibeVoice and write one line per speaker, like \"Speaker 1: Hi.\""
+          ? t("audioPage.typeASentenceAndPressGenerate")
+          : t("audioPage.loadASpeechModelTypeASentence")
       }
     />
   );

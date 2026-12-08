@@ -3,6 +3,7 @@
 
 // Free of app imports so the node test runner can load it directly.
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 import { AUDIO_INPUT_MAX_BYTES } from "../audio-run-request";
 
 export type AudioSourceStatus =
@@ -152,10 +153,11 @@ export function audioFileProblem(
     name?: string;
   },
   maxBytes: number | null = AUDIO_INPUT_MAX_BYTES,
+  t: Translator = translateEnglish,
 ): string | null {
-  if (file.size <= 0) return "This file is empty.";
+  if (file.size <= 0) return t("audioPage.audioFileEmpty");
   if (maxBytes !== null && file.size > maxBytes)
-    return `Audio is too large. Keep it under ${Math.floor(maxBytes / 2 ** 20)} MB.`;
+    return t("audioPage.audioSizeLimit", { max: Math.floor(maxBytes / 2 ** 20) });
   const type = file.type ?? "";
   const name = (file.name ?? "").toLowerCase();
   if (
@@ -165,7 +167,7 @@ export function audioFileProblem(
     type !== "application/octet-stream" &&
     !/\.(wav|mp3|flac|ogg|oga|opus|m4a|aac|webm|mp4)$/.test(name)
   ) {
-    return "This is not an audio file. Pick a WAV, MP3, FLAC, OGG or M4A file.";
+    return t("audioPage.invalidAudioFile");
   }
   return null;
 }
@@ -180,7 +182,7 @@ export function micAudioConstraints(
     : base;
 }
 
-export function micErrorMessage(error: unknown, desktop: boolean): string {
+export function micErrorMessage(error: unknown, desktop: boolean, t: Translator = translateEnglish): string {
   const name =
     error && typeof error === "object" && "name" in error
       ? (error as { name?: unknown }).name
@@ -188,14 +190,14 @@ export function micErrorMessage(error: unknown, desktop: boolean): string {
   if (name === "NotAllowedError" || name === "SecurityError") {
     // The desktop WebView has no site-permission UI, so Settings is the only way back.
     return desktop
-      ? "Microphone access is blocked. Open Settings > Voice and click Allow microphone, or upload a file instead."
-      : "Microphone access is blocked. Allow it for this page, or upload a file instead.";
+      ? t("audioPage.microphoneBlockedDesktop")
+      : t("audioPage.microphoneBlockedBrowser");
   }
   if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "No microphone was found. Connect one, or upload a file instead.";
+    return t("audioPage.microphoneMissing");
   }
   if (name === "NotReadableError" || name === "AbortError") {
-    return "The microphone is in use or unavailable. Try again, or upload a file instead.";
+    return t("audioPage.microphoneBusy");
   }
-  return "Could not use the microphone. Allow access, or upload a file instead.";
+  return t("audioPage.microphoneUnavailable");
 }

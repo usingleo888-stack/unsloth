@@ -709,8 +709,8 @@ test("the import names a sampler or schedule the loaded model does not offer", (
   );
   assert.ok(start > 0);
   const block = page.slice(start, page.indexOf("[restoreSettings,", start));
-  assert.match(block, /notApplied\.unshift\(`sampler \$\{labelOf\(SAMPLER_LABELS, settings\.sampler\)\}`\)/);
-  assert.match(block, /notApplied\.unshift\(`schedule \$\{labelOf\(SCHEDULE_LABELS, settings\.schedule_type\)\}`\)/);
+  assert.match(block, /notApplied\.unshift\(translate\("imagesPage\.sampler2", \{ value1: labelOf\(SAMPLER_LABELS, settings\.sampler\) \}\)\)/);
+  assert.match(block, /notApplied\.unshift\(translate\("imagesPage\.schedule", \{ value1: labelOf\(SCHEDULE_LABELS, settings\.schedule_type\) \}\)\)/);
   assert.match(page, /Object\.hasOwn\(labels, id\)/);
   assert.match(block, /offered\.schedule_types\.includes\(settings\.schedule_type\)/);
   assert.match(block, /newerRecipeSchema\(recipe\)/);
@@ -857,7 +857,7 @@ test("the import names LoRAs and a negative prompt the loaded model cannot apply
 test("the import compares the whole build and names baked LoRAs; ComfyUI's GPU SDE sampler stays distinct", () => {
   const page = readSrc("features/images/images-page.tsx");
   assert.match(page, /\(\["gguf_filename", "transformer_quant", "text_encoder_quant", "transformer_cache", "attention_backend"\] as const\)\.filter/);
-  assert.match(page, /notApplied\.unshift\(`baked LoRAs \$\{baked\.join\(", "\)\} \(load-time\)`\)/);
+  assert.match(page, /notApplied\.unshift\(translate\("imagesPage\.bakedLoRAsLoadTime", \{ value1: baked\.join\(", "\) \}\)\)/);
   const graph = JSON.stringify({
     "1": { class_type: "CLIPTextEncode", inputs: { text: "a fox" } },
     "2": { class_type: "KSampler", inputs: { positive: ["1", 0], seed: 3, steps: 9, cfg: 4, sampler_name: "dpmpp_2m_sde_gpu" } },

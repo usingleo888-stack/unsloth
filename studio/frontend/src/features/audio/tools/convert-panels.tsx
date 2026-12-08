@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -69,6 +70,7 @@ function MoreSettings({
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="grid gap-3">
       <button
@@ -77,7 +79,7 @@ function MoreSettings({
         onClick={() => onOpenChange(!open)}
         className="flex w-fit items-center gap-1 rounded-full text-ui-11p5 font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        More settings
+        {t("audioPage.moreSettings")}
         <HugeiconsIcon
           icon={ChevronDownStandardIcon}
           className={cn(
@@ -94,12 +96,13 @@ function MoreSettings({
 export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
   ...seedVcLogic,
   Component: ({ value, onChange, disabled, ctx }) => {
+    const t = useT();
     const singing = ctx.convertMode === "singing";
     const v2 = seedVcRoute(value, ctx) === "v2_vc";
     return (
       <PanelSection
         title="Seed-VC"
-        hint={singing ? "Singing uses the V1 singing engine." : undefined}
+        hint={singing ? t("audioPage.singingUsesTheV1SingingEngine") : undefined}
       >
         {singing ? null : (
           <div className="grid gap-2">
@@ -107,7 +110,7 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
               htmlFor="convert-seed-vc-engine"
               className="text-ui-13 font-medium text-foreground"
             >
-              Engine
+              {t("audioPage.engine")}
             </FieldLabel>
             <Select
               value={value.engine}
@@ -136,23 +139,23 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
         {v2 ? (
           <>
             <ParamSlider
-              label="Sound like the target"
+              label={t("audioPage.soundLikeTheTarget")}
               value={value.similarity}
               min={SEED_VC_GUIDANCE_RANGE.min}
               max={SEED_VC_GUIDANCE_RANGE.max}
               step={0.05}
               disabled={disabled}
-              info="Higher follows the target voice more closely."
+              info={t("audioPage.higherFollowsTheTargetVoiceMoreClosely")}
               onChange={(similarity) => onChange({ ...value, similarity })}
             />
             <ParamSlider
-              label="Keep words clear"
+              label={t("audioPage.keepWordsClear")}
               value={value.intelligibility}
               min={SEED_VC_GUIDANCE_RANGE.min}
               max={SEED_VC_GUIDANCE_RANGE.max}
               step={0.05}
               disabled={disabled}
-              info="Higher keeps the words easier to understand."
+              info={t("audioPage.higherKeepsTheWordsEasierToUnderstand")}
               onChange={(intelligibility) =>
                 onChange({ ...value, intelligibility })
               }
@@ -160,13 +163,13 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
           </>
         ) : (
           <ParamSlider
-            label="Guidance"
+            label={t("audioPage.guidance")}
             value={value.guidance}
             min={SEED_VC_GUIDANCE_RANGE.min}
             max={SEED_VC_GUIDANCE_RANGE.max}
             step={0.05}
             disabled={disabled}
-            info="How strongly the output is pushed toward the target voice."
+            info={t("audioPage.howStronglyTheOutputIsPushedToward")}
             onChange={(guidance) => onChange({ ...value, guidance })}
           />
         )}
@@ -175,24 +178,24 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
           onOpenChange={(more) => onChange({ ...value, more })}
         >
           <ParamSlider
-            label="Length"
+            label={t("audioPage.length")}
             value={value.length}
             min={SEED_VC_LENGTH_RANGE.min}
             max={SEED_VC_LENGTH_RANGE.max}
             step={0.05}
             disabled={disabled}
             format={(v) => `${v.toFixed(2)}×`}
-            info="Below 1 speeds the result up, above 1 slows it down."
+            info={t("audioPage.below1SpeedsTheResultUpAbove")}
             onChange={(length) => onChange({ ...value, length })}
           />
           <ParamSlider
-            label="Steps"
+            label={t("audioPage.steps")}
             value={value.steps}
             min={SEED_VC_STEPS_RANGE.min}
             max={SEED_VC_STEPS_RANGE.max}
             step={1}
             disabled={disabled}
-            info="More steps can sound cleaner but take longer."
+            info={t("audioPage.moreStepsCanSoundCleanerButTake")}
             onChange={(steps) => onChange({ ...value, steps })}
           />
           {v2 ? (
@@ -201,7 +204,7 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
                 htmlFor="convert-seed-vc-anonymize"
                 className="flex items-center justify-between gap-3 text-ui-13 font-medium text-foreground"
               >
-                Anonymize
+                {t("audioPage.anonymize")}
                 <Switch
                   id="convert-seed-vc-anonymize"
                   checked={value.anonymize}
@@ -212,7 +215,7 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
                 />
               </FieldLabel>
               <p className="text-ui-12 leading-normal text-muted-foreground">
-                Makes the voice hard to recognise instead of copying the target.
+                {t("audioPage.makesTheVoiceHardToRecogniseInstead")}
               </p>
             </div>
           ) : null}
@@ -224,54 +227,59 @@ export const seedVcPanel: AudioToolPanel<SeedVcValue> = {
 
 export const rvcPanel: AudioToolPanel<RvcValue> = {
   ...rvcLogic,
-  Component: ({ value, onChange, disabled }) => (
+  Component: ({ value, onChange, disabled }) => {
+    const t = useT();
+    return (
     <PanelSection title="RVC">
       <ParamSlider
-        label="Index blend"
+        label={t("audioPage.indexBlend")}
         value={value.blend}
         min={0}
         max={1}
         step={0.05}
         disabled={disabled}
-        info="Higher brings in more of the voice's accent and texture; too high can blur words."
+        info={t("audioPage.higherBringsInMoreOfTheVoice")}
         onChange={(blend) => onChange({ ...value, blend })}
       />
       <ParamSlider
-        label="Protect consonants"
+        label={t("audioPage.protectConsonants")}
         value={value.protect}
         min={0}
         max={0.5}
         step={0.01}
         disabled={disabled}
-        info="Keeps breaths and soft consonants from the recording. 0.5 turns it off."
+        info={t("audioPage.keepsBreathsAndSoftConsonantsFromThe")}
         onChange={(protect) => onChange({ ...value, protect })}
       />
       <ParamSlider
-        label="Volume envelope mix"
+        label={t("audioPage.volumeEnvelopeMix")}
         value={value.rms}
         min={0}
         max={1}
         step={0.05}
         disabled={disabled}
-        info="0 keeps the recording's loudness changes; 1 uses the voice's own."
+        info={t("audioPage.label0KeepsTheRecordingSLoudnessChanges")}
         onChange={(rms) => onChange({ ...value, rms })}
       />
     </PanelSection>
-  ),
+    );
+  },
 };
 
 export const chatterboxConvertPanel: AudioToolPanel<ChatterboxConvertValue> = {
   ...chatterboxConvertLogic,
-  Component: ({ value, onChange, disabled }) => (
+  Component: ({ value, onChange, disabled }) => {
+    const t = useT();
+    return (
     <PanelSection title="Chatterbox">
       <ParamSlider
-        label="Guidance"
+        label={t("audioPage.guidance")}
         value={value.guidance}
         min={CHATTERBOX_CONVERT_GUIDANCE_RANGE.min}
         max={CHATTERBOX_CONVERT_GUIDANCE_RANGE.max}
         step={0.05}
         disabled={disabled}
-        info="How strongly the output is pushed toward the target voice."
+        info={t("audioPage.howStronglyTheOutputIsPushedToward")}
         onChange={(guidance) => onChange({ ...value, guidance })}
       />
       <MoreSettings
@@ -279,31 +287,34 @@ export const chatterboxConvertPanel: AudioToolPanel<ChatterboxConvertValue> = {
         onOpenChange={(more) => onChange({ ...value, more })}
       >
         <ParamSlider
-          label="Steps"
+          label={t("audioPage.steps")}
           value={value.steps}
           min={CHATTERBOX_CONVERT_STEPS_RANGE.min}
           max={CHATTERBOX_CONVERT_STEPS_RANGE.max}
           step={1}
           disabled={disabled}
-          info="More steps can sound cleaner but take longer."
+          info={t("audioPage.moreStepsCanSoundCleanerButTake")}
           onChange={(steps) => onChange({ ...value, steps })}
         />
       </MoreSettings>
     </PanelSection>
-  ),
+    );
+  },
 };
 
 // ---- Vevo2 -----------------------------------------------------------------------------------
 const VEVO2_HINTS = {
-  singing: "Singing keeps the recording's own style.",
+  singing: translate("audioPage.singingKeepsTheRecordingSOwnStyle"),
   target:
-    "Takes the target's accent and delivery too. Needs what's said in the recording.",
-  source: "Changes only the voice; the recording's delivery stays.",
+    translate("audioPage.takesTheTargetSAccentAndDelivery"),
+  source: translate("audioPage.changesOnlyTheVoiceTheRecordingS"),
 } as const;
 
 export const vevo2StylePanel: AudioToolPanel<Vevo2StyleValue> = {
   ...vevo2StyleLogic,
-  Component: ({ value, onChange, disabled, ctx }) => (
+  Component: ({ value, onChange, disabled, ctx }) => {
+    const t = useT();
+    return (
     <PanelSection
       title="Vevo2"
       hint={
@@ -312,7 +323,7 @@ export const vevo2StylePanel: AudioToolPanel<Vevo2StyleValue> = {
     >
       {ctx.convertMode === "singing" ? null : (
         <PillTabs
-          ariaLabel="Style"
+          ariaLabel={t("audioPage.style")}
           value={value.style}
           onValueChange={(style) =>
             onChange({ style: style === "target" ? "target" : "source" })
@@ -322,13 +333,14 @@ export const vevo2StylePanel: AudioToolPanel<Vevo2StyleValue> = {
           compact={true}
           className="[&>button]:px-3"
           tabs={[
-            { value: "source", label: "Keep source style" },
-            { value: "target", label: "Take target style" },
+            { value: "source", label: t("audioPage.keepSourceStyle") },
+            { value: "target", label: t("audioPage.takeTargetStyle") },
           ]}
         />
       )}
     </PanelSection>
-  ),
+    );
+  },
 };
 
 export const CONVERT_TOOL_PANELS = [

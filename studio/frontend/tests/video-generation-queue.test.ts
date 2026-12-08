@@ -15,6 +15,7 @@ import {
   queuedVideoLabel,
   queuedVideoNext,
 } from "../src/features/video/video-queue.ts";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import { readSrc } from "./helpers/kit.ts";
 import { loadWithStubs } from "./helpers/module-stubs.ts";
 
@@ -147,6 +148,7 @@ function loadApi(calls: { path: string; init?: RequestInit }[], reply: () => unk
   return loadWithStubs<VideoApi>(
     new URL("../src/features/video/api.ts", import.meta.url),
     {
+      "@/i18n": { translate: translateEnglish },
       "@/lib/model-lifecycle-events": { withBackgroundLoadNotice: (f: unknown) => f },
       "@/features/auth": {
         authFetch: async (path: string, init?: RequestInit) => {
@@ -201,7 +203,7 @@ test("the page queues on submit, cancels by id and resumes the queue on mount", 
   assert.match(page, /startGenPoll\(accepted\.video_id \?\? null\);/);
   assert.match(page, /const queued = oldestQueuedVideo\(await getQueue\(\)\);/);
   assert.match(page, /if \(next\.kind === "started"\) \{\s*startGenPoll\(job\.videoId\);/);
-  assert.match(page, /queuedVideoLabel\(queuedVideo\.position, queuedVideo\.etaSeconds\)/);
+  assert.match(page, /queuedVideoLabel\(queuedVideo\.position, queuedVideo\.etaSeconds, t\)/);
 });
 
 test("Generate waits for tab recovery, and stale probes cannot change the current view", () => {

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish } from "../../../i18n/message-format.ts";
+
 import type { DiffusionStatus } from "../api";
 
-export const HELD_BY_OTHER_ACCOUNT_NOTICE =
-  "Another account has an image model loaded. Select and load a model to generate with your own.";
+export const HELD_BY_OTHER_ACCOUNT_NOTICE = translateEnglish("imagesPage.heldByOtherAccount2");
 
 /**
  * The status as this account sees it. Another account's resident answers `{loaded: true, yours: false}`

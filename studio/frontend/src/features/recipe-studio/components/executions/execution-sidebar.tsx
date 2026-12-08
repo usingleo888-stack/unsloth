@@ -16,6 +16,7 @@ import {
   statusRightBorder,
   statusTone,
 } from "./executions-view-helpers";
+import { useT } from "@/i18n";
 
 type ExecutionSidebarProps = {
   executions: RecipeExecutionRecord[];
@@ -28,25 +29,26 @@ export function ExecutionSidebar({
   selectedExecutionId,
   onSelectExecution,
 }: ExecutionSidebarProps): ReactElement {
+  const t = useT();
   return (
     <aside className="w-72 shrink-0 overflow-y-auto border-r border-border/60 bg-card/20 max-md:max-h-48 max-md:w-full max-md:border-r-0 max-md:border-b">
       <div className="flex items-center justify-between  border-border/60 px-3 py-2">
         <p className="text-xs font-semibold uppercase text-muted-foreground">
-          Runs
+          {t("recipeStudioPage.runs")}
         </p>
       </div>
       <div className="h-[calc(100%-45px)] space-y-2 overflow-auto p-2">
         {executions.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border/60 p-3 text-xs text-muted-foreground">
-            No runs yet.
+            {t("recipeStudioPage.noRunsYet")}
           </div>
         ) : (
           executions.map((execution) => {
             const title =
               execution.kind === "full"
                 ? (normalizeRunName(execution.run_name) ??
-                  executionLabel(execution.kind))
-                : executionLabel(execution.kind);
+                  executionLabel(execution.kind, t))
+                : executionLabel(execution.kind, t);
             return (
               <button
                 key={execution.id}
@@ -71,12 +73,12 @@ export function ExecutionSidebar({
                     {formatStatus(execution.status)}
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">{execution.rows} rows</p>
+                <p className="text-xs text-muted-foreground">{execution.rows} {t("recipeStudioPage.rows")}</p>
                 {isExecutionInProgress(execution.status) &&
                   typeof execution.batch?.total === "number" &&
                   execution.batch.total > 1 && (
                     <p className="text-xs text-muted-foreground">
-                      Batch {execution.batch.idx ?? "--"}/{execution.batch.total}
+                      {t("recipeStudioPage.batch")} {execution.batch.idx ?? "--"}/{execution.batch.total}
                     </p>
                   )}
                 <p className="text-xs text-muted-foreground">

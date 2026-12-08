@@ -3,6 +3,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 
 type InlineCategoryBadgesProps = {
   values: string[];
@@ -11,6 +12,7 @@ type InlineCategoryBadgesProps = {
 export function InlineCategoryBadges({
   values,
 }: InlineCategoryBadgesProps): ReactElement {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(values.length);
 
@@ -46,7 +48,7 @@ export function InlineCategoryBadges({
   }, [values]);
 
   if (values.length === 0) {
-    return <p className="text-xs text-muted-foreground">No values</p>;
+    return <p className="text-xs text-muted-foreground">{t("recipeStudioPage.noValues")}</p>;
   }
 
   const overflow = values.length - visibleCount;

@@ -63,17 +63,17 @@ test("each converting family gets its one titled panel, only on Convert", () => 
     ["Seed-VC", "RVC", "Chatterbox", "Vevo2"],
   );
   const jsx = readSrc("features/audio/tools/convert-panels.tsx");
-  for (const label of [
-    "Sound like the target",
-    "Keep words clear",
-    "Index blend",
-    "Protect consonants",
-    "Volume envelope mix",
-    "Keep source style",
-    "Take target style",
-    "Engine",
+  for (const key of [
+    "soundLikeTheTarget",
+    "keepWordsClear",
+    "indexBlend",
+    "protectConsonants",
+    "volumeEnvelopeMix",
+    "keepSourceStyle",
+    "takeTargetStyle",
+    "engine",
   ]) {
-    assert.ok(jsx.includes(label), label);
+    assert.ok(jsx.includes(`"audioPage.${key}"`), key);
   }
   assert.doesNotMatch(jsx, /label="[a-z]+_[a-z_]+"/);
 });

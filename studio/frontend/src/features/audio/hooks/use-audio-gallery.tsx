@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSettingsDialogStore } from "@/features/settings";
 import { useStripReorder } from "@/hooks/use-strip-reorder";
@@ -62,6 +63,7 @@ export const galleryCache: {
 export function useAudioGallery({
   active,
 }: Pick<AudioHostState, "active">) {
+  const t = useT();
   const [fallbackClip, setFallbackClip] = useState<{
     url: string;
     /** bytes for desktop saves when `url` is a blob URL. */
@@ -133,7 +135,7 @@ export function useAudioGallery({
         setSrcById(galleryCache.srcById.toRecord());
         void ensureClipPeaks(clip);
       } catch {
-        toast.error("Could not load this audio clip. Try selecting it again.");
+        toast.error(t("audioPage.couldNotLoadThisAudioClipTry"));
       }
     })();
     clipSrcLoads.current.set(clip.id, load);
@@ -144,7 +146,7 @@ export function useAudioGallery({
         clipSrcLoads.current.delete(clip.id);
       }
     }
-  }, [ensureClipPeaks]);
+  }, [t, ensureClipPeaks]);
 
   const retryClipSrc = useCallback(
     (clip: AudioGalleryClip, failedUrl: string) => {
@@ -318,11 +320,11 @@ export function useAudioGallery({
         await refreshGallery(id);
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Could not delete the clip.",
+          error instanceof Error ? error.message : t("audioPage.couldNotDeleteTheClip"),
         );
       }
     },
-    [dropClip, refreshGallery],
+    [t, dropClip, refreshGallery],
   );
 
   const handleDeleteGroup = useCallback(
@@ -332,13 +334,13 @@ export function useAudioGallery({
         for (const id of ids) dropClip(id);
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Could not delete the stems.",
+          error instanceof Error ? error.message : t("audioPage.couldNotDeleteTheStems"),
         );
       }
       // Either way, so a run the server only partly removed shows what is left.
       await refreshGallery();
     },
-    [dropClip, refreshGallery],
+    [t, dropClip, refreshGallery],
   );
 
   const handleArchiveClip = useCallback(
@@ -347,7 +349,7 @@ export function useAudioGallery({
         await setAudioClipFlags(id, { archived: true });
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Could not archive the clip.",
+          error instanceof Error ? error.message : t("audioPage.couldNotArchiveTheClip"),
         );
         return;
       }
@@ -362,12 +364,12 @@ export function useAudioGallery({
           }}
           className="w-full cursor-pointer text-left"
         >
-          You can view archived audio in Settings
+          {t("audioPage.youCanViewArchivedAudioInSettings")}
         </button>,
         { closeButton: true },
       );
     },
-    [dropClip, refreshGallery],
+    [t, dropClip, refreshGallery],
   );
 
   // The pin state each id was last clicked or dragged into, so a stale response cannot undo a later one.
@@ -402,7 +404,7 @@ export function useAudioGallery({
       if (!pinned && galleryCache.hasMore) orderWrites.current.deferred = true;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not pin the clip.",
+        error instanceof Error ? error.message : t("audioPage.couldNotPinTheClip"),
       );
       if (pinAttempt.current.get(id) === attempt) {
         galleryCache.clips = pinned
@@ -414,7 +416,7 @@ export function useAudioGallery({
       if (pinAttempt.current.get(id) === attempt) pinAttempt.current.delete(id);
       endOrderWrite();
     }
-  }, [beginOrderWrite, endOrderWrite]);
+  }, [t, beginOrderWrite, endOrderWrite]);
 
   const handleMoveClip = useCallback(
     async (id: string, viewAfterId: string | null) => {
@@ -454,7 +456,7 @@ export function useAudioGallery({
         setClips(galleryCache.clips);
       } catch (error) {
         toast.error(
-          error instanceof Error ? error.message : "Could not move the clip.",
+          error instanceof Error ? error.message : t("audioPage.couldNotMoveTheClip"),
         );
         if (pinAttempt.current.get(id) === attempt) pinAttempt.current.delete(id);
         orderWrites.current.deferred = true;
@@ -462,7 +464,7 @@ export function useAudioGallery({
         endOrderWrite();
       }
     },
-    [beginOrderWrite, endOrderWrite],
+    [t, beginOrderWrite, endOrderWrite],
   );
   const historyReorder = useStripReorder(
     (id, afterId) => void handleMoveClip(id, afterId),
@@ -516,10 +518,10 @@ export function useAudioGallery({
       await refreshGallery();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not clear the gallery.",
+        error instanceof Error ? error.message : t("audioPage.couldNotClearTheGallery"),
       );
     }
-  }, [refreshGallery]);
+  }, [t, refreshGallery]);
 
   const handleDownloadClip = useCallback(
     (clip: AudioGalleryClip) => {
@@ -551,11 +553,11 @@ export function useAudioGallery({
 
   const handleCopyPrompt = useCallback(async (text: string) => {
     if (await copyToClipboard(text)) {
-      toast.success("Text copied");
+      toast.success(t("audioPage.textCopied"));
     } else {
-      toast.error("Could not copy the text.");
+      toast.error(t("audioPage.couldNotCopyTheText"));
     }
-  }, []);
+  }, [t]);
 
   return {
     fallbackClip,

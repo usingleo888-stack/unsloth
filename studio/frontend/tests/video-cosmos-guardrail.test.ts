@@ -73,7 +73,7 @@ test("a failed install reports the backend's reason", async () => {
 test("the video page wires the install action for the owner only", () => {
   const page = readSrc("features/video/video-page.tsx");
   assert.match(page, /isGuardrailInstallRefusal\(text\)/);
-  assert.match(page, /action: isAccountOwner\(\)\s*\? \{ label: "Install guardrail"/);
+  assert.match(page, /action: isAccountOwner\(\)\s*\? \{ label: translate\("videoPage\.installGuardrail"\)/);
   const api = readSrc("features/video/api.ts");
   assert.match(api, /"\/api\/inference\/video\/cosmos-guardrail\/install", \{ method: "POST" \}/);
 });

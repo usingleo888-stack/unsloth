@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 import type { DiffusionTrainingStatus } from "../api.ts";
 
 type Status = Pick<
@@ -17,9 +18,6 @@ type Status = Pick<
   | "model_load_progress"
 >;
 
-const QUANTIZATION_NOTE =
-  "Downloaded files are reused; 4-bit conversion runs in memory each time.";
-
 const PHASE_MESSAGE =
   /^(?:Loading base model\.\.\.|Training\.\.\.|Preparing \(.*\)\.\.\.)$/;
 const TERMINAL_STATUSES = new Set(["completed", "stopped", "error"]);
@@ -35,7 +33,8 @@ function backendNote(message: string | null | undefined): string | null {
   return message && !PHASE_MESSAGE.test(message) ? message : null;
 }
 
-export function diffusionTrainingProgress(status: Status | null) {
+export function diffusionTrainingProgress(status: Status | null, t: Translator = translateEnglish) {
+  const quantizationNote = t("imagesPage.trainQuantizationNote");
   const running = status?.active === true || status?.status === "running";
   // A stopped / failed run can still report active while its worker exits; not a restart.
   const terminal = TERMINAL_STATUSES.has(status?.status ?? "");
@@ -69,14 +68,14 @@ export function diffusionTrainingProgress(status: Status | null) {
         prep.stage !== "encode_prompts";
       return {
         preparing: true,
-        title: finished ? "Training data prepared" : "Preparing training data",
+        title: finished ? t("imagesPage.trainDataPrepared") : t("imagesPage.trainPreparingData"),
         detail:
           note ??
           (finished
-            ? "Finishing model setup before training starts."
-            : "Preparing images and captions so the model can train on them."),
+            ? t("imagesPage.trainFinishingSetup")
+            : t("imagesPage.trainPreparingCaptions")),
         count: known
-          ? `${Math.min(done as number, total as number)} / ${total} prepared`
+          ? t("imagesPage.trainPreparedCount", { done: Math.min(done as number, total as number), total })
           : null,
         percent: known
           ? Math.min(100, ((done as number) / (total as number)) * 100)
@@ -93,16 +92,16 @@ export function diffusionTrainingProgress(status: Status | null) {
     if (status?.in_model_load && !downloading && (measured || stage)) {
       return {
         preparing: true,
-        title: stage === "quantizing" ? "Loading model and converting to 4-bit"
-          : stage === "conditioning" ? "Loading text encoders and image encoder"
-          : "Loading training model weights",
+        title: stage === "quantizing" ? t("imagesPage.trainQuantizing")
+          : stage === "conditioning" ? t("imagesPage.trainLoadingEncoders")
+          : t("imagesPage.trainLoadingWeights"),
         detail: note ?? (measured
           ? stage === "quantizing"
-            ? `${load.done.toLocaleString()} of ${load.total.toLocaleString()} ${load.unit === "tensors" ? "weight tensors" : load.unit} processed. ${QUANTIZATION_NOTE}`
-            : `${load.label} · ${load.done.toLocaleString()} / ${load.total.toLocaleString()} ${load.unit} loaded.`
+            ? t("imagesPage.trainQuantizedCount", { done: load.done.toLocaleString(), total: load.total.toLocaleString(), unit: load.unit === "tensors" ? t("imagesPage.trainWeightTensors") : load.unit, note: quantizationNote })
+            : t("imagesPage.trainLoadCount", { label: load.label, done: load.done.toLocaleString(), total: load.total.toLocaleString(), unit: load.unit })
           : stage === "quantizing"
-            ? QUANTIZATION_NOTE
-            : "Waiting for the model loader to report progress. Training has not started yet."),
+            ? quantizationNote
+            : t("imagesPage.trainAwaitingLoader")),
         count: measured ? `${Math.floor(load.done / load.total * 100)}%` : null,
         percent: measured ? load.done / load.total * 100 : null,
       };
@@ -110,13 +109,13 @@ export function diffusionTrainingProgress(status: Status | null) {
     return {
       preparing: true,
       title: status?.in_model_load
-        ? "Loading training model"
-        : "Starting training",
+        ? t("imagesPage.trainLoadingModel")
+        : t("imagesPage.trainStarting"),
       detail:
         note ??
         (status?.in_model_load
-          ? "Getting the model ready before training starts."
-          : "Preparing the first training step. Compilation can take longer on the first run."),
+          ? t("imagesPage.trainGettingModelReady")
+          : t("imagesPage.trainFirstStep")),
       count: null,
       percent: null,
     };
@@ -125,14 +124,18 @@ export function diffusionTrainingProgress(status: Status | null) {
     preparing: false,
     title:
       status?.status === "completed"
-        ? "Training complete"
+        ? t("imagesPage.trainComplete")
         : running && !terminal
-          ? "Training"
-          : capitalize(status?.status ?? ""),
+          ? t("imagesPage.trainRunning")
+          : status?.status === "stopped"
+            ? t("imagesPage.trainStopped")
+            : status?.status === "error"
+              ? t("imagesPage.trainFailed")
+              : capitalize(status?.status ?? ""),
     detail: status?.message ?? null,
     count:
       status && status.total_steps > 0
-        ? `${status.step} / ${status.total_steps} steps`
+        ? t("imagesPage.trainStepCount", { step: status.step, total: status.total_steps })
         : null,
     percent:
       status && status.total_steps > 0

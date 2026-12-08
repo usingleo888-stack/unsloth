@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { NativeAudioInstructionsKind } from "../audio-page-policy";
@@ -24,31 +25,32 @@ export function InstructionsField({
   audioInstructions: string;
   setAudioInstructions: (value: string) => void;
 }) {
+  const t = useT();
   return (
     <Field
       label={
         instructionsKind === "music"
-          ? "Music description"
+          ? t("audioPage.musicDescription")
           : instructionsKind === "scene"
-            ? "Scene description"
+            ? t("audioPage.sceneDescription")
             : instructionsKind === "voice"
-              ? "Voice or style description"
-              : "Style instructions"
+              ? t("audioPage.voiceOrStyleDescription")
+              : t("audioPage.styleInstructions")
       }
       hint={
         instructionsKind === "music"
           ? musicNeedsDescription
-            ? "Describe genre, tempo, mood, vocals, and arrangement. This model requires it separately from the lyrics."
-            : "Optional genre, tempo, mood, vocals, and arrangement. Without it, the text above is used as the prompt."
+            ? t("audioPage.describeGenreTempoMoodVocalsAndArrangement")
+            : t("audioPage.optionalGenreTempoMoodVocalsAndArrangement")
           : instructionsKind === "scene"
-            ? "Optional Higgs TTS 2 scene guidance such as room acoustics, recording conditions, or background ambience."
+            ? t("audioPage.optionalHiggsTts2SceneGuidanceSuch")
             : instructionsKind === "voice"
               ? cloning
-                ? "Optional. How the cloned voice should deliver the text, such as its mood, pace or tone."
+                ? t("audioPage.optionalHowTheClonedVoiceShouldDeliver")
                 : voiceRequired
-                  ? "Required by this model. Describe the voice, accent, age and delivery."
-                  : "Optional. Used by Qwen3-TTS VoiceDesign, Qwen3-TTS CustomVoice and VoxCPM2; other models ignore it."
-              : "Optional MOSS Local guidance such as speaking style, emotion, pace, or delivery."
+                  ? t("audioPage.requiredByThisModelDescribeTheVoice")
+                  : t("audioPage.optionalUsedByQwen3TtsVoicedesignQwen3")
+              : t("audioPage.optionalMossLocalGuidanceSuchAsSpeaking")
       }
       htmlFor="audio-instructions"
     >
@@ -61,14 +63,14 @@ export function InstructionsField({
         }
         placeholder={
           instructionsKind === "music"
-            ? "Acoustic pop, 96 BPM, warm female lead, fingerpicked guitar and soft piano…"
+            ? t("audioPage.acousticPop96BpmWarmFemaleLeadPending")
             : instructionsKind === "scene"
-              ? "Close-mic studio recording in a quiet, softly treated room…"
+              ? t("audioPage.closeMicStudioRecordingInAQuietPending")
               : instructionsKind === "voice"
                 ? cloning
-                  ? "Calm and warm, speaking a little slowly…"
-                  : "A warm, low female voice, speaking slowly and calmly…"
-                : "Warm, measured delivery with a calm conversational tone…"
+                  ? t("audioPage.calmAndWarmSpeakingALittleSlowlyPending")
+                  : t("audioPage.aWarmLowFemaleVoiceSpeakingSlowlyPending")
+                : t("audioPage.warmMeasuredDeliveryWithACalmConversationalPending")
         }
         className="min-h-24"
       />
@@ -83,17 +85,18 @@ export function MossLanguageField({
   audioLanguage: string;
   setAudioLanguage: (value: string) => void;
 }) {
+  const t = useT();
   return (
     <Field
-      label="Language"
+      label={t("audioPage.language")}
       htmlFor="audio-language"
-      hint="Optional, but MOSS Local v1.5 recommends a language tag when known (for example English, Arabic, or French)."
+      hint={t("audioPage.optionalButMossLocalV15Recommends")}
     >
       <Input
         id="audio-language"
         value={audioLanguage}
         onChange={(event) => setAudioLanguage(event.target.value)}
-        placeholder="English"
+        placeholder={t("audioPage.english")}
       />
     </Field>
   );

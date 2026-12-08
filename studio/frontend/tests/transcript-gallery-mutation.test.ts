@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import assert from "node:assert/strict";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { readSrc } from "./helpers/kit.ts";
@@ -42,6 +43,7 @@ test("pending transcript mutations use the current view and deletion callback", 
     let stateIndex = 0;
     let refIndex = 0;
     const scope = {
+      useT: () => translateEnglish,
       active: true,
       currentId: "deleted",
       top: () => null,
@@ -128,6 +130,7 @@ test("a failed view switch does not leave the other view's rows on screen", asyn
   let failNext = false;
   const errors: string[] = [];
   const scope = {
+    useT: () => translateEnglish,
     active: true,
     currentId: null,
     top: () => null,

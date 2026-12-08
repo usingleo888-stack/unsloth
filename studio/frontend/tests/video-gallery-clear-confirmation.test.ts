@@ -25,7 +25,7 @@ function between(start: string, end: string): string {
 test("video gallery bulk deletion requires an explicit confirmation", () => {
   const clearButton = between(
     "{/* Clear-all, tucked at the end",
-    "<TooltipContent>Clear all videos</TooltipContent>",
+    '<TooltipContent>{t("videoPage.clearGalleryTooltip")}</TooltipContent>',
   );
   assert.ok(clearButton.includes("onClick={() => setClearConfirmOpen(true)}"));
   assert.ok(!clearButton.includes("handleClearAll"));
@@ -35,17 +35,16 @@ test("video gallery bulk deletion requires an explicit confirmation", () => {
     "<Dialog\n        open={pendingH3Load",
   );
   assert.ok(
-    dialog.includes("<AlertDialogTitle>Clear all videos?</AlertDialogTitle>"),
+    dialog.includes('<AlertDialogTitle>{t("videoPage.clearGalleryTitle")}</AlertDialogTitle>'),
   );
   assert.ok(
     dialog.includes(
-      "This permanently deletes every generated video from the gallery.",
+      't("videoPage.clearGalleryWarning")',
     ),
   );
-  assert.ok(dialog.includes("be undone."));
   assert.ok(
     dialog.includes(
-      "<AlertDialogCancel disabled={clearingGallery}>Cancel</AlertDialogCancel>",
+      '<AlertDialogCancel disabled={clearingGallery}>{t("videoPage.cancel")}</AlertDialogCancel>',
     ),
   );
   assert.ok(dialog.includes('variant="destructive"'));

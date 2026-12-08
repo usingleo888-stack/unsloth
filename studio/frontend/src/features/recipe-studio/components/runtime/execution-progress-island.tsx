@@ -18,6 +18,7 @@ import {
   formatMetricValue,
   formatPercent,
 } from "../executions/executions-view-helpers";
+import { useT, translate } from "@/i18n";
 
 type ExecutionProgressIslandProps = {
   execution: RecipeExecutionRecord;
@@ -40,12 +41,12 @@ function statusLabel(input: {
   inProgress: boolean;
 }): string {
   if (input.complete) {
-    return "Run completed";
+    return translate("recipeStudioPage.runCompleted");
   }
   if (input.inProgress) {
-    return "Run in progress";
+    return translate("recipeStudioPage.runInProgress");
   }
-  return "Run status";
+  return translate("recipeStudioPage.runStatus");
 }
 
 function formatSourceResource(value: string | null | undefined): string {
@@ -67,10 +68,10 @@ function formatGitHubSourceSummary(
       typeof source.retry_after_sec === "number" && source.retry_after_sec > 0
         ? ` ~${formatMetricValue(source.retry_after_sec)}s`
         : "";
-    return `Waiting for GitHub rate limit${wait}. Unsloth will resume automatically.`;
+    return translate("recipeStudioPage.waitingForGithubRateLimitUnsloth3", { wait });
   }
   if (source.status === "retrying") {
-    return source.message ?? "GitHub request failed; retrying automatically.";
+    return source.message ?? translate("recipeStudioPage.githubRequestFailedRetryingAutomatically");
   }
 
   const parts = [
@@ -89,7 +90,7 @@ function formatGitHubSourceSummary(
   ].filter(Boolean);
 
   if (parts.length === 0) {
-    return source.message ?? "Crawling GitHub source";
+    return source.message ?? translate("recipeStudioPage.crawlingGithubSource");
   }
   return parts.join(" · ");
 }
@@ -101,6 +102,7 @@ export function ExecutionProgressIsland({
   onMinimizedChange,
   onViewExecutions,
 }: ExecutionProgressIslandProps): ReactElement {
+  const t = useT();
   const complete = execution.status === "completed";
   const inProgress = isExecutionInProgress(execution.status);
   const sourceSummary = formatGitHubSourceSummary(execution);
@@ -163,8 +165,8 @@ export function ExecutionProgressIsland({
             type="button"
             onClick={() => onMinimizedChange(!minimized)}
             className="btn-fill inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition "
-            aria-label={minimized ? "Expand progress" : "Minimize progress"}
-            title={minimized ? "Expand" : "Minimize"}
+            aria-label={minimized ? t("recipeStudioPage.expandProgress") : t("recipeStudioPage.minimizeProgress")}
+            title={minimized ? t("recipeStudioPage.expand") : t("recipeStudioPage.minimize")}
           >
             <HugeiconsIcon
               icon={minimized ? ChevronDownStandardIcon : ChevronUpStandardIcon}
@@ -183,27 +185,27 @@ export function ExecutionProgressIsland({
           <div className="grid grid-cols-2 gap-2 px-3 pt-2 text-ui-11 text-muted-foreground sm:grid-cols-4">
             <p
               className="truncate"
-              title={`Done: ${formatMetricValue(execution.progress?.done)}`}
+              title={t("recipeStudioPage.done3", { value1: formatMetricValue(execution.progress?.done) })}
             >
-              Done: {formatMetricValue(execution.progress?.done)}
+              {t("recipeStudioPage.done")} {formatMetricValue(execution.progress?.done)}
             </p>
             <p
               className="truncate"
-              title={`Total: ${formatMetricValue(execution.progress?.total)}`}
+              title={t("recipeStudioPage.total2", { value1: formatMetricValue(execution.progress?.total) })}
             >
-              Total: {formatMetricValue(execution.progress?.total)}
+              {t("recipeStudioPage.total")} {formatMetricValue(execution.progress?.total)}
             </p>
             <p
               className="truncate"
-              title={`Rate: ${formatMetricValue(execution.progress?.rate)}`}
+              title={t("recipeStudioPage.rate2", { value1: formatMetricValue(execution.progress?.rate) })}
             >
-              Rate: {formatMetricValue(execution.progress?.rate)}
+              {t("recipeStudioPage.rate")} {formatMetricValue(execution.progress?.rate)}
             </p>
             <p
               className="truncate"
-              title={`ETA: ${formatEta(execution.progress?.eta_sec)}`}
+              title={t("recipeStudioPage.eta2", { value1: formatEta(execution.progress?.eta_sec) })}
             >
-              ETA: {formatEta(execution.progress?.eta_sec)}
+              {t("recipeStudioPage.eta")} {formatEta(execution.progress?.eta_sec)}
             </p>
           </div>
           {showSourceProgress ? (
@@ -213,7 +215,7 @@ export function ExecutionProgressIsland({
                 className="size-3.5 shrink-0 text-amber-700 dark:text-amber-300"
               />
               <p className="truncate" title={sourceSummary ?? undefined}>
-                GitHub source: {sourceSummary}
+                {t("recipeStudioPage.githubSource")} {sourceSummary}
               </p>
             </div>
           ) : (
@@ -223,16 +225,16 @@ export function ExecutionProgressIsland({
                 className="size-3.5 shrink-0"
               />
               <p className="truncate" title={execution.current_column ?? "--"}>
-                Column: {execution.current_column ?? "--"}
+                {t("recipeStudioPage.column2")} {execution.current_column ?? "--"}
               </p>
             </div>
           )}
           {showBatch && (
             <div
               className="mt-1 truncate px-3 text-ui-11 text-muted-foreground"
-              title={`Batch: ${execution.batch?.idx ?? "--"}/${execution.batch?.total ?? "--"}`}
+              title={t("recipeStudioPage.batch2", { value1: execution.batch?.idx ?? "--", value2: execution.batch?.total ?? "--" })}
             >
-              Batch: {execution.batch?.idx ?? "--"}/
+              {t("recipeStudioPage.batch3")} {execution.batch?.idx ?? "--"}/
               {execution.batch?.total ?? "--"}
             </div>
           )}
@@ -244,7 +246,7 @@ export function ExecutionProgressIsland({
               className="w-full text-ui-11"
               onClick={onViewExecutions}
             >
-              View run details
+              {t("recipeStudioPage.viewRunDetails")}
             </Button>
           </div>
         </>

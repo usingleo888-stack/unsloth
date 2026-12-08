@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 /** The backend cancel only reaches the current denoise, so the page must also stop issuing runs. */
 
 export function shouldContinueGenerating(input: {
@@ -29,8 +31,8 @@ export function stopButtonLabel(input: {
   done: number | null;
   count: number;
   idle?: string;
-}): string {
-  if (input.stopping) return "Stopping…";
-  const idle = input.idle ?? "Stop";
-  return input.done != null && input.count > 1 ? `${idle} (${input.done}/${input.count})` : idle;
+}, localize: Translator = translateEnglish): string {
+  if (input.stopping) return localize("imagesPage.stopping");
+  const idle = input.idle ?? localize("imagesPage.stop");
+  return input.done != null && input.count > 1 ? localize("imagesPage.stopProgress", { action: idle, done: input.done, count: input.count }) : idle;
 }

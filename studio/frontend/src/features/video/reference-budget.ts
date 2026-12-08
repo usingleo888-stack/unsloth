@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import { AUDIO_PICKER_ACCEPT, isAudioAttachmentFile } from "../../lib/audio-utils.ts";
 import { VIDEO_ACCEPT, isVideoFile } from "../../lib/video-utils.ts";
 
@@ -53,16 +54,21 @@ function extensionsOf(accept: string): string {
 export function referenceFileRejection(
   kind: ReferenceKind,
   file: { type: string; size: number; name?: string },
+  t: Translator = translateEnglish,
 ): string | null {
   // Name as well as MIME, since the browser can report an empty type.
   const named = { type: file.type, name: file.name ?? "" };
   const matches = kind === "video" ? isVideoFile(named) : isAudioAttachmentFile(named);
   if (!matches) {
-    return `Please choose ${kind === "video" ? "a video" : "an audio"} file`;
+    return kind === "video"
+      ? t("videoPage.chooseVideoFile")
+      : t("videoPage.chooseAudioFile");
   }
   if (file.size > MAX_REFERENCE_BYTES[kind]) {
     const limitMb = Math.round(MAX_REFERENCE_BYTES[kind] / (1024 * 1024));
-    return `This ${kind} is too large (limit ${limitMb} MB)`;
+    return kind === "video"
+      ? t("videoPage.referenceVideoTooLarge", { limit: limitMb })
+      : t("videoPage.referenceAudioTooLarge", { limit: limitMb });
   }
   return null;
 }
@@ -75,9 +81,10 @@ export function readReferenceFile(
     onLoaded: (dataUrl: string | null) => void;
     onError: (message: string) => void;
   },
+  t: Translator = translateEnglish,
 ): void {
   if (!file) return;
-  const rejection = referenceFileRejection(kind, file);
+  const rejection = referenceFileRejection(kind, file, t);
   if (rejection !== null) {
     handlers.onError(rejection);
     return;
@@ -85,7 +92,7 @@ export function readReferenceFile(
   const reader = new FileReader();
   reader.onload = () =>
     handlers.onLoaded(typeof reader.result === "string" ? reader.result : null);
-  reader.onerror = () => handlers.onError(`Could not read the ${kind} file`);
+  reader.onerror = () => handlers.onError(kind === "video" ? t("videoPage.couldNotReadVideo") : t("videoPage.couldNotReadAudio"));
   reader.readAsDataURL(file);
 }
 

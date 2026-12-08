@@ -202,5 +202,5 @@ test("edits take up to 16 pictures, named the way the prompt refers to them", ()
   const page = readSrc("features/images/images-page.tsx");
   // The inputs reuse the page's crop editor (ImageDropzone's cropSubject) under the family's word.
   assert.match(page, /cropSubject=\{`\$\{imageWord\} \$\{numberOf\(i\)\}`\}/);
-  assert.match(page, /label=\{`\$\{imageWord\} 1 \(source\)`\}/);
+  assert.match(page, /label=\{localize\("imagesPage\.source", \{ value1: imageWord \}\)\}/);
 });

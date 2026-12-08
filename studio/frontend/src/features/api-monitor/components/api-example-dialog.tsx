@@ -16,6 +16,7 @@ import {
   buildApiExample,
 } from "../api-sampling-example";
 import { ApiExampleBox, useApiExampleChoices } from "./api-example-box";
+import { useT } from "@/i18n";
 
 export function ApiExampleDialog({
   open,
@@ -30,6 +31,7 @@ export function ApiExampleDialog({
   model: string;
   samplingModelId: string;
 }): ReactElement {
+  const t = useT();
   const [sampling, setSampling] = useState<ApiSamplingDefaults | null>(null);
   const choices = useApiExampleChoices(baseUrl, "python");
   const freshKey = useFreshApiKeyStore((s) => s.key);
@@ -58,11 +60,9 @@ export function ApiExampleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="corner-squircle dialog-soft-surface gap-5 sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>API example</DialogTitle>
+          <DialogTitle>{t("apiMonitorPage.apiExample")}</DialogTitle>
           <DialogDescription>
-            A request to <span className="font-mono">{model}</span> with the
-            sampling it gets when a request leaves these out. Send your own
-            values to override them.
+            {t("apiMonitorPage.aRequestTo")} <span className="font-mono">{model}</span> {t("apiMonitorPage.withTheSamplingItGetsWhen")}
           </DialogDescription>
         </DialogHeader>
         {sampling ? (
@@ -81,7 +81,7 @@ export function ApiExampleDialog({
           />
         ) : (
           <span className="font-mono text-ui-12 text-muted-foreground">
-            Loading…
+            {t("apiMonitorPage.loading")}
           </span>
         )}
       </DialogContent>

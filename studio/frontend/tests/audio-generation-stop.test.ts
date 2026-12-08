@@ -54,7 +54,7 @@ test("generation renders one accessible indeterminate task indicator", () => {
   );
   assert.match(
     source,
-    /busy === "generating" && generationPresentation[\s\S]*<Progress[\s\S]*indeterminate[\s\S]*aria-label="Audio task in progress"/,
+    /busy === "generating" && generationPresentation[\s\S]*<Progress[\s\S]*indeterminate[\s\S]*aria-label=\{t\("audioPage\.audioTaskInProgress"\)\}/,
   );
   assert.match(
     source,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { PillTabs } from "@/features/model-picker/components/model-selector/pill-tabs";
 import { cn } from "@/lib/utils";
@@ -93,6 +94,7 @@ export function ABCompare({
   autoFocusRef?: Ref<HTMLButtonElement>;
   className?: string;
 }) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [ab, setAb] = useState<ABState>(INITIAL_AB_STATE);
   const [mediaDuration, setMediaDuration] = useState<
@@ -166,7 +168,7 @@ export function ABCompare({
   return (
     <div className={cn("grid gap-2", className)}>
       <PillTabs
-        ariaLabel="Compare"
+        ariaLabel={t("audioPage.compare")}
         value={ab.side}
         onValueChange={(side) => choose(side as ABSide)}
         fit={true}
@@ -184,9 +186,9 @@ export function ABCompare({
           variant="muted"
           size="icon"
           className="size-[calc(32px*var(--ui-space-scale,1))] shrink-0"
-          title={ab.playing ? "Pause" : "Play"}
+          title={ab.playing ? t("audioPage.pause") : t("audioPage.play")}
           aria-label={
-            ab.playing ? `Pause ${current.label}` : `Play ${current.label}`
+            ab.playing ? t("audioPage.pauseNamed", { name: current.label }) : t("audioPage.playNamed", { name: current.label })
           }
           disabled={!src}
           onClick={toggle}
@@ -200,7 +202,7 @@ export function ABCompare({
         <div
           role="slider"
           tabIndex={src ? 0 : -1}
-          aria-label={`${current.label} playback position`}
+          aria-label={t("audioPage.playbackPositionNamed", { name: current.label })}
           aria-valuemin={0}
           aria-valuemax={Math.round(duration)}
           aria-valuenow={Math.round(ab.position)}

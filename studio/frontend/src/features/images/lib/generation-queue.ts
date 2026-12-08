@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 import type { ImageQueueJob } from "../api.ts";
 
 const FINISHED = new Set(["done", "failed", "cancelled"]);
@@ -41,11 +43,11 @@ export function promptSnippet(prompt: string, max = 60): string {
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }
 
-export function queueJobSummary(job: ImageQueueJob): string {
+export function queueJobSummary(job: ImageQueueJob, localize: Translator = translateEnglish): string {
   return [
     `${job.width}×${job.height}`,
-    job.steps === null ? "model steps" : `${job.steps} steps`,
-    job.seed === null ? "random seed" : `seed ${job.seed}`,
+    job.steps === null ? localize("imagesPage.queueModelSteps") : localize("imagesPage.queueSteps", { steps: job.steps }),
+    job.seed === null ? localize("imagesPage.queueRandomSeed") : localize("imagesPage.queueSeed", { seed: job.seed }),
     ...(job.batch_size > 1 ? [`×${job.batch_size}`] : []),
   ].join(" · ");
 }

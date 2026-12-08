@@ -53,6 +53,6 @@ test("Images Restore puts back Precision and Text encoder precision, and names a
 test("Video Restore names a different model without loading it", () => {
   const body = restoreBody("features/video/video-page.tsx", "\n  );\n");
   assert.match(body, /recipeModelToReload\(video, restoreStatusRef\.current, ggufQuantLabel\)/);
-  assert.match(body, /toast\.info\(`This clip was made with \$\{reloadModel\}`/);
+  assert.match(body, /toast\.info\(translate\("videoPage\.clipGeneratedWithModel", \{ model: reloadModel \}\)/);
   assert.doesNotMatch(body, /handleModelSelect|loadModel\(/);
 });

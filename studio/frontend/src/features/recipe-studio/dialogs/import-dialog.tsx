@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type ReactElement, useState } from "react";
 import { FieldLabel } from "./shared/field-label";
 import { RecipeDialogContent } from "./shared/recipe-dialog-content";
+import { useT } from "@/i18n";
 
 type ImportDialogProps = {
   open: boolean;
@@ -26,6 +27,7 @@ export function ImportDialog({
   onImport,
   container,
 }: ImportDialogProps): ReactElement {
+  const t = useT();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const payloadId = "recipe-import-payload";
@@ -53,13 +55,13 @@ export function ImportDialog({
         viewportClassName="overflow-auto"
       >
         <DialogHeader>
-          <DialogTitle>Import recipe</DialogTitle>
+          <DialogTitle>{t("recipeStudioPage.importRecipe")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Recipe JSON"
+            label={t("recipeStudioPage.recipeJson")}
             htmlFor={payloadId}
-            hint="Paste JSON exported from Recipe Studio."
+            hint={t("recipeStudioPage.pasteJsonExportedFromRecipeStudio")}
           />
           <Textarea
             id={payloadId}
@@ -76,7 +78,7 @@ export function ImportDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={handleImport}>
-            Import recipe
+            {t("recipeStudioPage.importRecipe")}
           </Button>
         </DialogFooter>
       </RecipeDialogContent>

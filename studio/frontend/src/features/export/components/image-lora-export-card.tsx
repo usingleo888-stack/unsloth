@@ -21,6 +21,7 @@ import { ImageAdd02Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { exportDiffusionLora } from "../api/export-api";
 import { savedLabel } from "../constants";
+import { useT } from "@/i18n";
 
 function imageLoraLabel(lora: DiffusionLoraInfo, clashes: boolean): string {
   const tags = [...lora.families, ...(lora.fine_tuned ? ["fine-tuned"] : [])];
@@ -31,6 +32,7 @@ function imageLoraLabel(lora: DiffusionLoraInfo, clashes: boolean): string {
 }
 
 export function ImageLoraExportCard({ preselect }: { preselect?: string }) {
+  const t = useT();
   const [loras, setLoras] = useState<DiffusionLoraInfo[] | null>(null);
   const [loraId, setLoraId] = useState("");
   const [saveDirectory, setSaveDirectory] = useState("image-loras");
@@ -98,8 +100,8 @@ export function ImageLoraExportCard({ preselect }: { preselect?: string }) {
     <SectionBox
       icon={ImageAdd02Icon}
       chipTint="var(--chart-1)"
-      title="Export an image LoRA"
-      description="Save a copy of an image generation LoRA you trained (or added) on the Images page: the .safetensors adapter plus its .json metadata. Any Unsloth install lists it again from a custom models folder."
+      title={t("exportPage.exportAnImageLora")}
+      description={t("exportPage.saveACopyOfAnImage")}
     >
       <div className="flex flex-col gap-6">
         <div className="grid gap-4 @md/train-section:grid-cols-2">
@@ -108,17 +110,17 @@ export function ImageLoraExportCard({ preselect }: { preselect?: string }) {
               htmlFor="image-lora-id"
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
             >
-              Image LoRA
+              {t("exportPage.imageLora")}
             </label>
             <Select value={loraId} onValueChange={setLoraId}>
               <SelectTrigger id="image-lora-id" className="w-full">
                 <SelectValue
                   placeholder={
                     loras === null
-                      ? "Loading…"
+                      ? t("exportPage.loading")
                       : loras.length === 0
-                        ? "No image LoRAs found"
-                        : "Select an image LoRA…"
+                        ? t("exportPage.noImageLorasFound")
+                        : t("exportPage.selectAnImageLora")
                   }
                 />
               </SelectTrigger>
@@ -142,7 +144,7 @@ export function ImageLoraExportCard({ preselect }: { preselect?: string }) {
               htmlFor="image-lora-save"
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
             >
-              Save directory
+              {t("exportPage.saveDirectory")}
             </label>
             <Input
               id="image-lora-save"
@@ -159,11 +161,11 @@ export function ImageLoraExportCard({ preselect }: { preselect?: string }) {
                 : "text-xs text-muted-foreground"
             }
           >
-            {result?.text ?? "A plain file copy: no model load or GPU needed."}
+            {result?.text ?? t("exportPage.aPlainFileCopyNoModel")}
           </p>
           <Button variant="dark" disabled={!canExport} onClick={handleExport}>
             {running && <Spinner />}
-            Export
+            {t("exportPage.export")}
           </Button>
         </div>
       </div>

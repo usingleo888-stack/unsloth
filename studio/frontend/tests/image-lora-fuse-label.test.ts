@@ -22,7 +22,7 @@ test("loraFuseLabel hides the row without LoRAs or for an unknown status", () =>
 
 test("Loaded build shows the LoRA fuse row", () => {
   const page = readFileSync(new URL("../src/features/images/images-page.tsx", import.meta.url), "utf8");
-  assert.match(page, /loraFuseLabel\(status\.lora_fuse\)/);
+  assert.match(page, /loraFuseLabel\(status\.lora_fuse, localize\)/);
   const api = readFileSync(new URL("../src/features/images/api.ts", import.meta.url), "utf8");
   assert.match(api, /lora_fuse\?: string \| null;/);
 });

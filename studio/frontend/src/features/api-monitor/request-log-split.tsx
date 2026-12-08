@@ -5,6 +5,7 @@ import { type CSSProperties, useLayoutEffect, useState } from "react";
 
 import { PanelResizeHandle } from "@/components/ui/panel-resize-handle";
 import { createPanelWidthStore } from "@/hooks/use-panel-width";
+import { useT } from "@/i18n";
 
 const LIST_MIN = 260;
 const DETAIL_MIN = 420;
@@ -25,6 +26,7 @@ const store = createPanelWidthStore({
 });
 
 export function useRequestLogSplit() {
+  const t = useT();
   const pane = store.useWidth();
   // State, not a ref: the grid mounts only once there are requests.
   const [grid, setGrid] = useState<HTMLElement | null>(null);
@@ -67,7 +69,7 @@ export function useRequestLogSplit() {
         target={() => grid}
         cssVar="--api-log-list-width"
         measure={() => width}
-        label="Resize request list"
+        label={t("apiMonitorPage.resizeRequestList")}
         toggleLabel="Resize request list"
         hideTooltip={true}
         dataSlot="api-log-split-handle"

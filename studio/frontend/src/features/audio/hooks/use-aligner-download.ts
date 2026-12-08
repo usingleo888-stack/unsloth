@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useRef } from "react";
 
 import { useStagedDownload } from "@/features/hub/download-manager";
@@ -18,6 +19,7 @@ export function useAlignerDownload(
   refreshCaps: () => void,
   timestamps: boolean,
 ) {
+  const t = useT();
   const pendingRun = useRef<(() => void) | null>(null);
   useEffect(() => {
     // Turning Timestamps off drops the waiting run; the download itself carries on.
@@ -37,9 +39,9 @@ export function useAlignerDownload(
     onCancelled: () => {
       if (!pendingRun.current) return;
       pendingRun.current = null;
-      toast.info("Transcription not started", {
+      toast.info(t("audioPage.transcriptionNotStarted"), {
         description:
-          "Timestamps need the timing aligner. Download it again, or turn Timestamps off.",
+          t("audioPage.timestampsNeedTheTimingAlignerDownloadIt"),
       });
     },
   });

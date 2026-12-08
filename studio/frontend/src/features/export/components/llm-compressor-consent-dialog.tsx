@@ -15,8 +15,10 @@ import { LineBox } from "@/components/ui/line-box";
 import { PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useLlmCompressorConsentStore } from "../stores/llm-compressor-consent-store";
+import { useT } from "@/i18n";
 
 export function LlmCompressorConsentDialog() {
+  const t = useT();
   const open = useLlmCompressorConsentStore((s) => s.open);
   const probe = useLlmCompressorConsentStore((s) => s.probe);
   const resolve = useLlmCompressorConsentStore((s) => s.resolve);
@@ -42,7 +44,7 @@ export function LlmCompressorConsentDialog() {
             <div className="min-w-0 flex-1 space-y-3">
               <div className="space-y-1">
                 <AlertDialogTitle>
-                  {blocked ? "Cannot install llm-compressor" : "Install llm-compressor?"}
+                  {blocked ? t("exportPage.cannotInstallLlmCompressor") : t("exportPage.installLlmCompressor")}
                 </AlertDialogTitle>
                 <AlertDialogDescription asChild>
                   <div className="space-y-2 text-sm text-muted-foreground">
@@ -59,14 +61,14 @@ export function LlmCompressorConsentDialog() {
                           </LineBox>
                         ) : probe?.consent_kind === "shadow" ? (
                           <p className="text-xs">
-                            Target:{" "}
+                            {t("exportPage.target")}{" "}
                             <span className="font-mono text-foreground break-all">
                               {probe.shadow_path}
                             </span>
                           </p>
                         ) : null}
                         <p className="text-xs">
-                          Interpreter:{" "}
+                          {t("exportPage.interpreter")}{" "}
                           <span className="font-mono text-foreground break-all">
                             {probe?.python_executable}
                           </span>
@@ -80,10 +82,10 @@ export function LlmCompressorConsentDialog() {
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("exportPage.cancel")}</AlertDialogCancel>
           {!blocked ? (
             <AlertDialogAction variant="dark" onClick={() => resolve(true)}>
-              Install and continue
+              {t("exportPage.installAndContinue")}
             </AlertDialogAction>
           ) : null}
         </AlertDialogFooter>

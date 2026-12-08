@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 import type { SamplerConfig } from "../../types";
 import { NameField } from "../shared/name-field";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 type GaussianDialogProps = {
   config: SamplerConfig;
@@ -23,6 +24,7 @@ export function GaussianDialog({
   config,
   onUpdate,
 }: GaussianDialogProps): ReactElement {
+  const t = useT();
   const meanId = `${config.id}-gaussian-mean`;
   const stdId = `${config.id}-gaussian-std`;
   const convertId = `${config.id}-gaussian-convert`;
@@ -35,9 +37,9 @@ export function GaussianDialog({
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Mean"
+            label={t("recipeStudioPage.mean")}
             htmlFor={meanId}
-            hint="Center of the normal distribution."
+            hint={t("recipeStudioPage.centerOfTheNormalDistribution")}
           />
           <Input
             id={meanId}
@@ -49,9 +51,9 @@ export function GaussianDialog({
         </div>
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Std"
+            label={t("recipeStudioPage.std")}
             htmlFor={stdId}
-            hint="Standard deviation. must be > 0."
+            hint={t("recipeStudioPage.standardDeviationMustBe0")}
           />
           <Input
             id={stdId}
@@ -64,9 +66,9 @@ export function GaussianDialog({
       </div>
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Convert to"
+          label={t("recipeStudioPage.convertTo")}
           htmlFor={convertId}
-          hint="Optionally cast sampled values before output."
+          hint={t("recipeStudioPage.optionallyCastSampledValuesBeforeOutput")}
         />
         <Select
           value={config.convert_to ?? "none"}
@@ -78,10 +80,10 @@ export function GaussianDialog({
           }
         >
           <SelectTrigger className="nodrag w-full" id={convertId}>
-            <SelectValue placeholder="No conversion" />
+            <SelectValue placeholder={t("recipeStudioPage.noConversion")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None</SelectItem>
+            <SelectItem value="none">{t("recipeStudioPage.none")}</SelectItem>
             <SelectItem value="int">int</SelectItem>
             <SelectItem value="float">float</SelectItem>
             <SelectItem value="str">str</SelectItem>

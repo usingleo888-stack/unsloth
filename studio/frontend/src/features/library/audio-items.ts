@@ -5,8 +5,10 @@
 
 import { formatSeconds } from "../audio/components/waveform-peaks";
 import { orderStems, stemLabel } from "../audio/separation-stems";
-import { AUDIO_WORKFLOWS } from "../audio/workflows";
+import { AUDIO_WORKFLOWS, audioWorkflowText } from "../audio/workflows";
 import type { LibraryItem } from "./api";
+
+export { audioWorkflowText };
 
 export type LibraryAudioWorkflow = (typeof AUDIO_WORKFLOWS)[number];
 

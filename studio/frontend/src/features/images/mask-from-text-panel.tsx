@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Cancel01Icon, Search01Icon, Download01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,9 +18,6 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 import {
-  MASK_FROM_TEXT_HINT,
-  MASK_FROM_TEXT_LABEL,
-  MASK_FROM_TEXT_PLACEHOLDER,
   parseMaskPrompt,
   segmenterDownloadFraction,
   segmenterDownloadNotice,
@@ -76,6 +74,8 @@ function SegmenterDownloadNotice({
   status: SegmenterStatus;
   onChanged: () => void;
 }) {
+  const t = useT();
+  const localize = useT();
   const [busy, setBusy] = useState(false);
   // The download and cancel routes are owner-only; a managed account is told who can fetch it instead.
   const owner = useIsAccountOwner();
@@ -89,7 +89,7 @@ function SegmenterDownloadNotice({
     try {
       await startSegmenterDownload(hfApiToken(getHfToken()));
     } catch (err) {
-      toast.error(`Could not download ${label}`, {
+      toast.error(localize("imagesPage.couldNotDownload", { value1: label }), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -101,7 +101,7 @@ function SegmenterDownloadNotice({
     try {
       await cancelSegmenterDownload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not cancel the download");
+      toast.error(err instanceof Error ? err.message : localize("imagesPage.couldNotCancelTheDownload"));
     } finally {
       onChanged();
     }
@@ -116,8 +116,8 @@ function SegmenterDownloadNotice({
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">
               {download.bytes_total
-                ? `Downloading ${label}: ${formatBytes(download.bytes_done ?? 0)} of ${formatBytes(download.bytes_total)}`
-                : `Downloading ${label}...`}
+                ? localize("imagesPage.downloadingOf", { value1: label, value2: formatBytes(download.bytes_done ?? 0), value3: formatBytes(download.bytes_total) })
+                : localize("imagesPage.downloading", { value1: label })}
             </span>
             <Button
               type="button"
@@ -127,7 +127,7 @@ function SegmenterDownloadNotice({
               onClick={() => void cancel()}
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
-              Cancel
+              {localize("imagesPage.cancel")}
             </Button>
           </div>
           <Progress
@@ -142,7 +142,7 @@ function SegmenterDownloadNotice({
             {notice.text}
             {notice.needsLicense ? (
               <>
-                {" Its license must be accepted on Hugging Face first"}
+                {localize("imagesPage.itsLicenseMustBeAcceptedOn")}
                 {status.license_url ? (
                   <>
                     {": "}
@@ -152,11 +152,11 @@ function SegmenterDownloadNotice({
                       rel="noreferrer"
                       className="underline underline-offset-2"
                     >
-                      {status.repo || "the model page"}
+                      {status.repo || localize("imagesPage.theModelPage")}
                     </a>
                   </>
                 ) : null}
-                {", and your Hugging Face token must be set."}
+                {localize("imagesPage.andYourHuggingFaceTokenMustBeSet")}
               </>
             ) : null}
           </span>
@@ -173,10 +173,10 @@ function SegmenterDownloadNotice({
               onClick={() => void start()}
             >
               {busy ? <Spinner className="size-3.5" /> : <HugeiconsIcon icon={Download01Icon} className="size-3.5" />}
-              {size ? `Download (${size})` : "Download"}
+              {size ? localize("imagesPage.download2", { value1: size }) : t("imagesPage.download")}
             </Button>
           ) : (
-            <span className="text-muted-foreground">Ask the owner of this Unsloth install to download it.</span>
+            <span className="text-muted-foreground">{localize("imagesPage.askTheOwnerOfThisUnsloth")}</span>
           )}
         </>
       )}
@@ -192,6 +192,8 @@ export function MaskFromTextPanel({
   image: string;
   onMask: (mask: { dataUrl: string; additive: boolean; empty?: boolean }) => void;
 }) {
+  const t = useT();
+  const localize = useT();
   const { status, refresh } = useSegmenterStatus();
   const [prompt, setPrompt] = useState("");
   const [additive, setAdditive] = useState(false);
@@ -244,7 +246,7 @@ export function MaskFromTextPanel({
       if (controller.signal.aborted) return;
       setOutcome({
         image: source,
-        error: err instanceof Error ? err.message : "Could not make a mask from the text.",
+        error: err instanceof Error ? err.message : localize("imagesPage.couldNotMakeAMaskFromTheText"),
         summary: null,
       });
       // A 409 can mean the weights went missing; re-read so the download notice comes back.
@@ -261,13 +263,13 @@ export function MaskFromTextPanel({
     <div data-testid="mask-from-text" className="flex flex-col gap-1.5">
       <div className="flex items-center gap-1">
         <label htmlFor="mask-from-text-input" className="text-xs font-medium text-muted-foreground">
-          {MASK_FROM_TEXT_LABEL}
+          {localize("imagesPage.maskFromText")}
         </label>
-        <InfoHint>{MASK_FROM_TEXT_HINT}</InfoHint>
+        <InfoHint>{localize("imagesPage.maskFromTextHint")}</InfoHint>
       </div>
       {status && !status.supported ? (
         <p className="text-ui-11 leading-snug text-muted-foreground">
-          {status.reason || "Mask from text is not available on this install."}
+          {status.reason || localize("imagesPage.maskFromTextIsNotAvailable")}
         </p>
       ) : null}
       {segmenterNeedsDownload(status) && status ? (
@@ -277,7 +279,7 @@ export function MaskFromTextPanel({
         <Input
           id="mask-from-text-input"
           value={prompt}
-          placeholder={MASK_FROM_TEXT_PLACEHOLDER}
+          placeholder={localize("imagesPage.maskFromTextPlaceholder")}
           disabled={!ready}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {
@@ -297,7 +299,7 @@ export function MaskFromTextPanel({
           onClick={() => void run()}
         >
           {running ? <Spinner className="size-3.5" /> : <HugeiconsIcon icon={Search01Icon} className="size-3.5" />}
-          {running ? "Finding" : "Find"}
+          {running ? t("imagesPage.finding") : t("imagesPage.find")}
         </Button>
       </div>
       <div className="flex items-center gap-2">
@@ -306,9 +308,9 @@ export function MaskFromTextPanel({
           checked={additive}
           onCheckedChange={setAdditive}
           disabled={!ready}
-          aria-label="Add to current mask"
+          aria-label={localize("imagesPage.addToCurrentMask")}
         />
-        <span className="text-ui-11 text-muted-foreground">Add to current mask</span>
+        <span className="text-ui-11 text-muted-foreground">{localize("imagesPage.addToCurrentMask")}</span>
       </div>
       {error ? <p className="text-ui-11 leading-snug text-destructive">{error}</p> : null}
       {summary && !error ? (

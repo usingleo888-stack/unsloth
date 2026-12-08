@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { type ReactElement, useEffect, useMemo, useState } from "react";
 
 import {
@@ -17,6 +18,7 @@ function SampleImage({
   jobId: string;
   image: DiffusionSampleImage;
 }): ReactElement {
+  const localize = useT();
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let url: string | null = null;
@@ -46,7 +48,7 @@ function SampleImage({
         {src ? (
           <img
             src={src}
-            alt={image.prompt || "Sample"}
+            alt={image.prompt || localize("imagesPage.trainingSample")}
             className="size-full object-cover"
           />
         ) : null}
@@ -71,6 +73,7 @@ export function DiffusionSamples({
   jobId: string;
   samples: DiffusionSampleImage[] | null | undefined;
 }): ReactElement | null {
+  const localize = useT();
   const rounds = useMemo(() => groupSamplesByStep(samples), [samples]);
   // Keyed by job so another run's pick never carries over.
   const [picked, setPicked] = useState<{ jobId: string; step: number } | null>(
@@ -86,10 +89,10 @@ export function DiffusionSamples({
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">
-          Samples at step {current.step}
+          {localize("imagesPage.samplesAtStep", { step: current.step })}
         </span>
         <span className="text-ui-11 text-muted-foreground">
-          Same prompts and seeds every round
+          {localize("imagesPage.samePromptsAndSeedsEveryRound")}
         </span>
       </div>
       <div className="flex flex-wrap gap-1">

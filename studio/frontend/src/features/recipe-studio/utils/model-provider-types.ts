@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-export const MODEL_PROVIDER_TYPE_OPTIONS = [
-  { value: "openai", label: "OpenAI-compatible" },
+
+import { translate } from "@/i18n";export const MODEL_PROVIDER_TYPE_OPTIONS = [
+  { value: "openai", get label() { return translate("recipeStudioPage.openaiCompatible"); } },
   { value: "anthropic", label: "Anthropic" },
 ] as const;
 

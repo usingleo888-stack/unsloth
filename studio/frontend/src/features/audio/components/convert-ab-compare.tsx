@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { PillTabs } from "@/features/model-picker/components/model-selector/pill-tabs";
 import { PauseIcon } from "@/lib/media-control-icons";
@@ -40,6 +41,7 @@ export function ABCompare({
   ariaLabel: string;
   playerRef?: Ref<HTMLButtonElement>;
 }) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -149,8 +151,8 @@ export function ABCompare({
             variant="ghost"
             size="icon"
             className={cn(CLIP_PLAY_BUTTON, CLIP_ICON_COLUMN)}
-            title={playing ? "Pause" : "Play"}
-            aria-label={playing ? `Pause ${current.label}` : `Play ${current.label}`}
+            title={playing ? t("audioPage.pause") : t("audioPage.play")}
+            aria-label={playing ? t("audioPage.pauseNamed", { name: current.label }) : t("audioPage.playNamed", { name: current.label })}
             onClick={toggle}
           >
             {playing ? (
@@ -203,7 +205,7 @@ export function ABCompare({
         </div>
       ) : (
         <output className="flex h-12 w-full items-center justify-center rounded-full border border-border text-ui-12 text-muted-foreground">
-          {current.unavailable ?? "Loading audio…"}
+          {current.unavailable ?? t("audioPage.loadingAudioPending")}
         </output>
       )}
       {reason && !current.unavailable ? (

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { fetchGalleryAudioSignedUrl } from "../api";
@@ -11,6 +12,7 @@ export function useRowPreview(
   active: boolean,
   shownIds: readonly string[],
 ) {
+  const t = useT();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const requestRef = useRef(0);
@@ -79,10 +81,10 @@ export function useRowPreview(
       } catch {
         if (request !== requestRef.current) return;
         setPlayingId(null);
-        toast.error("Could not play this clip.");
+        toast.error(t("audioPage.couldNotPlayThisClip"));
       }
     },
-    [playingId, srcById],
+    [t, playingId, srcById],
   );
 
   return { playingId, toggle };

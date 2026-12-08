@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactElement } from "react";
+import { useT } from "@/i18n";
 
 type FieldLabelProps = {
   label: string;
@@ -17,6 +18,7 @@ export function FieldLabel({
   htmlFor,
   hint,
 }: FieldLabelProps): ReactElement {
+  const t = useT();
   return (
     <div className="flex min-w-0 items-center gap-1 text-xs font-semibold uppercase text-muted-foreground">
       {htmlFor ? (
@@ -32,8 +34,8 @@ export function FieldLabel({
             <button
               type="button"
               className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/80 transition hover:text-foreground"
-              aria-label={`More info: ${label}`}
-              title={`More info about ${label}`}
+              aria-label={t("recipeStudioPage.moreInfo", { label })}
+              title={t("recipeStudioPage.moreInfoAbout", { label })}
             >
               <HugeiconsIcon icon={InformationCircleIcon} className="size-4" />
             </button>

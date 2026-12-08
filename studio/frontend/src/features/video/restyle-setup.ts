@@ -3,6 +3,8 @@
 
 /** What the Restyle tab shows about setup, from /video/restyle/status. Pure, so it is testable. */
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
+import type { TranslationKey } from "../../i18n/message-format.ts";
 export interface RestyleSetupProgress {
   active: boolean;
   phase: string | null;
@@ -36,12 +38,12 @@ export type RestyleSetupView =
       cancelling: boolean;
     };
 
-const PHASE_LABEL: Record<string, string> = {
-  engine: "Installing the stable-diffusion.cpp server",
-  download: "Downloading Cosmos3-Nano-Sim-Transfer",
-  merge: "Merging the transformer into one file",
-  vae: "Preparing the Wan2.2 VAE",
-  quantize: "Making the 8-bit copy for this GPU",
+const PHASE_LABEL: Partial<Record<string, TranslationKey>> = {
+  engine: "videoPage.restyleInstallingEngine",
+  download: "videoPage.downloadingCosmos3NanoSimTransfer",
+  merge: "videoPage.mergingTheTransformerIntoOneFile",
+  vae: "videoPage.preparingTheWan22Vae",
+  quantize: "videoPage.makingThe8BitCopyForThisGpu",
 };
 
 function gb(bytes: number): string {
@@ -50,6 +52,7 @@ function gb(bytes: number): string {
 
 export function restyleSetupView(
   status: RestyleStatusLike | null,
+  t: Translator = translateEnglish,
 ): RestyleSetupView | null {
   if (status === null) return null;
   const setup = status.setup;
@@ -60,9 +63,10 @@ export function restyleSetupView(
       done != null && total
         ? Math.min(100, Math.round((done / total) * 100))
         : null;
-    const base = PHASE_LABEL[setup.phase ?? ""] ?? "Setting up Restyle";
+    const phaseKey = PHASE_LABEL[setup.phase ?? ""];
+    const base = t(phaseKey ?? "videoPage.settingUpRestyle");
     const label =
-      done != null && total ? `${base} (${gb(done)} of ${gb(total)})` : base;
+      done != null && total ? t("videoPage.restyleSetupProgress", { phase: base, done: gb(done), total: gb(total) }) : base;
     return {
       kind: "running",
       label,
@@ -75,22 +79,22 @@ export function restyleSetupView(
   if (!status.can_setup) {
     return {
       kind: "blocked",
-      message: status.reason ?? "Restyle is not set up here.",
+      message: status.reason ?? t("videoPage.restyleIsNotSetUpHereAlt"),
     };
   }
   const missing = status.missing ?? [];
   const parts: string[] = [];
   if (missing.includes("engine"))
-    parts.push("installs the stable-diffusion.cpp server");
+    parts.push(t("videoPage.installsTheStableDiffusionCppServer"));
   if (missing.includes("weights")) {
     parts.push(
       status.weights === "q8_0"
-        ? "downloads the model (about 35 GB) and makes an 8-bit copy that fits this GPU (needs about 82 GB of free disk while it runs, 17 GB after)"
-        : "downloads the model (about 35 GB; needs about 67 GB of free disk while it runs, 31 GB after)",
+        ? t("videoPage.restyleDownloadingQuantizedWeights")
+        : t("videoPage.restyleDownloadingWeights"),
     );
   }
-  const message = `Set up Restyle ${parts.join(" and ")}. Tested on Linux with an NVIDIA GPU and on an Apple Silicon Mac.`;
+  const message = t("videoPage.restyleSetupOffer", { steps: parts.join(t("videoPage.restyleSetupStepSeparator")) });
   const error =
-    setup?.phase === "error" ? (setup.error ?? "Restyle setup failed.") : null;
+    setup?.phase === "error" ? (setup.error ?? t("videoPage.restyleSetupFailed")) : null;
   return { kind: "offer", message, error };
 }

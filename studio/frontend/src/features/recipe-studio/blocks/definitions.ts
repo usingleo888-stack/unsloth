@@ -39,6 +39,7 @@ import {
   makeSeedConfig,
   makeValidatorConfig,
 } from "../utils";
+import { translate } from "@/i18n";
 
 export type BlockKind =
   | "sampler"
@@ -116,38 +117,38 @@ export type BlockDefinition = {
 export const BLOCK_GROUPS: BlockGroup[] = [
   {
     kind: "sampler",
-    title: "Generated fields",
-    description: "Create fields from lists, ranges, and reusable patterns.",
+    get title() { return translate("recipeStudioPage.generatedFields"); },
+    get description() { return translate("recipeStudioPage.createFieldsFromListsRangesAnd"); },
     icon: DiceFaces03Icon,
   },
   {
     kind: "seed",
-    title: "Source data",
-    description: "Start from an existing dataset or file.",
+    get title() { return translate("recipeStudioPage.sourceData"); },
+    get description() { return translate("recipeStudioPage.startFromAnExistingDatasetOr"); },
     icon: Plant01Icon,
   },
   {
     kind: "llm",
-    title: "AI generation",
-    description: "Generate content, connect models, and manage tools.",
+    get title() { return translate("recipeStudioPage.aiGeneration"); },
+    get description() { return translate("recipeStudioPage.generateContentConnectModelsAndManage"); },
     icon: PencilEdit02Icon,
   },
   {
     kind: "validator",
-    title: "Checks",
-    description: "Lint or filter generated code as it moves through the recipe.",
+    get title() { return translate("recipeStudioPage.checks"); },
+    get description() { return translate("recipeStudioPage.lintOrFilterGeneratedCodeAs"); },
     icon: Shield02Icon,
   },
   {
     kind: "expression",
-    title: "Formulas",
-    description: "Build a field from other fields.",
+    get title() { return translate("recipeStudioPage.formulas"); },
+    get description() { return translate("recipeStudioPage.buildAFieldFromOtherFields"); },
     icon: FunctionIcon,
   },
   {
     kind: "note",
-    title: "Notes",
-    description: "Add markdown notes to document your flow.",
+    get title() { return translate("recipeStudioPage.notes"); },
+    get description() { return translate("recipeStudioPage.addMarkdownNotesToDocumentYour"); },
     icon: PencilEdit02Icon,
   },
 ];
@@ -156,8 +157,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "seed",
     type: "seed_hf",
-    title: "Hugging Face dataset",
-    description: "Use rows from a Hugging Face dataset as source data.",
+    get title() { return translate("recipeStudioPage.huggingFaceDataset"); },
+    get description() { return translate("recipeStudioPage.useRowsFromAHuggingFace"); },
     icon: Plant01Icon,
     dialogKey: "seed",
     createConfig: (id, existing) => makeSeedConfig(id, existing, "hf"),
@@ -165,8 +166,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "seed",
     type: "seed_local",
-    title: "CSV or JSON file",
-    description: "Upload CSV, JSON, JSONL, or Parquet and use its rows as source data.",
+    get title() { return translate("recipeStudioPage.csvOrJsonFile"); },
+    get description() { return translate("recipeStudioPage.uploadCsvJsonJsonlOrParquet"); },
     icon: DocumentCodeIcon,
     dialogKey: "seed",
     createConfig: (id, existing) => makeSeedConfig(id, existing, "local"),
@@ -174,8 +175,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "seed",
     type: "seed_unstructured",
-    title: "Document file",
-    description: "Upload documents, ebooks, spreadsheets or slides and turn them into source rows.",
+    get title() { return translate("recipeStudioPage.documentFile"); },
+    get description() { return translate("recipeStudioPage.uploadDocumentsEbooksSpreadsheetsOrSlides"); },
     icon: DocumentAttachmentIcon,
     dialogKey: "seed",
     createConfig: (id, existing) => makeSeedConfig(id, existing, "unstructured"),
@@ -183,8 +184,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "seed",
     type: "seed_github",
-    title: "GitHub repositories",
-    description: "Crawl issues, pull requests, and commits from one or more GitHub repos.",
+    get title() { return translate("recipeStudioPage.githubRepositories"); },
+    get description() { return translate("recipeStudioPage.crawlIssuesPullRequestsAndCommits"); },
     icon: GithubIcon,
     dialogKey: "seed",
     createConfig: (id, existing) => makeSeedConfig(id, existing, "github_repo"),
@@ -192,8 +193,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "category",
-    title: "Category",
-    description: "Generate values from a list you define, with optional weights or rules.",
+    get title() { return translate("recipeStudioPage.category"); },
+    get description() { return translate("recipeStudioPage.generateValuesFromAListYou"); },
     icon: Tag01Icon,
     dialogKey: "category",
     createConfig: (id, existing) => makeSamplerConfig(id, "category", existing),
@@ -201,8 +202,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "subcategory",
-    title: "Subcategory",
-    description: "Generate values from groups you define for each category.",
+    get title() { return translate("recipeStudioPage.subcategory"); },
+    get description() { return translate("recipeStudioPage.generateValuesFromGroupsYouDefine"); },
     icon: TagsIcon,
     dialogKey: "subcategory",
     createConfig: (id, existing) => makeSamplerConfig(id, "subcategory", existing),
@@ -210,8 +211,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "uniform",
-    title: "Random number",
-    description: "Generate a number anywhere between a minimum and maximum.",
+    get title() { return translate("recipeStudioPage.randomNumber"); },
+    get description() { return translate("recipeStudioPage.generateANumberAnywhereBetweenA"); },
     icon: EqualSignIcon,
     dialogKey: "uniform",
     createConfig: (id, existing) => makeSamplerConfig(id, "uniform", existing),
@@ -219,8 +220,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "gaussian",
-    title: "Bell-curve number",
-    description: "Generate numbers around an average value.",
+    get title() { return translate("recipeStudioPage.bellCurveNumber"); },
+    get description() { return translate("recipeStudioPage.generateNumbersAroundAnAverageValue"); },
     icon: Parabola02Icon,
     dialogKey: "gaussian",
     createConfig: (id, existing) => makeSamplerConfig(id, "gaussian", existing),
@@ -228,8 +229,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "bernoulli",
-    title: "Yes/no value",
-    description: "Generate a binary result from a probability.",
+    get title() { return translate("recipeStudioPage.yesNoValue"); },
+    get description() { return translate("recipeStudioPage.generateABinaryResultFromA"); },
     icon: EqualSignIcon,
     dialogKey: "bernoulli",
     createConfig: (id, existing) => makeSamplerConfig(id, "bernoulli", existing),
@@ -237,8 +238,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "datetime",
-    title: "Date and time",
-    description: "Generate timestamps inside a date range.",
+    get title() { return translate("recipeStudioPage.dateAndTime"); },
+    get description() { return translate("recipeStudioPage.generateTimestampsInsideADateRange"); },
     icon: Clock01Icon,
     dialogKey: "datetime",
     createConfig: (id, existing) => makeSamplerConfig(id, "datetime", existing),
@@ -246,8 +247,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "timedelta",
-    title: "Time offset",
-    description: "Generate a time difference from another date field.",
+    get title() { return translate("recipeStudioPage.timeOffset"); },
+    get description() { return translate("recipeStudioPage.generateATimeDifferenceFromAnother"); },
     icon: Clock01Icon,
     dialogKey: "timedelta",
     createConfig: (id, existing) => makeSamplerConfig(id, "timedelta", existing),
@@ -255,8 +256,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "uuid",
-    title: "Unique ID",
-    description: "Generate unique identifiers.",
+    get title() { return translate("recipeStudioPage.uniqueId"); },
+    get description() { return translate("recipeStudioPage.generateUniqueIdentifiers"); },
     icon: FingerPrintIcon,
     dialogKey: "uuid",
     createConfig: (id, existing) => makeSamplerConfig(id, "uuid", existing),
@@ -264,8 +265,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "sampler",
     type: "person",
-    title: "Synthetic person",
-    description: "Generate realistic person details.",
+    get title() { return translate("recipeStudioPage.syntheticPerson"); },
+    get description() { return translate("recipeStudioPage.generateRealisticPersonDetails"); },
     icon: UserAccountIcon,
     dialogKey: "person",
     createConfig: (id, existing) => makeSamplerConfig(id, "person", existing),
@@ -273,8 +274,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "text",
-    title: "AI text",
-    description: "Generate text from your prompt.",
+    get title() { return translate("recipeStudioPage.aiText"); },
+    get description() { return translate("recipeStudioPage.generateTextFromYourPrompt"); },
     icon: PencilEdit02Icon,
     dialogKey: "llm",
     createConfig: (id, existing) => makeLlmConfig(id, "text", existing),
@@ -282,8 +283,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "structured",
-    title: "AI structured data",
-    description: "Generate JSON that follows a response format.",
+    get title() { return translate("recipeStudioPage.aiStructuredData"); },
+    get description() { return translate("recipeStudioPage.generateJsonThatFollowsAResponse"); },
     icon: CodeIcon,
     dialogKey: "llm",
     createConfig: (id, existing) => makeLlmConfig(id, "structured", existing),
@@ -291,8 +292,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "code",
-    title: "AI code",
-    description: "Generate code in the language you choose.",
+    get title() { return translate("recipeStudioPage.aiCode"); },
+    get description() { return translate("recipeStudioPage.generateCodeInTheLanguageYou"); },
     icon: CodeSimpleIcon,
     dialogKey: "llm",
     createConfig: (id, existing) => makeLlmConfig(id, "code", existing),
@@ -300,8 +301,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "judge",
-    title: "AI scorer",
-    description: "Score outputs against your criteria.",
+    get title() { return translate("recipeStudioPage.aiScorer"); },
+    get description() { return translate("recipeStudioPage.scoreOutputsAgainstYourCriteria"); },
     icon: BalanceScaleIcon,
     dialogKey: "llm",
     createConfig: (id, existing) => makeLlmConfig(id, "judge", existing),
@@ -309,8 +310,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "model_provider",
-    title: "Provider connection",
-    description: "Choose where model requests go and how to sign in.",
+    get title() { return translate("recipeStudioPage.providerConnection"); },
+    get description() { return translate("recipeStudioPage.chooseWhereModelRequestsGoAnd"); },
     icon: Shield02Icon,
     dialogKey: "model_provider",
     createConfig: (id, existing) => makeModelProviderConfig(id, existing),
@@ -318,8 +319,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "model_config",
-    title: "Model preset",
-    description: "Pick a model and save reusable generation settings.",
+    get title() { return translate("recipeStudioPage.modelPreset"); },
+    get description() { return translate("recipeStudioPage.pickAModelAndSaveReusable"); },
     icon: Plant01Icon,
     dialogKey: "model_config",
     createConfig: (id, existing) => makeModelConfig(id, existing),
@@ -327,8 +328,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "llm",
     type: "tool_config",
-    title: "Tool access",
-    description: "Choose which tools an AI step can use.",
+    get title() { return translate("recipeStudioPage.toolAccess"); },
+    get description() { return translate("recipeStudioPage.chooseWhichToolsAnAiStep"); },
     icon: Plug01Icon,
     dialogKey: "tool_config",
     createConfig: (id, existing) => makeToolProfileConfig(id, existing),
@@ -336,8 +337,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "validator",
     type: "validator_python",
-    title: "Python check",
-    description: "Lint generated Python and filter out rows that fail.",
+    get title() { return translate("recipeStudioPage.pythonCheck"); },
+    get description() { return translate("recipeStudioPage.lintGeneratedPythonAndFilterOut"); },
     icon: Shield02Icon,
     dialogKey: "validator",
     createConfig: (id, existing) =>
@@ -346,8 +347,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "validator",
     type: "validator_sql",
-    title: "SQL check",
-    description: "Lint generated SQL and filter out rows that fail.",
+    get title() { return translate("recipeStudioPage.sqlCheck"); },
+    get description() { return translate("recipeStudioPage.lintGeneratedSqlAndFilterOut"); },
     icon: Shield02Icon,
     dialogKey: "validator",
     createConfig: (id, existing) =>
@@ -356,8 +357,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "validator",
     type: "validator_oxc",
-    title: "JS/TS check",
-    description: "Lint generated JavaScript or TypeScript and filter out rows that fail.",
+    get title() { return translate("recipeStudioPage.jsTsCheck"); },
+    get description() { return translate("recipeStudioPage.lintGeneratedJavascriptOrTypescriptAnd"); },
     icon: Shield02Icon,
     dialogKey: "validator",
     createConfig: (id, existing) =>
@@ -366,8 +367,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "validator",
     type: "validator_json",
-    title: "JSON check",
-    description: "Verify a field contains valid JSON and filter out rows that fail.",
+    get title() { return translate("recipeStudioPage.jsonCheck"); },
+    get description() { return translate("recipeStudioPage.verifyAFieldContainsValidJson"); },
     icon: Shield02Icon,
     dialogKey: "validator",
     createConfig: (id, existing) =>
@@ -376,8 +377,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "validator",
     type: "validator_markdown",
-    title: "Markdown check",
-    description: "Verify a field contains well-formed markdown and filter out rows that fail.",
+    get title() { return translate("recipeStudioPage.markdownCheck"); },
+    get description() { return translate("recipeStudioPage.verifyAFieldContainsWellFormed"); },
     icon: Shield02Icon,
     dialogKey: "validator",
     createConfig: (id, existing) =>
@@ -386,8 +387,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "expression",
     type: "expression",
-    title: "Formula",
-    description: "Build or transform a field using other fields.",
+    get title() { return translate("recipeStudioPage.formula"); },
+    get description() { return translate("recipeStudioPage.buildOrTransformAFieldUsing"); },
     icon: FunctionIcon,
     dialogKey: "expression",
     createConfig: (id, existing) => makeExpressionConfig(id, existing),
@@ -395,8 +396,8 @@ const BLOCK_DEFINITIONS: BlockDefinition[] = [
   {
     kind: "note",
     type: "markdown_note",
-    title: "Note",
-    description: "Add a note to the canvas. Notes do not affect the run.",
+    get title() { return translate("recipeStudioPage.note"); },
+    get description() { return translate("recipeStudioPage.addANoteToTheCanvas"); },
     icon: PencilEdit02Icon,
     dialogKey: "markdown_note",
     createConfig: (id, existing) => makeMarkdownNoteConfig(id, existing),

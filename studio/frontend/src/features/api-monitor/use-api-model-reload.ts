@@ -27,6 +27,7 @@ import {
   residentHasRunSettings,
 } from "./slots-settings-request";
 import { monitorSelection } from "./use-resident-run-target";
+import { useT } from "@/i18n";
 
 type Runtime = ReturnType<typeof useChatModelRuntime>;
 
@@ -100,6 +101,7 @@ export function useApiModelReload({
   onSettled: () => void;
   residencyKey: string;
 }) {
+  const t = useT();
   // undefined while the record is read; null when there is none.
   const [lastLoadLabel, setLastLoadLabel] = useState<string | null | undefined>(
     undefined,
@@ -170,12 +172,12 @@ export function useApiModelReload({
         refreshLastLoad();
         onSettled();
       } catch (err: unknown) {
-        setError(errorMessage(err, "Failed to reload model"));
+        setError(errorMessage(err, t("apiMonitorPage.failedToReloadModel")));
       } finally {
         setReloadingKey(null);
       }
     },
-    [onSettled, refreshLastLoad],
+    [t, onSettled, refreshLastLoad],
   );
 
   const rowTarget = useCallback(
@@ -235,12 +237,12 @@ export function useApiModelReload({
   );
 
   const reloadAllTitle = (served: ReloadableModel[]): string => {
-    if (served.length > 1) return `Reload all ${served.length} models`;
-    if (served.length === 1) return `Reload ${served[0].name}`;
+    if (served.length > 1) return t("apiMonitorPage.reloadAllModels", { length: served.length });
+    if (served.length === 1) return t("apiMonitorPage.reload3", { name: served[0].name });
     if (lastLoadLabel === undefined)
-      return "Checking previously loaded model...";
+      return t("apiMonitorPage.checkingPreviouslyLoadedModel");
     if (!lastLoadLabel) return RELOAD_MISSING_HISTORY_MESSAGE;
-    return `Reload ${lastLoadLabel} (no model loaded)`;
+    return t("apiMonitorPage.reloadNoModelLoaded", { lastLoadLabel });
   };
 
   return {

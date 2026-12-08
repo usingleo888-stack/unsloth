@@ -13,6 +13,7 @@ import { type ReactElement, useEffect } from "react";
 import type { SamplerConfig } from "../../types";
 import { NameField } from "../shared/name-field";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 type PersonDialogProps = {
   config: SamplerConfig;
@@ -23,6 +24,7 @@ export function PersonDialog({
   config,
   onUpdate,
 }: PersonDialogProps): ReactElement {
+  const t = useT();
   const localeId = `${config.id}-person-locale`;
   const sexId = `${config.id}-person-sex`;
   const ageRangeId = `${config.id}-person-age-range`;
@@ -53,16 +55,16 @@ export function PersonDialog({
       <div className="grid gap-3">
         <div className="rounded-lg border border-border/60 px-3 py-2">
           <p className="text-xs font-semibold uppercase text-muted-foreground">
-            Source
+            {t("recipeStudioPage.source")}
           </p>
           <p className="text-sm text-foreground">Faker</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <FieldLabel
-              label="Locale"
+              label={t("recipeStudioPage.locale")}
               htmlFor={localeId}
-              hint="Faker locale e.g. en_US."
+              hint={t("recipeStudioPage.fakerLocaleEGEnUs")}
             />
             <Input
               id={localeId}
@@ -75,9 +77,9 @@ export function PersonDialog({
           </div>
           <div className="grid gap-1.5">
             <FieldLabel
-              label="Sex"
+              label={t("recipeStudioPage.sex")}
               htmlFor={sexId}
-              hint="Optional demographic filter."
+              hint={t("recipeStudioPage.optionalDemographicFilter")}
             />
             <Select
               value={config.person_sex?.trim() ? config.person_sex : "any"}
@@ -86,20 +88,20 @@ export function PersonDialog({
               }
             >
               <SelectTrigger className="nodrag w-full" id={sexId}>
-                <SelectValue placeholder="Any" />
+                <SelectValue placeholder={t("recipeStudioPage.any")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="any">Any</SelectItem>
-                <SelectItem value="Male">Male</SelectItem>
-                <SelectItem value="Female">Female</SelectItem>
+                <SelectItem value="any">{t("recipeStudioPage.any")}</SelectItem>
+                <SelectItem value="Male">{t("recipeStudioPage.male")}</SelectItem>
+                <SelectItem value="Female">{t("recipeStudioPage.female")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-1.5">
             <FieldLabel
-              label="Age range"
+              label={t("recipeStudioPage.ageRange")}
               htmlFor={ageRangeId}
-              hint="Range format: min-max, e.g. 18-70."
+              hint={t("recipeStudioPage.rangeFormatMinMaxEG")}
             />
             <Input
               id={ageRangeId}
@@ -113,9 +115,9 @@ export function PersonDialog({
           </div>
           <div className="grid gap-1.5">
             <FieldLabel
-              label="City"
+              label={t("recipeStudioPage.city")}
               htmlFor={cityId}
-              hint="Optional city bias for faker generation."
+              hint={t("recipeStudioPage.optionalCityBiasForFakerGeneration")}
             />
             <Input
               id={cityId}

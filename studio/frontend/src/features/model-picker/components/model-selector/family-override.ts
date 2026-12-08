@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useState } from "react";
+import { translateEnglish, type Translator } from "../../../../i18n/message-format.ts";
 
 export type FamilyOverrideArtifactKind = "diffusers_pipeline" | "diffusers_modular_pipeline";
 
@@ -40,12 +41,12 @@ const LABELS: Readonly<Record<string, string>> = {
   "cosmos3-edge": "Cosmos3-Edge",
 };
 
-export const FAMILY_OVERRIDE_HINT =
-  "Architecture family. Auto detects it from the repository or pipeline metadata. Choose one only for a custom Diffusers pipeline whose metadata does not identify a supported family.";
+const FAMILY_OVERRIDE_HINT_KEY = "videoPage.familyOverrideHint";
+export const FAMILY_OVERRIDE_HINT = translateEnglish(FAMILY_OVERRIDE_HINT_KEY);
 
-export function familyOverrideOptions(supported: readonly string[] | null | undefined): [string, string][] {
+export function familyOverrideOptions(supported: readonly string[] | null | undefined, t: Translator = translateEnglish): [string, string][] {
   const names = [...new Set(supported ?? [])].filter(Boolean);
-  return [["auto", "Auto (detect)"], ...names.map((n): [string, string] => [n, LABELS[n] ?? n])];
+  return [["auto", t("videoPage.autoDetect")], ...names.map((n): [string, string] => [n, LABELS[n] ?? n])];
 }
 
 export function explicitFamily(value: unknown): string | undefined {
@@ -92,17 +93,18 @@ export function familyOverrideArtifactKind(
 export function useFamilyOverride(
   status: { loaded: boolean; repo_id: string | null; display_repo_id?: string | null; modular_families?: string[] } | null,
   supportedFamilies?: readonly string[],
+  t: Translator = translateEnglish,
 ) {
   const [familyOverride, setFamilyOverride] = useState("auto");
   return {
     familyOverride,
     setFamilyOverride,
     familySelect: {
-      label: "Family",
-      hint: FAMILY_OVERRIDE_HINT,
+      label: t("videoPage.family"),
+      hint: t(FAMILY_OVERRIDE_HINT_KEY),
       value: familyOverride,
       onValueChange: setFamilyOverride,
-      options: familyOverrideOptions(supportedFamilies),
+      options: familyOverrideOptions(supportedFamilies, t),
     },
     opaqueKind: familyOverrideArtifactKind(familyOverride, status?.modular_families),
     selectorModelId: status?.loaded && status.repo_id ? (status.display_repo_id ?? status.repo_id) : undefined,

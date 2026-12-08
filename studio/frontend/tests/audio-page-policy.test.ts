@@ -122,7 +122,7 @@ test("cached GGUF quant labels remain exact when no filename is present", () => 
 test("TTS load context matches the advertised generation ceiling", () => {
   assert.match(audioPageSource, /const TTS_MAX_TOKENS = 8192/);
   assert.match(audioPageSource, /max_seq_length: TTS_MAX_TOKENS/);
-  assert.match(audioPageSource, /label="Max tokens"[\s\S]*max=\{TTS_MAX_TOKENS\}/);
+  assert.match(audioPageSource, /label=\{t\("audioPage\.maxTokens"\)\}[\s\S]*max=\{TTS_MAX_TOKENS\}/);
 });
 
 test("MiniMax duration converts seconds to the official frame budget", () => {
@@ -166,7 +166,7 @@ test("Audio sends model-specific duration and instruction payloads", () => {
     audioPageSource,
     /instructionsKind !== null && instructions[\s\S]*audio_instructions: instructions/,
   );
-  assert.match(audioPageSource, /\? "Scene description"/);
+  assert.match(audioPageSource, /\? t\("audioPage\.sceneDescription"\)/);
 });
 
 test("Mac rejects safetensors-only TTS and redirects sibling families", () => {
@@ -528,7 +528,7 @@ test("Record is offered only where the browser can capture audio", () => {
   );
   assert.match(
     audioSourceInput,
-    /\.\.\.\(recordingSupported\(\) \? \[\{ value: "record", label: "Record" \}\] : \[\]\)/,
+    /\.\.\.\(recordingSupported\(\) \? \[\{ value: "record", label: t\("audioPage\.record"\) \}\] : \[\]\)/,
   );
   assert.match(audioPageSource, /<AudioSourceInput/);
 });

@@ -69,7 +69,7 @@ test("the aligner download runs through the shared manager; cancel, Timestamps o
   // Only a dropped run explains itself; a plan with nothing waiting stays quiet.
   assert.match(
     hook,
-    /onCancelled: \(\) => \{\s*if \(!pendingRun\.current\) return;\s*pendingRun\.current = null;\s*toast\.info\("Transcription not started"/,
+    /onCancelled: \(\) => \{\s*if \(!pendingRun\.current\) return;\s*pendingRun\.current = null;\s*toast\.info\(t\("audioPage\.transcriptionNotStarted"\)/,
   );
   assert.match(
     hook,
@@ -85,7 +85,7 @@ test("only a timestamped Transcribe waits for the aligner download", () => {
   );
   assert.match(
     page,
-    /const alignerBlocks =\s*!transcribeConnection &&\s*alignerDownload\.staging &&\s*transcribeOptions\.request\.timestamps;\s*const transcribeBlocker: GenerateBlocker \| null = alignerBlocks\s*\?\s*\{ reason: "Downloading the timing aligner…" \}/,
+    /const alignerBlocks =\s*!transcribeConnection &&\s*alignerDownload\.staging &&\s*transcribeOptions\.request\.timestamps;\s*const transcribeBlocker: GenerateBlocker \| null = alignerBlocks\s*\?\s*\{ reason: t\("audioPage\.downloadingTheTimingAlignerPending"\) \}/,
   );
   // The run reads the page as it is when the download ends, and only while it is still showing.
   assert.match(
@@ -99,7 +99,7 @@ test("only a timestamped Transcribe waits for the aligner download", () => {
   // A download ending while a model loads cannot start the run; the user is told, not left waiting.
   assert.match(
     page,
-    /if \(busyRef\.current !== null\) \{\s*toast\.info\("The timing aligner is ready"[\s\S]*?return;\s*\}\s*startTranscriptionRef\.current\(source\);/,
+    /if \(busyRef\.current !== null\) \{\s*toast\.info\(t\("audioPage\.theTimingAlignerIsReady"\)[\s\S]*?return;\s*\}\s*startTranscriptionRef\.current\(source\);/,
   );
 });
 

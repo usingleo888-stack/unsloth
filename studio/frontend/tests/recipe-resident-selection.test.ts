@@ -7,7 +7,7 @@ import {
   isOllamaModelId,
   withoutNamedQuant,
 } from "../src/features/hub/lib/model-identity.ts";
-import { loadWithStubs } from "./helpers/module-stubs.ts";
+import { englishI18nStub, loadWithStubs } from "./helpers/module-stubs.ts";
 
 type Selection = { target: string; ggufVariant: string; aliases: string[] };
 
@@ -36,6 +36,7 @@ const { isLocalModelAlreadyLoaded } = loadWithStubs<{
     import.meta.url,
   ),
   {
+    "@/i18n": englishI18nStub,
     "@/features/chat": chat,
     "@/features/hub/lib/model-identity": { isOllamaModelId, withoutNamedQuant },
     "@/features/chat/presets/preset-policy": {},

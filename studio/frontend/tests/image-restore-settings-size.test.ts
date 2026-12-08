@@ -102,7 +102,7 @@ test("restoreSettings puts the record through restorableSize", () => {
 test("a restore that had to move the size says so", () => {
   const body = restoreSettingsBody();
   assert.match(body, /restored\.width !== base\.width/);
-  assert.match(body, /Size scaled to \$\{restored\.width\}/);
+  assert.match(body, /translate\("imagesPage\.sizeScaledToToFitTheRange", \{ value1: restored\.width/);
 });
 
 /** _fit_within + _snap_to_multiple from studio/backend/core/inference/diffusion.py. */

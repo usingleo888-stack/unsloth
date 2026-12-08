@@ -55,7 +55,8 @@ import {
   TrainBaseSelector,
   type TrainFamilyOption,
 } from "@/features/images/train/train-base-selector";
-import { translate, useT } from "@/i18n";
+import { translate, useT, type TranslationKey } from "@/i18n";
+import type { Translator } from "@/i18n/message-format";
 import {
   chatAboutMedia,
   revealInFolder,
@@ -198,7 +199,7 @@ import {
 import { clipPrecisionSelection, clipTextEncoderPrecisionSelection } from "@/lib/clip-precision";
 import { recipeModelReloadNote, recipeModelToReload } from "@/lib/recipe-precision";
 import { ggufQuantLabel } from "@/features/model-picker";
-import { MULTI_GPU_BATCH_NOTE, multiGpuPlacementRow } from "@/lib/multi-gpu-placement";
+import { multiGpuBatchNote, multiGpuPlacementRow } from "@/lib/multi-gpu-placement";
 import { loraFuseLabel } from "@/features/images/lib/lora-fuse";
 import { reseedAction } from "@/lib/failed-load-reseed";
 import {
@@ -239,7 +240,7 @@ import { createPickGuard, runGgufRepoPick } from "@/lib/diffusion-gguf-pick";
 import { diffusionRoutePick } from "@/lib/diffusion-route-pick";
 import { useDiffusionPickToast, usePickToastProgress } from "@/lib/use-diffusion-pick-toast";
 import {
-  PRECISION_REFUSAL_TITLE,
+  PRECISION_REFUSAL_TITLE_KEY,
   denseTextEncoderBuildLabel,
   denseTransformerBuildLabel,
   engagedAttentionBackend,
@@ -252,10 +253,10 @@ import {
   resolvedSelectValue,
 } from "@/lib/resolved-precision";
 import {
-  ATTENTION_SELECT_HINT,
-  INT8_ATTENTION_HINT,
-  INT8_ATTENTION_LABEL,
-  INT8_ATTENTION_OPTIONS,
+  attentionSelectHint,
+  int8AttentionHint,
+  int8AttentionLabel,
+  int8AttentionOptions,
   int8AttentionSelection,
   type Int8AttentionChoice,
 } from "@/lib/int8-attention";
@@ -286,7 +287,7 @@ import { loadGalleryUntil } from "@/lib/gallery-deep-link";
 import { subscribeModelEjected } from "@/lib/model-lifecycle-events";
 import { BlobUrlCache } from "@/lib/blob-url-cache";
 
-import { videoFailureToast } from "./generation-failure";
+import { VIDEO_GENERATION_FAILED, videoFailureToast } from "./generation-failure";
 import {
   defaultVideoResolution,
   familyFirstRenderResolution,
@@ -359,7 +360,6 @@ import {
 import { isGuardrailInstallRefusal, runGuardrailInstall } from "./cosmos-guardrail";
 import { isAccountOwner } from "@/features/auth";
 import { getAuthSessionMark } from "@/features/auth/session";
-import { stopButtonLabel } from "@/features/images/lib/generation-stop";
 import { type Playback, fetchWithFreshLink, playWithMutedFallback, readPlayback } from "./viewer";
 import { videoThumbnailQueue, withThumbnailRetries } from "./thumbnail-request-queue";
 import {
@@ -372,9 +372,6 @@ import {
   queuedVideoNext,
 } from "./video-queue";
 import { ExpandArrowsIcon } from "@/lib/expand-icons";
-
-const VIDEO_EXAMPLE_PROMPT =
-  "A slow cinematic shot down a quiet Kyoto street at sunrise, cherry blossom petals drifting in the air, a shopkeeper opening a wooden storefront, warm natural light.";
 
 // Host-dependent: a Mac gets only GGUF rows. The load kind per artifact comes from loadSpecFor.
 function useVideoModels(
@@ -399,7 +396,9 @@ function showVideoFailureToast(error: string | null | undefined): boolean {
   const reasonParts = modelErrorParts(reason);
   const longReason = reasonParts.details !== null;
   modelErrorToast(
-    title,
+    title === VIDEO_GENERATION_FAILED
+      ? translate("videoPage.videoGenerationFailed")
+      : title,
     {
       description: hasReason ? (
         <span className="[overflow-wrap:anywhere]">
@@ -594,29 +593,31 @@ function formatTimestamp(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 
-const CONDITIONING_LABELS: Record<string, string> = {
-  i2va: "From start frame",
-  l2va: "To end frame",
-  fl2va: "Start to end frame",
-  ref2va: "From references",
-  v2v: "Continued a clip",
+const CONDITIONING_LABELS: Partial<Record<string, TranslationKey>> = {
+  i2va: "videoPage.fromStartFrame",
+  l2va: "videoPage.toEndFrame",
+  fl2va: "videoPage.startToEndFrame",
+  ref2va: "videoPage.fromReferences",
+  v2v: "videoPage.continuedAClip",
 };
 
-const CONDITIONING_INPUTS: Record<string, string> = {
-  i2va: "the start frame",
-  l2va: "the end frame",
-  fl2va: "the start and end frames",
-  ref2va: "the references",
-  v2v: "the clip to continue",
+const CONDITIONING_INPUTS: Partial<Record<string, TranslationKey>> = {
+  i2va: "videoPage.theStartFrame",
+  l2va: "videoPage.theEndFrame",
+  fl2va: "videoPage.theStartAndEndFrames",
+  ref2va: "videoPage.theReferences",
+  v2v: "videoPage.theClipToContinue",
 };
 
-function clipMeta(video: GalleryVideo): string {
-  const secs = video.duration_s > 0 ? `${video.duration_s.toFixed(1)}s` : `${video.num_frames}f`;
+function clipMeta(video: GalleryVideo, t: Translator): string {
+  const secs = video.duration_s > 0
+    ? t("videoPage.secondsCompact", { seconds: video.duration_s.toFixed(1) })
+    : t("videoPage.framesCompact", { frames: video.num_frames });
   return `${secs} · ${video.width}×${video.height}`;
 }
 
-function genStepLabel(p: VideoGenerateProgress, hasAudio: boolean): string {
-  return generatePhaseLabel(p, { hasAudio, formatEta });
+function genStepLabel(p: VideoGenerateProgress, hasAudio: boolean, t: Translator): string {
+  return generatePhaseLabel(p, { hasAudio, formatEta, t });
 }
 
 const LOAD_TOAST_CLASSNAMES = {
@@ -631,12 +632,12 @@ function loadFraction(p: VideoLoadProgress): number | null {
   return Math.min(1, p.downloaded_bytes / p.expected_bytes);
 }
 
-function loadStatus(p: VideoLoadProgress) {
+function loadStatus(p: VideoLoadProgress, t: Translator = translate) {
   if (p.phase === "saving_chat_context") {
     return {
-      title: "Saving chat context…",
-      brief: "Saving chat context",
-      message: "Saving the chat model's context so it can resume after this load.",
+      title: t("videoPage.savingChatContext"),
+      brief: t("videoPage.savingChatContextBrief"),
+      message: t("videoPage.savingChatContextHint"),
       progressPercent: null,
       progressLabel: null,
     };
@@ -646,24 +647,25 @@ function loadStatus(p: VideoLoadProgress) {
     p.phase === "downloading" && (frac === null || frac < 0.999);
   return {
     title: downloading
-      ? "Downloading model…"
+      ? t("videoPage.downloadingModel")
       : p.phase === "finalizing"
-        ? "Loading to GPU…"
-        : "Starting model…",
-    brief: downloading ? "Downloading" : p.phase === "finalizing" ? "Loading to GPU" : "Starting",
-    message: "Loading the model. This may include downloading its base model.",
+        ? t("videoPage.loadingToGpu")
+        : t("videoPage.startingModel"),
+    brief: downloading ? t("videoPage.downloading") : p.phase === "finalizing" ? t("videoPage.loadingToGpuBrief") : t("videoPage.starting"),
+    message: t("videoPage.loadingModelHint"),
     progressPercent: frac !== null ? frac * 100 : null,
     progressLabel:
       frac !== null
-        ? `${formatBytes(p.downloaded_bytes)} of ${formatBytes(p.expected_bytes ?? 0)}`
+        ? t("videoPage.downloadedOfTotal", { downloaded: formatBytes(p.downloaded_bytes), total: formatBytes(p.expected_bytes ?? 0) })
         : p.downloaded_bytes > 0
-          ? `${formatBytes(p.downloaded_bytes)} downloaded`
+          ? t("videoPage.downloadedBytes", { downloaded: formatBytes(p.downloaded_bytes) })
           : null,
   };
 }
 
 function LoadInlineStatus({ p }: { p: VideoLoadProgress }) {
-  const s = loadStatus(p);
+  const t = useT();
+  const s = loadStatus(p, t);
   return (
     <ModelLoadCompactStatus
       label={s.brief}
@@ -679,7 +681,7 @@ function loadToastArgs(p: VideoLoadProgress, onCancel: () => void) {
     description: <ModelLoadDescription {...loadStatus(p)} />,
     duration: Infinity,
     closeButton: true,
-    cancel: { label: "Cancel", onClick: onCancel },
+    cancel: { label: translate("videoPage.cancel"), onClick: onCancel },
     classNames: LOAD_TOAST_CLASSNAMES,
   };
 }
@@ -756,7 +758,8 @@ function ResolvedBadge({
   status: VideoStatus | null;
   controlKey: string;
 }) {
-  const info = resolvedBadge(controlKey, status?.resolved?.[controlKey]);
+  const t = useT();
+  const info = resolvedBadge(controlKey, status?.resolved?.[controlKey], t);
   if (!info) return null;
   const badge = (
     <span
@@ -793,66 +796,66 @@ function BuildRow({ label, value, badge }: { label: string; value: string; badge
 
 /** Read from status, never the request; a declined control's reason is in the tooltip. */
 function LoadedBuildSummary({ status }: { status: VideoStatus | null }) {
+  const t = useT();
   if (!status?.loaded) return null;
   const offload = status.offload_policy ?? "none";
-  const loraFuse = loraFuseLabel(status.lora_fuse);
-  const multiGpu = multiGpuPlacementRow(status.multi_gpu);
+  const loraFuse = loraFuseLabel(status.lora_fuse, t);
+  const multiGpu = multiGpuPlacementRow(status.multi_gpu, t);
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-border/60 px-2.5 py-2 text-ui-11">
       <div className="flex items-center gap-1 pb-0.5 text-xs font-medium text-muted-foreground">
-        Loaded build
+        {t("videoPage.loadedBuild")}
         <InfoHint>
-          What the loaded model is actually running, reported by the backend. A control whose
-          requested value could not be used shows it next to that control, with the reason.
+          {t("videoPage.loadedBuildHint")}
         </InfoHint>
       </div>
       <BuildRow
-        label="Transformer"
+        label={t("videoPage.transformer")}
         value={
           status.transformer_quant
-            ? formatResolvedValue("transformer_quant", status.transformer_quant)
+            ? formatResolvedValue("transformer_quant", status.transformer_quant, t)
             : denseTransformerBuildLabel(status)
         }
         badge={<ResolvedBadge status={status} controlKey="transformer_quant" />}
       />
       <BuildRow
-        label="Text encoder"
+        label={t("videoPage.textEncoder")}
         value={
           status.text_encoder_quant
-            ? formatResolvedValue("text_encoder_quant", status.text_encoder_quant)
+            ? formatResolvedValue("text_encoder_quant", status.text_encoder_quant, t)
             // No runtime TE quant engaged; on the native engine that is not the same as bf16.
             : denseTextEncoderBuildLabel(status)
         }
         badge={<ResolvedBadge status={status} controlKey="text_encoder_quant" />}
       />
       <BuildRow
-        label="Memory"
+        label={t("videoPage.memory")}
         value={
           offload === "none"
-            ? `${status.memory_mode ?? "auto"} · resident`
-            : `${status.memory_mode ?? "auto"} · ${offload} offload`
+            ? t("videoPage.memoryResident", { mode: status.memory_mode ?? "auto" })
+            : t("videoPage.memoryOffload", { mode: status.memory_mode ?? "auto", offload })
         }
       />
       {multiGpu ? (
         <BuildRow
-          label="Multi-GPU"
+          label={t("videoPage.multiGpu")}
           value={multiGpu.label}
           badge={<InfoHint>{multiGpu.detail}</InfoHint>}
         />
       ) : null}
       {loraFuse ? (
         <BuildRow
-          label="LoRA"
+          label={t("videoPage.lora")}
           value={loraFuse.label}
           badge={<InfoHint>{loraFuse.detail}</InfoHint>}
         />
       ) : null}
       <BuildRow
-        label="Attention"
+        label={t("videoPage.attention")}
         value={
           engagedAttentionBackend(status)
-            ? formatResolvedValue("attention_backend", engagedAttentionBackend(status))
-            : "Native SDPA"
+            ? formatResolvedValue("attention_backend", engagedAttentionBackend(status), t)
+            : t("videoPage.nativeSdpa")
         }
       />
     </div>
@@ -868,15 +871,15 @@ function reportLoadFailure(failure: unknown, fallback: string): void {
     return;
   }
   if (text && isPrecisionRefusal(text)) {
-    toast.error(PRECISION_REFUSAL_TITLE, { description: text });
+    toast.error(translate(PRECISION_REFUSAL_TITLE_KEY), { description: text });
     return;
   }
   if (isGuardrailInstallRefusal(text)) {
     // Owner only: the install writes into Studio's own environment.
-    toast.error(COSMOS_GUARDRAIL_TITLE, {
+    toast.error(translate("videoPage.cosmosGuardrailRequired"), {
       description: text,
       action: isAccountOwner()
-        ? { label: "Install guardrail", onClick: () => void installCosmosGuardrail() }
+        ? { label: translate("videoPage.installGuardrail"), onClick: () => void installCosmosGuardrail() }
         : undefined,
     });
     return;
@@ -884,24 +887,23 @@ function reportLoadFailure(failure: unknown, fallback: string): void {
   modelErrorToast(text || fallback);
 }
 
-const COSMOS_GUARDRAIL_TITLE = "The Cosmos safety checker needs cosmos-guardrail";
-
 async function installCosmosGuardrail(): Promise<void> {
   const id = "cosmos-guardrail-install";
-  toast.loading("Installing cosmos-guardrail", {
+  toast.loading(translate("videoPage.installingCosmosGuardrail"), {
     id,
-    description: "Adding NVIDIA's guardrail package to Studio's environment. Nothing already installed changes.",
+    description: translate("videoPage.cosmosGuardrailInstallingHint"),
   });
   try {
     const result = await runGuardrailInstall(
       startCosmosGuardrailInstall,
       fetchCosmosGuardrailStatus,
       (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      { t: translate },
     );
-    if (result.ok) toast.success("cosmos-guardrail installed", { id, description: result.message });
-    else toast.error("Could not install cosmos-guardrail", { id, description: result.message });
+    if (result.ok) toast.success(translate("videoPage.cosmosGuardrailInstalled"), { id, description: result.message });
+    else toast.error(translate("videoPage.couldNotInstallCosmosGuardrail"), { id, description: result.message });
   } catch (err) {
-    toast.error("Could not install cosmos-guardrail", { id, description: failureMessage(err) });
+    toast.error(translate("videoPage.couldNotInstallCosmosGuardrail"), { id, description: failureMessage(err) });
   }
 }
 
@@ -975,11 +977,13 @@ function ReferenceVideoTrimStatus({
   end: number | null;
   sourceDuration?: number;
 }) {
+  const t = useT();
   const feedback = referenceVideoTrimFeedback(
     label,
     start,
     end,
     sourceDuration,
+    t,
   );
   return (
     <p
@@ -1038,7 +1042,9 @@ const VideoStripTile = memo(function VideoStripTile({
   cueEdge: StripDropCue["edge"] | null;
   actions: VideoStripTileActionsBox;
 }) {
+  const t = useT();
   const id = video.id;
+  const conditioningLabel = CONDITIONING_LABELS[video.conditioning ?? ""];
   return (
     <div
       data-clip-id={id}
@@ -1080,7 +1086,7 @@ const VideoStripTile = memo(function VideoStripTile({
         {/* A terse caption strip so cards read at a glance. Left/bottom padding clears the rounded
             corner and the selection border. */}
         <span className="relative z-10 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1 pt-2 text-left text-ui-9 font-medium leading-none text-white">
-          {clipMeta(video)}
+          {clipMeta(video, t)}
         </span>
         {selected && (
           <span className="pointer-events-none absolute inset-0 z-20 rounded-lg border border-border bg-white/35 dark:border-[rgb(255_255_255_/_calc(0.25*var(--contrast-edge-gain,1)))] dark:bg-white/20" />
@@ -1090,10 +1096,8 @@ const VideoStripTile = memo(function VideoStripTile({
       <TooltipContent className="max-w-xs">
         {video.prompt}
         <span className="mt-0.5 block opacity-70">
-          seed {video.seed} - {clipMeta(video)}
-          {CONDITIONING_LABELS[video.conditioning ?? ""]
-            ? ` - ${CONDITIONING_LABELS[video.conditioning ?? ""]}`
-            : ""}
+          {t("videoPage.clipCaption", { seed: video.seed, metadata: clipMeta(video, t) })}
+          {conditioningLabel ? ` - ${t(conditioningLabel)}` : ""}
         </span>
       </TooltipContent>
       </Tooltip>
@@ -1133,8 +1137,10 @@ function RecipePopover({
   onRestore: (video: GalleryVideo) => void;
   active: boolean;
 }) {
+  const t = useT();
   // PopoverContent portals to body, so the inert page wrapper cannot contain it.
   const [open, setOpen] = useState(false);
+  const conditioningLabel = CONDITIONING_LABELS[video.conditioning ?? ""];
   useEffect(() => {
     if (!active) setOpen(false);
   }, [active]);
@@ -1143,7 +1149,7 @@ function RecipePopover({
       <PopoverTrigger asChild>
         <Button size="sm" variant="ghost" className="gap-1.5">
           <HugeiconsIcon icon={InformationCircleIcon} className="size-4" />
-          Recipe
+          {t("videoPage.recipe")}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -1153,65 +1159,65 @@ function RecipePopover({
         className="flex max-h-[var(--radix-popover-content-available-height)] w-80 flex-col gap-0 overflow-hidden p-0"
       >
         <div className="shrink-0 border-b border-border/60 px-4 py-2.5">
-          <p className="text-sm font-semibold">Generation settings</p>
+          <p className="text-sm font-semibold">{t("videoPage.generationSettings")}</p>
           <p className="text-ui-11 text-muted-foreground">{formatTimestamp(video.created_at)}</p>
         </div>
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-3 text-xs">
-          <RecipeRow label="Prompt" value={video.prompt} wrap />
+          <RecipeRow label={t("videoPage.prompt")} value={video.prompt} wrap />
           {video.negative_prompt ? (
-            <RecipeRow label="Negative" value={video.negative_prompt} wrap />
+            <RecipeRow label={t("videoPage.negative")} value={video.negative_prompt} wrap />
           ) : null}
-          {video.model ? <RecipeRow label="Model" value={video.model} /> : null}
-          {CONDITIONING_LABELS[video.conditioning ?? ""] ? (
+          {video.model ? <RecipeRow label={t("videoPage.model")} value={video.model} /> : null}
+          {conditioningLabel ? (
             <RecipeRow
-              label="Source"
-              value={CONDITIONING_LABELS[video.conditioning ?? ""]}
+              label={t("videoPage.source")}
+              value={t(conditioningLabel)}
             />
           ) : null}
           {/* The load-time build, all ENGAGED values, so a saved clip can never be labelled with a
               precision that did not run. */}
           {video.gguf_filename ? (
-            <RecipeRow label="File" value={video.gguf_filename} mono />
+            <RecipeRow label={t("videoPage.file")} value={video.gguf_filename} mono />
           ) : null}
           {video.transformer_quant ? (
-            <RecipeRow label="Quant" value={video.transformer_quant} />
+            <RecipeRow label={t("videoPage.quant")} value={video.transformer_quant} />
           ) : null}
           {video.text_encoder_quant ? (
-            <RecipeRow label="TE quant" value={video.text_encoder_quant} />
+            <RecipeRow label={t("videoPage.teQuant")} value={video.text_encoder_quant} />
           ) : null}
           {video.baked_loras?.length ? (
-            <RecipeRow label="Baked" value={video.baked_loras.join(", ")} wrap />
+            <RecipeRow label={t("videoPage.baked")} value={video.baked_loras.join(", ")} wrap />
           ) : null}
           {video.memory_mode ? (
             <RecipeRow
-              label="Memory"
+              label={t("videoPage.memory")}
               value={
                 video.offload_policy && video.offload_policy !== "none"
-                  ? `${video.memory_mode} (${video.offload_policy} offload)`
+                  ? t("videoPage.recipeMemoryOffload", { mode: video.memory_mode, offload: video.offload_policy })
                   : video.memory_mode
               }
             />
           ) : null}
-          <RecipeRow label="Size" value={`${video.width} × ${video.height}`} />
-          <RecipeRow label="Frames" value={`${video.num_frames} @ ${video.fps} fps`} />
-          <RecipeRow label="Duration" value={`${video.duration_s.toFixed(2)}s`} />
-          <RecipeRow label="Steps" value={String(video.steps)} />
-          <RecipeRow label="Guidance" value={String(video.guidance)} />
+          <RecipeRow label={t("videoPage.size")} value={`${video.width} × ${video.height}`} />
+          <RecipeRow label={t("videoPage.frames")} value={t("videoPage.recipeFrames", { frames: video.num_frames, fps: video.fps })} />
+          <RecipeRow label={t("videoPage.duration")} value={t("videoPage.secondsCompact", { seconds: video.duration_s.toFixed(2) })} />
+          <RecipeRow label={t("videoPage.steps")} value={String(video.steps)} />
+          <RecipeRow label={t("videoPage.guidance")} value={String(video.guidance)} />
           {video.flow_shift != null ? (
             <RecipeRow
-              label="Shift"
+              label={t("videoPage.shift")}
               value={
                 video.audio_flow_shift != null
-                  ? `${video.flow_shift} video / ${video.audio_flow_shift} audio`
+                  ? t("videoPage.recipeFlowShifts", { video: video.flow_shift, audio: video.audio_flow_shift })
                   : String(video.flow_shift)
               }
             />
           ) : null}
-          <RecipeRow label="Seed" value={String(video.seed)} mono />
+          <RecipeRow label={t("videoPage.seed")} value={String(video.seed)} mono />
         </div>
         <div className="shrink-0 border-t border-border/60 px-3 py-2.5">
           <Button size="sm" className="w-full gap-1.5" onClick={() => onRestore(video)}>
-            Restore these settings
+            {t("videoPage.restoreTheseSettings")}
           </Button>
         </div>
       </PopoverContent>
@@ -1324,6 +1330,7 @@ export function VideoPage({
   active?: boolean;
   onInitialReady?: () => void;
 }) {
+  const t = useT();
   const hardware = useHardwareInfo();
   // Only offered: the generator still gates on the backend's own verdict alone.
   const fullInstall = useFullInstallBringsVideo();
@@ -1356,7 +1363,7 @@ export function VideoPage({
     return (
       <VideoGate>
         <Spinner className="size-5" />
-        <span>Checking this machine for video support...</span>
+        <span>{t("videoPage.checkingThisMachineForVideoSupport")}</span>
       </VideoGate>
     );
   }
@@ -1371,14 +1378,14 @@ export function VideoPage({
         />
         <p className="max-w-sm text-balance">
           {offerFullInstall
-            ? "Video generation was left out of this install (Chat only). Upgrade to the full install to add it."
+            ? t("videoPage.chatOnlyUpgradeHint")
             : (hardware.videoUnsupportedMessage ??
-              "Video generation is not supported on this machine.")}
+              t("videoPage.hardwareUnsupported"))}
         </p>
         {offerFullInstall && fullInstall && (
           <>
             <Button size="sm" onClick={() => setFullInstallOpen(true)}>
-              Upgrade to full install
+              {t("videoPage.upgradeToFullInstall")}
             </Button>
             <FullInstallDialog
               open={fullInstallOpen}
@@ -1403,6 +1410,7 @@ export function VideoPage({
 /** Kept up for as long as Developer mode is what lets this host render: nothing else on the page
  *  says the clip is about to run on the CPU. */
 function VideoCpuExperimentalBanner() {
+  const t = useT();
   return (
     <div
       role="status"
@@ -1411,9 +1419,7 @@ function VideoCpuExperimentalBanner() {
     >
       <HugeiconsIcon icon={Alert02Icon} strokeWidth={1.75} className="mt-px size-3.5 shrink-0" />
       <span>
-        <span className="font-medium">CPU (experimental).</span> No supported GPU was found, so
-        Developer mode runs video on the CPU. A clip may take hours, use large amounts of RAM and
-        freeze the system. Turn it off in Settings, General, Developer mode.
+        <span className="font-medium">{t("videoPage.cpuExperimental")}</span>{" "}{t("videoPage.cpuExperimentalHint")}
       </span>
     </div>
   );
@@ -1569,7 +1575,7 @@ function VideoGenerator({
   // Background tabs clamp setInterval, so returning fires one immediate poll.
   const genVisibilityListener = useRef<(() => void) | null>(null);
   const [status, setStatus] = useState<VideoStatus | null>(null);
-  const { familyOverride, setFamilyOverride, familySelect, opaqueKind, selectorModelId } = useFamilyOverride(status, status?.supported_families);
+  const { familyOverride, setFamilyOverride, familySelect, opaqueKind, selectorModelId } = useFamilyOverride(status, status?.supported_families, t);
   // Controlled so the body-portaled selector force-closes when off-tab.
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [pageMode, setPageMode] = useState<"create" | "restyle" | "train">("create");
@@ -1584,7 +1590,7 @@ function VideoGenerator({
   const [trainFamilyName, setTrainFamilyName] = useState("flux.1");
   const [trainBaseChoice, setTrainBaseChoice] = useState("");
   const navigateToImages = useNavigate();
-  const tourSteps = useMemo(() => buildVideoTourSteps({ pageMode: pageMode === "train" ? "train" : "create" }), [pageMode]);
+  const tourSteps = useMemo(() => buildVideoTourSteps({ pageMode: pageMode === "train" ? "train" : "create", t }), [pageMode, t]);
   const [pendingH3Load, setPendingH3Load] = useState<PendingH3Load | null>(null);
   const tour = useGuidedTourController({
     id: "video",
@@ -1818,7 +1824,7 @@ function VideoGenerator({
   const dropContinuationClip = useCallback((why: string) => {
     if (!liveInputs.current.continuationClip) return;
     setContinuationClip(null);
-    toast.info(`Removed the clip to continue: ${why}`);
+    toast.info(translate("videoPage.removedContinuationClip", { reason: why }));
   }, []);
   useEffect(() => {
     if (status?.loaded && !supportsContinuation) setContinuationClip(null);
@@ -2446,17 +2452,17 @@ function VideoGenerator({
   const handleDownload = useCallback(
     async (src: string, video: GalleryVideo, format: "mp4" | "webm" | "gif") => {
       const toastId =
-        format === "mp4" ? null : toast.loading(`Converting to ${format.toUpperCase()}…`);
+        format === "mp4" ? null : toast.loading(translate("videoPage.convertingToFormat", { format: format.toUpperCase() }));
       try {
         const savedFileName = await downloadVideo(src, video, format);
         if (toastId !== null) toast.dismiss(toastId);
         if (savedFileName !== undefined) {
-          toast.success("Video saved", { description: savedFileName });
+          toast.success(translate("videoPage.videoSaved"), { description: savedFileName });
         }
       } catch (err) {
         if (toastId !== null) toast.dismiss(toastId);
         if (isDownloadCancelled(err)) return;
-        toast.error("Could not save video", {
+        toast.error(translate("videoPage.couldNotSaveVideo"), {
           description: err instanceof Error ? err.message : undefined,
         });
       }
@@ -2473,7 +2479,7 @@ function VideoGenerator({
         try {
           url = await fetchGalleryVideoSignedUrl(video.id);
         } catch (err) {
-          toast.error("Could not save video", {
+          toast.error(translate("videoPage.couldNotSaveVideo"), {
             description: err instanceof Error ? err.message : undefined,
           });
           return;
@@ -2523,7 +2529,7 @@ function VideoGenerator({
         await deleteGalleryVideo(id);
       } catch (err) {
         pendingShelfMutations.current -= 1;
-        toast.error(err instanceof Error ? err.message : "Failed to delete video");
+        toast.error(err instanceof Error ? err.message : translate("videoPage.failedToDeleteVideo"));
         return;
       }
       dropFromStrip(id, true);
@@ -2610,7 +2616,7 @@ function VideoGenerator({
         // One queue: the server stamps `pinned_at` when it runs, so concurrent requests could reorder.
         await serializeById("video-pin", () => setGalleryVideoFlags(id, { pinned }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to pin video");
+        toast.error(err instanceof Error ? err.message : translate("videoPage.failedToPinVideo"));
         // Roll back only while this is still the user's latest intent.
         if (pinAttempt.current.get(id) === attempt) {
           pinAttempt.current.delete(id);
@@ -2666,7 +2672,7 @@ function VideoGenerator({
           return out;
         });
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to move video");
+        toast.error(err instanceof Error ? err.message : translate("videoPage.failedToMoveVideo"));
         stripEpoch.current += 1;
         const epoch = stripEpoch.current;
         try {
@@ -2689,7 +2695,7 @@ function VideoGenerator({
         await setGalleryVideoFlags(id, { archived: true });
       } catch (err) {
         pendingShelfMutations.current -= 1;
-        toast.error(err instanceof Error ? err.message : "Failed to archive video");
+        toast.error(err instanceof Error ? err.message : translate("videoPage.failedToArchiveVideo"));
         return;
       }
       galleryCache.archived.add(id);
@@ -2704,7 +2710,7 @@ function VideoGenerator({
           }}
           className="w-full cursor-pointer text-left"
         >
-          You can view archived videos in Settings
+          {translate("videoPage.youCanViewArchivedVideosInSettings")}
         </button>,
         { closeButton: true },
       );
@@ -2753,7 +2759,7 @@ function VideoGenerator({
       setSelectedId(null);
       setClearConfirmOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to clear gallery");
+      toast.error(err instanceof Error ? err.message : translate("videoPage.failedToClearGallery"));
     } finally {
       setClearingGallery(false);
     }
@@ -2771,7 +2777,7 @@ function VideoGenerator({
       if (video.conditioning === "restyle") {
         setRestyleRecipe({ prompt: video.prompt, seed: String(video.seed) });
         setPageMode("restyle");
-        toast.success("Settings restored. Add the source clip again to reproduce this clip.");
+        toast.success(translate("videoPage.restoreRestyleSettings"));
         return;
       }
       setPrompt(video.prompt);
@@ -2830,12 +2836,12 @@ function VideoGenerator({
       const conditioned = CONDITIONING_INPUTS[video.conditioning ?? ""];
       toast.success(
         conditioned
-          ? `Settings restored. Add ${conditioned} again to reproduce this clip.`
-          : "Settings restored to inputs",
+          ? translate("videoPage.settingsRestoredAddInput", { input: translate(conditioned) })
+          : translate("videoPage.settingsRestoredToInputs"),
       );
       const reloadModel = recipeModelToReload(video, restoreStatusRef.current, ggufQuantLabel);
       if (reloadModel) {
-        toast.info(`This clip was made with ${reloadModel}`, { description: recipeModelReloadNote(video, "clip") });
+        toast.info(translate("videoPage.clipGeneratedWithModel", { model: reloadModel }), { description: recipeModelReloadNote(video, "clip", translate) });
       }
     },
     [sizeLimits, durationOptions, fps, fpsOptions, durationTargets, frameStep, frameOffset, minFrames, maxFrames, setPickedFps, statusKnown],
@@ -2970,7 +2976,7 @@ function VideoGenerator({
     (failure: unknown, code?: string | null): boolean => {
       const attempt = lastLoadAttempt.current;
       if (!attempt || !shouldOfferLoadAnyway({ code, failure, overrideSent: attempt.overrideSent })) return false;
-      offerLoadAnyway(failureMessage(failure) || "Failed to load model", attempt.retry);
+      offerLoadAnyway(failureMessage(failure) || translate("videoPage.failedToLoadModel"), attempt.retry);
       return true;
     },
     [offerLoadAnyway],
@@ -2995,7 +3001,7 @@ function VideoGenerator({
         setStatusIfNewest(ticket, loaded);
         const evicted = pendingEvicted.current;
         pendingEvicted.current = [];
-        toast.success("Model loaded", evictedToastOptions(evicted));
+        toast.success(translate("videoPage.modelLoaded"), evictedToastOptions(evicted));
         setBusy(null);
         quantRevert.current?.commitRecipeClaim?.();
         quantRevert.current = null;
@@ -3005,7 +3011,7 @@ function VideoGenerator({
       if (p.phase === "error") {
         pendingEvicted.current = [];
         dismissLoadToast();
-        if (!offerLoadAnywayFor(p.error, p.error_code)) reportLoadFailure(p.error, "Failed to load model");
+        if (!offerLoadAnywayFor(p.error, p.error_code)) reportLoadFailure(p.error, translate("videoPage.failedToLoadModel"));
         setBusy(null);
         if (quantRevert.current) {
           revertPick(quantRevert.current);
@@ -3467,7 +3473,7 @@ function VideoGenerator({
         setCanReapply(prevCanReapply);
         lastLoadRevert.current = null;
         dismissLoadToast();
-        if (!offerLoadAnywayFor(err)) reportLoadFailure(err, "Failed to start load");
+        if (!offerLoadAnywayFor(err)) reportLoadFailure(err, translate("videoPage.failedToStartLoad"));
         setBusy(null);
         void refreshStatus().finally(() => setFailedLoadReseed((n) => n + 1));
         return settle(false);
@@ -3717,7 +3723,7 @@ function VideoGenerator({
             hfToken: hfApiToken(getHfToken()),
           }),
         onAmbiguous: () =>
-          toast.error("Pick a quantization for this model to load it"),
+          toast.error(translate("videoPage.pickQuantization")),
         onResolved: (filename) => {
           quantRevert.current = revert;
           setQuant(quantHint ?? filename);
@@ -4060,7 +4066,7 @@ function VideoGenerator({
       }
       // The backend gates loads to unsloth/* repos, the family bases, or on-device paths.
       if (!pipelineTarget.onDevice && !id.toLowerCase().startsWith("unsloth/")) {
-        toast.error("Only unsloth or on-device video models can be loaded here");
+        toast.error(translate("videoPage.unsupportedVideoModel"));
         abandonPick();
         return;
       }
@@ -4135,12 +4141,12 @@ function VideoGenerator({
   const handleDeployVideoAdapter = useCallback(
     (args: AdapterDeployRequest) => {
       if (busy !== null) {
-        toast.error("Finish the current model load before deploying the adapter.");
+        toast.error(translate("videoPage.loadBeforeDeploy"));
         return;
       }
       const loraId = trainedLoraId(args.catalogPath);
       if (!loraId || !args.baseRepo) {
-        toast.error("Could not resolve the trained adapter or its base model.");
+        toast.error(translate("videoPage.adapterResolutionFailed"));
         return;
       }
       setPageMode("create");
@@ -4211,7 +4217,7 @@ function VideoGenerator({
         // Restored tracking means the compensating unload failed and the load still runs.
         return !loadTrackingRestored.current;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to unload model");
+        toast.error(err instanceof Error ? err.message : translate("videoPage.failedToUnloadModel"));
         void refreshStatus();
         return false;
       }
@@ -4231,8 +4237,8 @@ function VideoGenerator({
   const handleCancelLoad = useCallback(async () => {
     const wasLoading = busy === "loading";
     if (await handleUnload()) {
-      toast.info("Stopped loading the model", {
-        description: "Anything already downloaded stays cached, so loading it again resumes.",
+      toast.info(translate("videoPage.stoppedLoadingTheModel"), {
+        description: translate("videoPage.cancelLoadHint"),
       });
       return;
     }
@@ -4329,21 +4335,22 @@ function VideoGenerator({
 
   const handleGenerate = useCallback(async () => {
     if (!prompt.trim()) {
-      toast.error("Prompt is empty");
+      toast.error(translate("videoPage.promptIsEmpty"));
       return;
     }
     if (supportsReferences && referenceImages.length === 0 && referenceVideos.length === 0) {
-      toast.error("Add a reference picture or video for this checkpoint");
+      toast.error(translate("videoPage.referenceRequired"));
       return;
     }
     for (const [index, entry] of referenceVideos.entries()) {
       const start = entry.trimStartSeconds;
       const end = entry.trimEndSeconds;
       const trimError = referenceVideoTrimError(
-        `Video ${index + 1}`,
+        translate("videoPage.referenceVideo", { number: index + 1 }),
         start,
         end,
         entry.video.durationSeconds,
+        translate,
       );
       if (trimError) {
         toast.error(trimError);
@@ -4351,7 +4358,7 @@ function VideoGenerator({
       }
     }
     const stagedClip = supportsContinuation ? continuationClip : null;
-    const lengthError = stagedClip ? continuationLengthError(numFrames) : null;
+    const lengthError = stagedClip ? continuationLengthError(numFrames, translate) : null;
     if (lengthError) {
       toast.error(lengthError);
       return;
@@ -4361,7 +4368,7 @@ function VideoGenerator({
     if (seed.trim()) {
       const n = Number(seed);
       if (!Number.isInteger(n) || n < 0 || n > Number.MAX_SAFE_INTEGER) {
-        toast.error("Seed must be a non-negative integer");
+        toast.error(translate("videoPage.seedMustBeANonNegativeInteger"));
         return;
       }
       resolvedSeed = n;
@@ -4505,44 +4512,44 @@ function VideoGenerator({
     <>
       <AdvancedSelect {...familySelect} badge={<ResolvedBadge status={status} controlKey="family_override" />} />
       <AdvancedSelect
-        label="Memory"
-        hint="auto measures free VRAM. fast keeps everything resident. balanced streams the transformer. low_vram also streams the text encoders and tiles the VAE decode (lowest VRAM, slowest)."
+        label={t("videoPage.memory")}
+        hint={t("videoPage.memoryModeHint")}
         badge={<ResolvedBadge status={status} controlKey="memory_mode" />}
         value={memoryMode}
         onValueChange={(v) => setMemoryMode(v as typeof memoryMode)}
         options={[
-          ["auto", "Auto"],
-          ["fast", "Fast (resident)"],
-          ["balanced", "Balanced"],
-          ["low_vram", "Low VRAM"],
+          ["auto", t("videoPage.auto")],
+          ["fast", t("videoPage.fastResident")],
+          ["balanced", t("videoPage.balanced")],
+          ["low_vram", t("videoPage.lowVram")],
         ]}
       />
       <AdvancedSelect
-        label="Speed"
-        hint="Auto compiles every model at load: a clip takes minutes to denoise, so the one-time compile always pays for itself within a single run. eager = fused kernels, no compile. max adds TF32 + fused QKV, plus the step cache on 20+ step models."
+        label={t("videoPage.speed")}
+        hint={t("videoPage.speedModeHint")}
         badge={<ResolvedBadge status={status} controlKey="speed_mode" />}
         value={speedMode}
         onValueChange={(v) => setSpeedMode(v as typeof speedMode)}
         options={[
-          ["auto", "Auto"],
-          ["off", "Off (bit-exact)"],
-          ["eager", "Eager"],
-          ["default", "Default (compile)"],
-          ["max", "Max"],
+          ["auto", t("videoPage.auto")],
+          ["off", t("videoPage.offBitExact")],
+          ["eager", t("videoPage.eager")],
+          ["default", t("videoPage.defaultCompile")],
+          ["max", t("videoPage.max")],
         ]}
       />
       {/* The dense transformer_quant fast path engages only on a full-pipeline load, so gate the
           control and otherwise show why it is unavailable. */}
       {!status?.loaded || status.model_kind === "pipeline" ? (
         <AdvancedSelect
-          label="Precision"
-          hint="How the model computes. Auto picks per model and GPU: usually INT8 (or FP8 where the card has it), quantising the transformer onto low-precision tensor cores, but it keeps plain bf16 for models where quantising was measured as no faster or visibly different, and when the device or memory plan can't take it, so Auto is not always the fastest choice. The header reports what Auto picked. Off always runs bf16."
+          label={t("videoPage.precision")}
+          hint={t("videoPage.precisionHint")}
           badge={<ResolvedBadge status={status} controlKey="transformer_quant" />}
           value={transformerQuant}
           onValueChange={(v) => setTransformerQuant(v as typeof transformerQuant)}
           options={[
-            ["auto", "Auto (per model and GPU)"],
-            ["none", "Off (bf16)"],
+            ["auto", t("videoPage.autoPerModelAndGpu")],
+            ["none", t("videoPage.offBf16")],
             // Low-precision schemes need dense tensor cores, which Mac or CPU-only hosts lack.
             ...(hostOffersDensePrecision(hostClass)
               ? withPrecisionDenials(
@@ -4563,23 +4570,23 @@ function VideoGenerator({
       ) : (
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-            Precision
+            {t("videoPage.precision")}
           </span>
-          <span className="text-xs text-muted-foreground/60">Full-pipeline models only</span>
+          <span className="text-xs text-muted-foreground/60">{t("videoPage.fullPipelineModelsOnly")}</span>
         </div>
       )}
       <AdvancedSelect
-        label="Text encoder precision"
-        hint={`Shrinks the text encoder to save memory, at some cost to quality. Default lets the model choose, which can be its hosted quantized encoder; pick Dense (bf16) to pin the released encoder. FP8 (storage) is the safe pick and the only one that works with CPU offload. FP8 (compute) needs an RTX 40 series or newer.${nvfp4Diffusion ? " NVFP4 is the smallest." : ""} Restoring a clip's settings restores the precision it ran with. The loaded build below reports what was applied.`}
+        label={t("videoPage.textEncoderPrecision")}
+        hint={t("videoPage.textEncoderPrecisionHint", { nvfp4: nvfp4Diffusion ? ` ${t("videoPage.nvfp4IsTheSmallest")}` : "" })}
         badge={<ResolvedBadge status={status} controlKey="text_encoder_quant" />}
         value={textEncoderQuant}
         onValueChange={(v) => setTextEncoderQuant(v as typeof textEncoderQuant)}
         options={withNvfp4Option(
           [
-            ["auto", "Default"],
-            ["none", "Dense (bf16)"],
-            ["fp8", "FP8 (storage)"],
-            ["fp8_dynamic", "FP8 (compute)"],
+            ["auto", t("videoPage.default")],
+            ["none", t("videoPage.denseBf16")],
+            ["fp8", t("videoPage.fp8Storage")],
+            ["fp8_dynamic", t("videoPage.fp8Compute")],
             ["int8", "INT8"],
             ["nvfp4", "NVFP4"],
           ] as SelectOption[],
@@ -4587,35 +4594,35 @@ function VideoGenerator({
         )}
       />
       <AdvancedSelect
-        label="Attention"
-        hint={ATTENTION_SELECT_HINT}
+        label={t("videoPage.attention")}
+        hint={attentionSelectHint(t)}
         badge={<ResolvedBadge status={status} controlKey="attention_backend" />}
         value={attentionBackend}
         onValueChange={(v) => setAttentionBackend(v as typeof attentionBackend)}
         options={[
-          ["auto", "Auto"],
-          ["native", "Native SDPA"],
+          ["auto", t("videoPage.auto")],
+          ["native", t("videoPage.nativeSdpa")],
           ["cudnn", "cuDNN"],
           ["flash3", "FlashAttention 3"],
           ["sage", "SageAttention (INT8)"],
         ]}
       />
       <AdvancedSelect
-        label={INT8_ATTENTION_LABEL}
-        hint={INT8_ATTENTION_HINT}
+        label={int8AttentionLabel(t)}
+        hint={int8AttentionHint(t)}
         badge={<ResolvedBadge status={status} controlKey="int8_attention" />}
         value={int8Attention}
         onValueChange={(v) => setInt8Attention(v as Int8AttentionChoice)}
-        options={INT8_ATTENTION_OPTIONS}
+        options={int8AttentionOptions(t)}
       />
       {gpuChoices.length > 0 && (
         <AdvancedSelect
-          label="GPU"
-          hint={`Which card this model loads on. Auto starts on whichever device torch is pointing at, which on a mixed box is not necessarily the largest, and on a computer with several GPUs may put the text encoder, or a copy of the model for the guidance pass, on a second card. Picking a card keeps the whole model on that card. Multi-GPU means the cards inside this one computer: using two machines (for example two DGX Sparks) for one clip is not part of this release. ${MULTI_GPU_BATCH_NOTE}`}
+          label={t("videoPage.gpu")}
+          hint={t("videoPage.gpuHint", { batchNote: multiGpuBatchNote(t) })}
           value={selectedGpu}
           onValueChange={setSelectedGpu}
           options={[
-            ["auto", "Auto"],
+            ["auto", t("videoPage.auto")],
             ...gpuChoices.map(
               (d) =>
                 [
@@ -4627,27 +4634,27 @@ function VideoGenerator({
         />
       )}
       <AdvancedSelect
-        label="Step cache"
-        hint="Static skip extrapolates middle steps on a fixed schedule (12+ steps) and keeps the compile and CUDA graph; Wan2.2 A14B and LTX-2 run uncached. Auto uses it for text-to-video (no keyframes or references), at or above the step count it was measured at, on Wan2.2 TI2V 5B on every speed tier but Off/Eager, and on HunyuanVideo 1.5 and MiniMax-H3 on Max only. First-Block-Cache reuses the transformer tail across steps (larger quality cost); Auto turns it on for other many-step models on Max only. UNSLOTH_DIFFUSION_AUTO_STEP_SKIP=0 stops Auto from picking Static skip."
+        label={t("videoPage.stepCache")}
+        hint={t("videoPage.stepCacheHint")}
         badge={<ResolvedBadge status={status} controlKey="transformer_cache" />}
         value={transformerCache}
         onValueChange={(v) => setTransformerCache(v as typeof transformerCache)}
         options={[
-          ["auto", "Auto"],
-          ["off", "Off"],
+          ["auto", t("videoPage.auto")],
+          ["off", t("videoPage.off")],
           ["fbcache", "First-Block-Cache"],
-          ["static", "Static skip"],
+          ["static", t("videoPage.staticSkip")],
         ]}
       />
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          Live preview
-          <InfoHint>Show a rough preview of the first frame while the clip denoises. Costs no measurable speed and never changes the final video.</InfoHint>
+          {t("videoPage.livePreview")}
+          <InfoHint>{t("videoPage.livePreviewHint")}</InfoHint>
         </span>
         <Switch
           checked={livePreview}
           onCheckedChange={(on) => setLivePreviewOff(!on)}
-          aria-label="Live preview"
+          aria-label={t("videoPage.livePreview")}
         />
       </div>
       <LoadedBuildSummary status={status} />
@@ -4672,14 +4679,13 @@ function VideoGenerator({
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Clear all videos?</AlertDialogTitle>
+            <AlertDialogTitle>{t("videoPage.clearGalleryTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes every generated video from the gallery. This action cannot
-              be undone.
+              {t("videoPage.clearGalleryWarning")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={clearingGallery}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={clearingGallery}>{t("videoPage.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={clearingGallery}
@@ -4688,7 +4694,7 @@ function VideoGenerator({
                 void handleClearAll();
               }}
             >
-              {clearingGallery ? "Clearing…" : "Clear all"}
+              {clearingGallery ? t("videoPage.clearing") : t("videoPage.clearAll")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -4701,10 +4707,9 @@ function VideoGenerator({
       >
         <DialogContent className="max-w-lg rounded-3xl">
           <DialogHeader>
-            <DialogTitle>Choose how MiniMax H3 should generate</DialogTitle>
+            <DialogTitle>{t("videoPage.chooseHowMinimaxH3ShouldGenerate")}</DialogTitle>
             <DialogDescription>
-              MiniMax H3 uses a separate denoiser for reference generation. Choose the mode you
-              want to load now. Shared components already on disk are reused.
+              {t("videoPage.h3ModeHint")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -4715,9 +4720,9 @@ function VideoGenerator({
               onClick={() => chooseH3Task("fl2va")}
             >
               <span className="grid gap-1">
-                <span className="font-medium">Text and frames</span>
+                <span className="font-medium">{t("videoPage.textAndFrames")}</span>
                 <span className="text-ui-11 font-normal leading-snug text-muted-foreground">
-                  Generate from text, with optional first and last frame images.
+                  {t("videoPage.h3TextFramesDescription")}
                 </span>
               </span>
             </Button>
@@ -4728,9 +4733,9 @@ function VideoGenerator({
               onClick={() => chooseH3Task("ref2va")}
             >
               <span className="grid gap-1">
-                <span className="font-medium">References</span>
+                <span className="font-medium">{t("videoPage.references")}</span>
                 <span className="text-ui-11 font-normal leading-snug text-muted-foreground">
-                  Generate from reference pictures, videos and audio tracks.
+                  {t("videoPage.h3ReferenceDescription")}
                 </span>
               </span>
             </Button>
@@ -4786,7 +4791,7 @@ function VideoGenerator({
               catalog={VIDEO_CATALOG}
               opaqueKind={opaqueKind}
               hubCapability="video-gen"
-              placeholder="Select video model"
+              placeholder={t("videoPage.selectVideoModel")}
               open={active && selectorOpen}
               onOpenChange={(o) => setSelectorOpen(active && o)}
             />
@@ -4801,14 +4806,14 @@ function VideoGenerator({
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label="Cancel load"
+                    aria-label={t("videoPage.cancelLoad")}
                     className="!h-[calc(34px*var(--ui-space-scale,1))] rounded-full text-xs"
                     onClick={() => void handleCancelLoad()}
                   >
-                    Cancel load
+                    {t("videoPage.cancelLoad")}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Stop loading this model</TooltipContent>
+                <TooltipContent>{t("videoPage.stopLoadingThisModel")}</TooltipContent>
               </Tooltip>
             )}
             {pageMode !== "train" && busy === "loading" && closedLoad && (
@@ -4819,27 +4824,27 @@ function VideoGenerator({
         <div className="grid h-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]">
           {pageMode !== "train" && status?.loaded && (
             <div className="pointer-events-auto col-start-1 mt-[var(--studio-chat-header-padding-top,11px)] flex h-[var(--studio-chat-control-height,34px)] min-w-0 flex-wrap content-start gap-x-3 overflow-hidden pl-4 text-ui-11 leading-[var(--studio-chat-control-height,34px)]">
-              {status.family && <StatusChip label="Family" value={status.family} />}
-              {status.engine && <StatusChip label="Engine" value={status.engine} />}
-              {status.model_kind && <StatusChip label="Kind" value={status.model_kind} />}
+              {status.family && <StatusChip label={t("videoPage.family")} value={status.family} />}
+              {status.engine && <StatusChip label={t("videoPage.engine")} value={status.engine} />}
+              {status.model_kind && <StatusChip label={t("videoPage.kind")} value={status.model_kind} />}
               {status.offload_policy && (
-                <StatusChip label="Offload" value={status.offload_policy} />
+                <StatusChip label={t("videoPage.offload")} value={status.offload_policy} />
               )}
-              {status.speed_mode && <StatusChip label="Speed" value={status.speed_mode} />}
+              {status.speed_mode && <StatusChip label={t("videoPage.speed")} value={status.speed_mode} />}
             </div>
           )}
           <div data-media-header-centre className="pointer-events-auto col-start-2 row-start-1 justify-self-center pt-[var(--studio-chat-header-padding-top,11px)]">
             <PillTabs
               dataTour="video-mode"
-              ariaLabel="Page mode"
+              ariaLabel={t("videoPage.pageMode")}
               value={pageMode}
               onValueChange={(v) => setPageMode(v as "create" | "restyle" | "train")}
               fit={true}
               className="h-[calc(34px*var(--ui-space-scale,1))] [&>button]:h-[calc(34px*var(--ui-space-scale,1))] [&>button]:px-7 @[68rem]:[&>button]:px-14 [[data-media-header-tight]_&]:[&>button]:px-4 @max-[30rem]:[&>button]:px-2.5 @max-[30rem]:[&>button>[data-pill-tab-label]]:sr-only"
               tabs={[
-                { value: "create", label: "Create", icon: <HugeiconsIcon icon={SparklesIcon} className="size-3.5" /> },
-                { value: "restyle", label: "Restyle", icon: <HugeiconsIcon icon={PaintBrush02Icon} className="size-3.5" /> },
-                { value: "train", label: "Train", icon: <HugeiconsIcon icon={TestTubeOutlineIcon} className="size-3.5" /> },
+                { value: "create", label: t("videoPage.create"), icon: <HugeiconsIcon icon={SparklesIcon} className="size-3.5" /> },
+                { value: "restyle", label: t("videoPage.restyle"), icon: <HugeiconsIcon icon={PaintBrush02Icon} className="size-3.5" /> },
+                { value: "train", label: t("videoPage.train"), icon: <HugeiconsIcon icon={TestTubeOutlineIcon} className="size-3.5" /> },
               ]}
             />
           </div>
@@ -4900,18 +4905,18 @@ function VideoGenerator({
             <div className="min-w-0 grid gap-1.5">
               <h2 className="flex items-center gap-2 font-heading text-xl font-medium leading-none text-foreground">
                 <HugeiconsIcon icon={FlimSlateIcon} className="size-[calc(18px*var(--ui-space-scale,1))] shrink-0" />
-                Create videos
+                {t("videoPage.createVideos")}
               </h2>
               <p className="text-xs leading-snug text-muted-foreground">
                 {supportsReferences
-                  ? "Generate a video from a prompt and reference pictures, videos or audio"
+                  ? t("videoPage.generateWithReferences")
                   : supportsContinuation
-                    ? "Generate a video from a prompt, animate a start frame, or continue a clip"
+                    ? t("videoPage.generateWithContinuation")
                   : supportsLastFrame
-                    ? "Generate a video from a prompt, or from a start and end frame"
+                    ? t("videoPage.generateWithStartEndFrames")
                     : supportsFirstFrame
-                      ? "Generate a video from a prompt, or animate a start frame"
-                      : "Generate a video from a prompt"}
+                      ? t("videoPage.generateWithStartFrame")
+                      : t("videoPage.generateAVideoFromAPrompt")}
               </p>
             </div>
 
@@ -4930,12 +4935,12 @@ function VideoGenerator({
             </div>
           </div>
 
-          <Field label="Prompt" hint={status?.prompt_hint || undefined}>
+          <Field label={t("videoPage.prompt")} hint={status?.prompt_hint || undefined}>
             <DeferredTextarea
               data-type-to-activate="prompt"
               rows={4}
               className={cn(PROMPT_BOX_CLASS, "min-h-32")}
-              placeholder={exampleDismissed ? undefined : VIDEO_EXAMPLE_PROMPT}
+              placeholder={exampleDismissed ? undefined : t("videoPage.examplePrompt")}
               value={prompt}
               onFocus={() => {
                 if (exampleDismissed) return;
@@ -4951,47 +4956,47 @@ function VideoGenerator({
               onChange={setNegativePrompt}
               open={negativeOpen}
               onOpenChange={setNegativeOpen}
-              hint="What to steer the video away from. Only used when guidance is above 0."
+              hint={t("videoPage.negativePromptHint")}
             />
           )}
 
           {supportsKeyframes && (
             <div className="grid gap-2" data-testid="video-keyframes">
               <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                {supportsLastFrame ? "Start and end frame" : "Start frame"}
+                {supportsLastFrame ? t("videoPage.startAndEndFrame") : t("videoPage.startFrame")}
                 <InfoHint>
                   {supportsLastFrame
-                    ? "Optional. A start frame animates that picture; an end frame makes the clip land on one; both make it travel between them. Text-to-video is what you get with neither. The start frame is stretched onto the canvas and the end frame is centre-cropped, which is how the model was conditioned."
-                    : "Optional. The clip starts on this picture and animates it (image-to-video); without one it is text-to-video. Match source picks the resolution preset closest to the picture's shape, and the picture is centre-cropped onto it."}
+                    ? t("videoPage.startEndFramesHint")
+                    : t("videoPage.startFrameHint")}
                 </InfoHint>
               </span>
               <div className={supportsLastFrame ? "grid grid-cols-2 gap-2" : "grid gap-2"}>
                 {supportsFirstFrame && (
                   <div className="grid gap-1.5">
-                    <span className="text-ui-11 text-muted-foreground/70">Start frame</span>
+                    <span className="text-ui-11 text-muted-foreground/70">{t("videoPage.startFrame")}</span>
                     <ImageDropzone
                       key={restoreGeneration}
                       value={firstFrame}
                       onChange={(next) => {
                         setFirstFrame(next);
-                        if (next) dropContinuationClip("a start frame replaces it");
+                        if (next) dropContinuationClip(t("videoPage.aStartFrameReplacesIt"));
                       }}
-                      label="Click or drop"
+                      label={t("videoPage.clickOrDrop")}
                       removeLabel="Remove start frame"
                     />
                   </div>
                 )}
                 {supportsLastFrame && (
                   <div className="grid gap-1.5">
-                    <span className="text-ui-11 text-muted-foreground/70">End frame</span>
+                    <span className="text-ui-11 text-muted-foreground/70">{t("videoPage.endFrame")}</span>
                     <ImageDropzone
                       key={restoreGeneration}
                       value={lastFrame}
                       onChange={(next) => {
                         setLastFrame(next);
-                        if (next) dropContinuationClip("an end frame replaces it");
+                        if (next) dropContinuationClip(t("videoPage.anEndFrameReplacesIt"));
                       }}
-                      label="Click or drop"
+                      label={t("videoPage.clickOrDrop")}
                       removeLabel="Remove end frame"
                     />
                   </div>
@@ -5000,8 +5005,7 @@ function VideoGenerator({
               {canvasKeyframe && !matchedResolution && canvasRefusesAspect && autoMatchSource && (
                 // Surface the same aspect-ratio rejection before Generate.
                 <p className="text-ui-11 leading-snug text-destructive">
-                  This picture is too far from square for MiniMax-H3, which was trained between
-                  1:4 and 4:1. Crop it, or pick a resolution preset to stretch it onto.
+                  {t("videoPage.h3ImageRatioWarning")}
                 </p>
               )}
             </div>
@@ -5010,13 +5014,9 @@ function VideoGenerator({
           {supportsReferences && (
             <div className="grid gap-2">
               <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                References
+                {t("videoPage.references")}
                 <InfoHint>
-                  Lock the clip to a character, style, motion, camera move or voice. Name them in
-                  the prompt by the tags below -- "use the cat from &lt;Picture 1&gt;, match the
-                  shot rhythm of &lt;Video 1&gt;" -- since order is what the model reads them by.
-                  At most 9 pictures, 3 videos and 3 audio clips, 12 in all. Audio needs a picture
-                  or a video to go with it.
+                  {t("videoPage.referenceTagHint")}
                 </InfoHint>
               </span>
 
@@ -5026,12 +5026,12 @@ function VideoGenerator({
                   // biome-ignore lint/suspicious/noArrayIndexKey: position is the reference's name
                   <div key={`picture-${index}`} className="grid gap-1">
                     <span className="text-ui-11 text-muted-foreground/70">
-                      Picture {index + 1}
+                      {t("videoPage.referencePicture", { number: index + 1 })}
                     </span>
                     <div className="relative h-24 overflow-hidden rounded-lg border border-border bg-muted/30">
                       <button
                         type="button"
-                        aria-label={`Edit crop for picture ${index + 1}`}
+                        aria-label={t("videoPage.editPictureCrop", { number: index + 1 })}
                         className="group h-full w-full overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                         onClick={() => setCropPictureIndex(index)}
                       >
@@ -5042,7 +5042,7 @@ function VideoGenerator({
                         />
                         <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-gradient-to-t from-black/80 to-transparent px-2 pb-1.5 pt-6 text-ui-11 font-medium text-white">
                           <HugeiconsIcon icon={ImageCropIcon} className="size-3.5" />
-                          Edit crop
+                          {t("videoPage.editCrop")}
                         </span>
                       </button>
                       <Tooltip>
@@ -5051,7 +5051,7 @@ function VideoGenerator({
                             type="button"
                             variant="secondary"
                             size="icon"
-                            aria-label={`Remove picture ${index + 1}`}
+                            aria-label={t("videoPage.removeReferencePicture", { number: index + 1 })}
                             className="absolute right-1.5 top-1.5 size-7 bg-background/85 shadow-sm backdrop-blur-sm"
                             onClick={() =>
                               setReferenceImages((prev) =>
@@ -5062,7 +5062,7 @@ function VideoGenerator({
                             <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent>Remove picture {index + 1}</TooltipContent>
+                        <TooltipContent>{t("videoPage.removeReferencePicture", { number: index + 1 })}</TooltipContent>
                       </Tooltip>
                     </div>
                   </div>
@@ -5070,7 +5070,7 @@ function VideoGenerator({
                 {referenceImages.length < 9 && hasReferenceRoom && (
                   <div className="grid gap-1">
                     <span className="text-ui-11 text-muted-foreground/70">
-                      Picture {referenceImages.length + 1}
+                      {t("videoPage.referencePicture", { number: referenceImages.length + 1 })}
                     </span>
                     <ImageDropzone
                       key={restoreGeneration}
@@ -5079,7 +5079,7 @@ function VideoGenerator({
                         next &&
                         setReferenceImages((prev) => [...prev, stageReferenceImage(next)])
                       }
-                      label="Add"
+                      label={t("videoPage.add")}
                       className="h-24"
                       // MiniMax-H3 references take up to 8192px and have their own crop and fit.
                       maxSide={null}
@@ -5092,11 +5092,11 @@ function VideoGenerator({
                 {referenceVideos.map((entry, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: position is the reference's name
                   <div key={`video-${index}`} className="grid gap-1">
-                    <span className="text-ui-11 text-muted-foreground/70">Video {index + 1}</span>
+                    <span className="text-ui-11 text-muted-foreground/70">{t("videoPage.referenceVideo", { number: index + 1 })}</span>
                     <ReferenceMediaPicker
                       kind="video"
                       value={entry.video}
-                      label={`Video ${index + 1}`}
+                      label={t("videoPage.referenceVideo", { number: index + 1 })}
                       onChange={(next) => {
                         const trim = defaultReferenceVideoTrim(next?.durationSeconds);
                         setReferenceVideos((prev) =>
@@ -5124,9 +5124,9 @@ function VideoGenerator({
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <div className="grid gap-1 text-ui-11 text-muted-foreground">
-                        Trim start (seconds)
+                        {t("videoPage.trimStartSeconds")}
                         <Input
-                          aria-label={`Video ${index + 1} trim start in seconds`}
+                          aria-label={t("videoPage.trimVideoStart", { number: index + 1 })}
                           type="number"
                           min={0}
                           max={entry.video.durationSeconds}
@@ -5151,9 +5151,9 @@ function VideoGenerator({
                         />
                       </div>
                       <div className="grid gap-1 text-ui-11 text-muted-foreground">
-                        Trim end (seconds)
+                        {t("videoPage.trimEndSeconds")}
                         <Input
-                          aria-label={`Video ${index + 1} trim end in seconds`}
+                          aria-label={t("videoPage.trimVideoEnd", { number: index + 1 })}
                           type="number"
                           min={0}
                           max={entry.video.durationSeconds}
@@ -5186,7 +5186,7 @@ function VideoGenerator({
                       </div>
                     </div>
                     <ReferenceVideoTrimStatus
-                      label={`Video ${index + 1}`}
+                      label={t("videoPage.referenceVideo", { number: index + 1 })}
                       start={entry.trimStartSeconds}
                       end={entry.trimEndSeconds}
                       sourceDuration={entry.video.durationSeconds}
@@ -5195,7 +5195,7 @@ function VideoGenerator({
                       kind="audio"
                       compact={true}
                       value={entry.audio}
-                      label="Replace its soundtrack (optional)"
+                      label={t("videoPage.replaceItsSoundtrackOptional")}
                       onChange={(next) =>
                         setReferenceVideos((prev) =>
                           prev.map((item, i) => (i === index ? { ...item, audio: next } : item)),
@@ -5209,7 +5209,7 @@ function VideoGenerator({
                     key={restoreGeneration}
                     kind="video"
                     value={null}
-                    label={`Add video ${referenceVideos.length + 1}`}
+                    label={t("videoPage.addReferenceVideo", { number: referenceVideos.length + 1 })}
                     onChange={(next) => {
                       if (!next) return;
                       const trim = defaultReferenceVideoTrim(next.durationSeconds);
@@ -5231,11 +5231,11 @@ function VideoGenerator({
                 {referenceAudios.map((audio, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: position is the reference's name
                   <div key={`audio-${index}`} className="grid gap-1">
-                    <span className="text-ui-11 text-muted-foreground/70">Audio {index + 1}</span>
+                    <span className="text-ui-11 text-muted-foreground/70">{t("videoPage.referenceAudio", { number: index + 1 })}</span>
                     <ReferenceMediaPicker
                       kind="audio"
                       value={audio}
-                      label={`Audio ${index + 1}`}
+                      label={t("videoPage.referenceAudio", { number: index + 1 })}
                       onChange={(next) =>
                         setReferenceAudios((prev) =>
                           next
@@ -5253,7 +5253,7 @@ function VideoGenerator({
                       key={restoreGeneration}
                       kind="audio"
                       value={null}
-                      label={`Add audio ${referenceAudios.length + 1}`}
+                      label={t("videoPage.addReferenceAudio", { number: referenceAudios.length + 1 })}
                       onChange={(next) => next && setReferenceAudios((prev) => [...prev, next])}
                     />
                   )}
@@ -5261,15 +5261,14 @@ function VideoGenerator({
 
               {referenceImages.length === 0 && referenceVideos.length === 0 && (
                 <p className="text-ui-11 leading-snug text-muted-foreground/70">
-                  This checkpoint generates from references. Add a picture or a video, or load a
-                  first/last-frame checkpoint for plain text-to-video.
+                  {t("videoPage.referenceCheckpointHint")}
                 </p>
               )}
 
               {canPickReferenceSize && (
                 <Field
-                  label="Reference detail"
-                  hint="How reference pictures are sized. Match keeps them at the clip's own pixel area. Max encodes them at 2048px for stronger identity fidelity, and rides every sampling step, so it can be several times slower."
+                  label={t("videoPage.referenceDetail")}
+                  hint={t("videoPage.referenceDetailHint")}
                 >
                   <Select
                     value={referenceImageSize}
@@ -5279,8 +5278,8 @@ function VideoGenerator({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="match">Match the clip</SelectItem>
-                      <SelectItem value="max">Max (2048px, slower)</SelectItem>
+                      <SelectItem value="match">{t("videoPage.matchTheClip")}</SelectItem>
+                      <SelectItem value="max">{t("videoPage.max2048pxSlower")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -5291,26 +5290,23 @@ function VideoGenerator({
           {supportsContinuation && (
             <div className="grid gap-2" data-testid="video-continuation">
               <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                Continue a clip
+                {t("videoPage.continueAClip")}
                 <InfoHint>
-                  Optional, and instead of a start frame. The new clip starts on 5 frames of this
-                  one and generates what happens next; describe that in the prompt. Up to 15
-                  seconds. Its frames are matched to the frame rate; Match source sizes the video to
-                  the clip's shape, and any other resolution centre-crops it.
+                  {t("videoPage.continueClipHint")}
                 </InfoHint>
               </span>
               <ReferenceMediaPicker
                 key={restoreGeneration}
                 kind="video"
                 value={continuationClip}
-                label="Clip to continue"
+                label={t("videoPage.clipToContinue")}
                 onChange={(next) => {
                   setContinuationClip(next);
                   // Live values, not the closure: an upload that finishes late holds stale ones.
                   if (next && (liveInputs.current.firstFrame || liveInputs.current.lastFrame)) {
                     setFirstFrame(null);
                     setLastFrame(null);
-                    toast.info("Removed the start frame: the clip to continue replaces it");
+                    toast.info(t("videoPage.continuationReplacesStartFrame"));
                   }
                 }}
               />
@@ -5323,26 +5319,26 @@ function VideoGenerator({
                     src={continuationClip.dataUrl}
                     className="max-h-36 w-full rounded-lg bg-black object-contain"
                   />
-                  {continuationDurationWarning(continuationClip.durationSeconds) && (
+                  {continuationDurationWarning(continuationClip.durationSeconds, t) && (
                     <p className="text-ui-11 leading-snug text-destructive">
-                      {continuationDurationWarning(continuationClip.durationSeconds)}
+                      {continuationDurationWarning(continuationClip.durationSeconds, t)}
                     </p>
                   )}
                   <Field
-                    label="Continue"
-                    hint="From its last frames picks up where the clip ends. From its first frames keeps its opening 5 frames and generates a new version of what follows."
+                    label={t("videoPage.continue")}
+                    hint={t("videoPage.continuationDirectionHint")}
                   >
                     <Select
                       value={continuationKeep}
                       onValueChange={(v) => setContinuationKeep(v as VideoContinuationKeep)}
                     >
-                      <SelectTrigger aria-label="Which end of the clip to continue from">
+                      <SelectTrigger aria-label={t("videoPage.whichEndOfTheClipToContinueFrom")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         {CONTINUATION_KEEP_OPTIONS.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                            {t(option.labelKey)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -5371,8 +5367,8 @@ function VideoGenerator({
           )}
 
           <Field
-            label="Aspect ratio"
-            hint="Pick a ratio to lock the proportions, then set the size below. Flip swaps width and height. With a keyframe or a clip to continue staged, Match source keeps its own shape."
+            label={t("videoPage.aspectRatio")}
+            hint={t("videoPage.aspectRatioHint")}
           >
             <AspectRatioSelect
               value={sourceSized ? MATCH_SOURCE : aspect}
@@ -5381,20 +5377,20 @@ function VideoGenerator({
               onFlip={flipDimensions}
               extraItems={
                 canvasSource && matchedResolution ? (
-                  <SelectItem value={MATCH_SOURCE}>Match source</SelectItem>
+                  <SelectItem value={MATCH_SOURCE}>{t("videoPage.matchSource")}</SelectItem>
                 ) : null
               }
             />
           </Field>
 
           <Field
-            label="Resolution"
-            hint={`Width and height in pixels, in steps of ${sizeLimits.multiple}. The model was trained at ${resolutionPresets.map(([w, h]) => `${w} × ${h}`).join(", ")}; other sizes keep about the same pixel count and may lower quality.`}
+            label={t("videoPage.resolution")}
+            hint={t("videoPage.resolutionHint", { multiple: sizeLimits.multiple, sizes: resolutionPresets.map(([w, h]) => `${w} × ${h}`).join(", ") })}
           >
             <div className="flex items-center gap-2">
               <DimensionSelect
                 icon={ArrowLeftRightIcon}
-                label="Width"
+                label={t("videoPage.width")}
                 value={shownSize[0]}
                 onChange={changeWidth}
                 options={dimOptions}
@@ -5402,7 +5398,7 @@ function VideoGenerator({
               />
               <DimensionSelect
                 icon={ArrowUpDownIcon}
-                label="Height"
+                label={t("videoPage.height")}
                 value={shownSize[1]}
                 onChange={changeHeight}
                 options={dimOptions}
@@ -5411,14 +5407,14 @@ function VideoGenerator({
             </div>
             {!sourceSized && !isPresetSize(videoSize[0], videoSize[1], sizeLimits) && (
               <p className="text-ui-11 leading-snug text-muted-foreground">
-                Not one of the model's trained sizes, so quality may be lower.
+                {t("videoPage.untrainedSizeWarning")}
               </p>
             )}
           </Field>
 
           <Field
-            label="Trained sizes"
-            hint="The sizes the loaded model was trained at, which give the best quality. Portrait sizes are marked."
+            label={t("videoPage.trainedSizes")}
+            hint={t("videoPage.trainedSizeHint")}
           >
             <Select
               value={trainedSizeValue(videoSize, sizeLimits, sourceSized)}
@@ -5427,14 +5423,14 @@ function VideoGenerator({
                 if (preset) applySize(preset[0], preset[1]);
               }}
             >
-              <SelectTrigger aria-label="Trained sizes">
-                <SelectValue placeholder="Choose a trained size" />
+              <SelectTrigger aria-label={t("videoPage.trainedSizes")}>
+                <SelectValue placeholder={t("videoPage.chooseATrainedSize")} />
               </SelectTrigger>
               <SelectContent>
                 {resolutionPresets.map(([w, h]) => (
                   <SelectItem key={`${w}x${h}`} value={`${w}x${h}`}>
                     {w} × {h}
-                    {h > w ? " (portrait)" : ""}
+                    {h > w ? t("videoPage.portrait") : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -5442,8 +5438,8 @@ function VideoGenerator({
           </Field>
 
           <Field
-            label="Duration"
-            hint="Clip length in seconds at the current frame rate. Valid lengths are set by the model's temporal lattice."
+            label={t("videoPage.duration")}
+            hint={t("videoPage.durationHint")}
           >
             <Select
               value={String(numFrames)}
@@ -5459,7 +5455,7 @@ function VideoGenerator({
               <SelectContent>
                 {durationOptions.map((o) => (
                   <SelectItem key={o.frames} value={String(o.frames)}>
-                    {o.seconds.toFixed(1)}s · {o.frames} frames
+                    {t("videoPage.durationChoice", { seconds: o.seconds.toFixed(1), frames: o.frames })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -5469,18 +5465,18 @@ function VideoGenerator({
           {fpsOptions == null ? (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                Frame rate
-                <InfoHint>Playback frame rate, fixed per model.</InfoHint>
+                {t("videoPage.frameRate")}
+                <InfoHint>{t("videoPage.playbackFrameRateFixedPerModel")}</InfoHint>
               </span>
               <span className="font-mono text-xs font-medium text-foreground">{fps} fps</span>
             </div>
           ) : status?.defaults?.fps_choices?.length ? (
             <Field
-              label="Frame rate"
-              hint="Frames per second the model generates and the clip plays at. Durations above follow it."
+              label={t("videoPage.frameRate")}
+              hint={t("videoPage.frameRateHint")}
             >
               <Select value={String(fps)} onValueChange={(v) => setPickedFps(Number(v))}>
-                <SelectTrigger aria-label="Frame rate">
+                <SelectTrigger aria-label={t("videoPage.frameRate")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -5494,8 +5490,8 @@ function VideoGenerator({
             </Field>
           ) : (
             <SliderField
-              label="Frame rate"
-              hint={`Frames per second the model generates and the clip plays at (${fpsOptions[0]} to ${fpsOptions[fpsOptions.length - 1]}). Durations above follow it.`}
+              label={t("videoPage.frameRate")}
+              hint={t("videoPage.frameRateRangeHint", { min: fpsOptions[0], max: fpsOptions[fpsOptions.length - 1] })}
               value={fps}
               min={fpsOptions[0]}
               max={fpsOptions[fpsOptions.length - 1]}
@@ -5505,8 +5501,8 @@ function VideoGenerator({
           )}
 
           <SliderField
-            label="Steps"
-            hint="Denoising steps. Distilled models want very few (8); the full base model wants more (40)."
+            label={t("videoPage.steps")}
+            hint={t("videoPage.stepsHint")}
             value={steps}
             min={1}
             max={100}
@@ -5515,8 +5511,8 @@ function VideoGenerator({
           />
           {status?.supports_cfg !== false && (
             <SliderField
-              label="Guidance"
-              hint="Classifier-free guidance scale. Keep low (1) for the distilled model; the base model uses real guidance (4)."
+              label={t("videoPage.guidance")}
+              hint={t("videoPage.guidanceHint")}
               value={guidance}
               min={0}
               max={20}
@@ -5526,8 +5522,8 @@ function VideoGenerator({
           )}
           {defaultFlowShift != null && (
             <SliderField
-              label="Motion shift"
-              hint="Sigma shift of the video schedule. Higher spends more of the schedule at high noise, which reads as more motion and less fine detail. MiniMax-H3 ships 12."
+              label={t("videoPage.motionShift")}
+              hint={t("videoPage.motionShiftHint")}
               value={flowShift ?? defaultFlowShift}
               min={1}
               max={30}
@@ -5537,8 +5533,8 @@ function VideoGenerator({
           )}
           {canPickAudioFlowShift && defaultAudioFlowShift != null && (
             <SliderField
-              label="Audio shift"
-              hint="Sigma shift of the audio schedule, which MiniMax-H3 runs alongside the video one. Ships at 3."
+              label={t("videoPage.audioShift")}
+              hint={t("videoPage.audioShiftHint")}
               value={audioFlowShift ?? defaultAudioFlowShift}
               min={1}
               max={30}
@@ -5547,12 +5543,12 @@ function VideoGenerator({
             />
           )}
           <Field
-            label="Seed"
-            hint="Leave empty for a fresh random seed each run."
+            label={t("videoPage.seed")}
+            hint={t("videoPage.seedHint")}
             className="pt-2"
           >
             <Input
-              placeholder="Random if empty"
+              placeholder={t("videoPage.randomIfEmpty")}
               value={seed}
               onChange={(e) => setSeed(e.target.value)}
             />
@@ -5585,7 +5581,7 @@ function VideoGenerator({
                 onClick={handleCancelGenerate}
               >
                 <Spinner className="mr-2 size-4" />
-                {stopButtonLabel({ stopping, done: null, count: 1, idle: "Cancel" })}
+                {stopping ? t("videoPage.generationStopping") : t("videoPage.cancel")}
               </Button>
             ) : (
               <>
@@ -5595,7 +5591,7 @@ function VideoGenerator({
                   onClick={handleGenerate}
                   disabled={recoveringVideo || busy !== null || !status?.loaded || !statusKnown || pendingPresetFps != null}
                 >
-                  Generate
+                  {t("videoPage.generate")}
                 </Button>
                 {status?.loaded && canReapply && (
                   <Tooltip>
@@ -5607,10 +5603,10 @@ function VideoGenerator({
                         onClick={handleReapply}
                       >
                         <HugeiconsIcon icon={Refresh01Icon} className="size-4" />
-                        Reapply
+                        {t("videoPage.reapply")}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Reload the current model with the advanced options</TooltipContent>
+                    <TooltipContent>{t("videoPage.reapplyHint")}</TooltipContent>
                   </Tooltip>
                 )}
               </>
@@ -5627,7 +5623,7 @@ function VideoGenerator({
               open={true}
               onOpenChange={(open) => !open && closeViewer()}
               title={viewerVideo.prompt || t("library.viewer.untitledVideo")}
-              meta={`Generated · ${viewerVideo.width} × ${viewerVideo.height} · ${Math.round(viewerVideo.duration_s)}s`}
+              meta={t("videoPage.generatedVideoMeta", { width: viewerVideo.width, height: viewerVideo.height, seconds: Math.round(viewerVideo.duration_s) })}
               media={true}
               noun="video"
               actions={{
@@ -5687,7 +5683,7 @@ function VideoGenerator({
               // Scaled to clip size from the preview's own aspect; the finished clip replaces it.
               <img
                 src={livePreviewSrc}
-                alt="Live preview of the first frame being generated"
+                alt={t("videoPage.livePreviewAlt")}
                 data-testid="video-live-preview"
                 style={livePreviewBox}
                 className="media-stage-shadow size-full object-contain shadow-sm"
@@ -5721,7 +5717,7 @@ function VideoGenerator({
                 {selected.has_audio && (
                   <div className="absolute left-4 top-4 flex items-center gap-1 rounded-full bg-background/80 px-2 py-1 text-ui-11 font-medium shadow-lg ring-1 ring-border backdrop-blur">
                     <HugeiconsIcon icon={Volume02Icon} className="size-3.5" />
-                    Audio
+                    {t("videoPage.audio")}
                   </div>
                 )}
                 {/* No button borders: focus returning from a menu would draw one. Keyboard focus tints instead. */}
@@ -5746,24 +5742,24 @@ function VideoGenerator({
                     <DropdownMenuTrigger asChild={true}>
                       <Button size="sm" variant="ghost" className="gap-1.5">
                         <HugeiconsIcon icon={Download01Icon} className="size-4" />
-                        Download
+                        {t("videoPage.download")}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         onClick={() => void handleDownload(selectedSrc, selected, "mp4")}
                       >
-                        MP4 (original{selected.has_audio ? ", keeps audio" : ""})
+                        {selected.has_audio ? t("videoPage.mp4OriginalAudio") : t("videoPage.mp4Original")}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => void handleDownload(selectedSrc, selected, "webm")}
                       >
-                        WebM (web embeds)
+                        {t("videoPage.webmWebEmbeds")}
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => void handleDownload(selectedSrc, selected, "gif")}
                       >
-                        GIF (preview, no audio)
+                        {t("videoPage.gifPreviewNoAudio")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -5787,15 +5783,15 @@ function VideoGenerator({
             ) : selected ? (
               <div className="flex flex-col items-center gap-3 text-muted-foreground">
                 <Spinner className="size-8" />
-                <p className="text-sm">Loading…</p>
+                <p className="text-sm">{t("videoPage.loading")}</p>
               </div>
             ) : busy === "generating" ? null : (
               <div className="flex flex-col items-center gap-3 text-muted-foreground">
                 <HugeiconsIcon icon={FlimSlateIcon} className="size-12" strokeWidth={1.5} />
                 <p className="text-sm">
                   {status?.loaded
-                    ? "Enter a prompt and hit Generate."
-                    : "Select a video model to load"}
+                    ? t("videoPage.enterAPromptAndHitGenerate")
+                    : t("videoPage.selectAVideoModelToLoad")}
                 </p>
               </div>
             )}
@@ -5820,8 +5816,8 @@ function VideoGenerator({
                     title={null}
                     message={
                       queuedVideo
-                        ? queuedVideoLabel(queuedVideo.position, queuedVideo.etaSeconds)
-                        : "Starting…"
+                        ? queuedVideoLabel(queuedVideo.position, queuedVideo.etaSeconds, t)
+                        : t("videoPage.generationStarting")
                     }
                     progressPercent={
                       !queuedVideo && genStep?.phase === "denoise" && genStep.total > 0
@@ -5829,7 +5825,7 @@ function VideoGenerator({
                         : null
                     }
                     progressLabel={
-                      !queuedVideo && genStep ? genStepLabel(genStep, Boolean(status?.has_audio)) : null
+                      !queuedVideo && genStep ? genStepLabel(genStep, Boolean(status?.has_audio), t) : null
                     }
                   />
                 </div>
@@ -5891,10 +5887,10 @@ function VideoGenerator({
                       className="btn-fill flex h-16 w-16 shrink-0 flex-col items-center justify-center gap-1 rounded-lg text-muted-foreground transition-colors hover:text-destructive"
                     >
                       <HugeiconsIcon icon={TrashIcon} className="size-4" />
-                      <span className="text-ui-9 font-medium">Clear all</span>
+                      <span className="text-ui-9 font-medium">{t("videoPage.clearAll")}</span>
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>Clear all videos</TooltipContent>
+                  <TooltipContent>{t("videoPage.clearGalleryTooltip")}</TooltipContent>
                 </Tooltip>
               )}
             </div>

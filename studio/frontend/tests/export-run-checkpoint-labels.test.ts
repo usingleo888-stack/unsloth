@@ -13,8 +13,8 @@ test("the checkpoint row truncates the name and keeps the loss", () => {
     page,
     /<span className="min-w-0 truncate">\s*\{cp\.display_name\}\s*<\/span>/,
   );
-  assert.match(page, /<span className="shrink-0 text-muted-foreground text-xs">\s*loss:/);
-  assert.match(page, /`\$\{cp\.display_name\} · loss: \$\{cp\.loss\.toFixed\(4\)\}`/);
+  assert.match(page, /<span className="shrink-0 text-muted-foreground text-xs">\s*\{t\("exportPage\.loss2"\)\}/);
+  assert.match(page, /t\("exportPage\.loss",\s*\{\s*display_name: cp\.display_name,\s*value2: cp\.loss\.toFixed\(4\)\s*\}\)/);
 });
 
 test("the training run row truncates the name and keeps the checkpoint count", () => {

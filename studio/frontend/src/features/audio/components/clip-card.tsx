@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { PauseIcon, StopIcon } from "@/lib/media-control-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -29,15 +30,17 @@ import { ArrowUpIcon, PlayIcon } from "lucide-react";
 export type ClipSendHandlers = Partial<Record<AudioWorkflowId, () => void>>;
 
 export function SendToItems({ handlers }: { handlers: ClipSendHandlers }) {
+  const t = useT();
   return AUDIO_WORKFLOWS.filter((tab) => handlers[tab.id]).map((tab) => (
     <DropdownMenuItem key={tab.id} onClick={handlers[tab.id]}>
       <HugeiconsIcon icon={tab.icon} strokeWidth={1.75} className="size-icon" />
-      {tab.label}
+      {t(`audioPage.workflowLabel.${tab.id}`)}
     </DropdownMenuItem>
   ));
 }
 
 export function ClipSendToMenu({ handlers }: { handlers: ClipSendHandlers }) {
+  const t = useT();
   if (!Object.values(handlers).some(Boolean)) return null;
   return (
     <DropdownMenuSub>
@@ -46,7 +49,7 @@ export function ClipSendToMenu({ handlers }: { handlers: ClipSendHandlers }) {
           strokeWidth={1.75}
           className="size-icon"
         />
-        Send to
+        {t("audioPage.sendTo")}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
         <SendToItems handlers={handlers} />
@@ -85,6 +88,7 @@ export function ClipCard({
   onFocused?: () => void;
   player?: ReactNode;
 }) {
+  const t = useT();
   const control = useRef<WaveformControl | null>(null);
   const [playing, setPlaying] = useState(false);
   const onPosition = useCallback(
@@ -105,8 +109,8 @@ export function ClipCard({
             variant="ghost"
             size="icon"
             className={cn(CLIP_PLAY_BUTTON, CLIP_ICON_COLUMN)}
-            title={playing ? "Pause" : "Play"}
-            aria-label={playing ? `Pause ${title}` : `Play ${title}`}
+            title={playing ? t("audioPage.pause") : t("audioPage.play")}
+            aria-label={playing ? t("audioPage.pauseNamed", { name: title }) : t("audioPage.playNamed", { name: title })}
             disabled={!src}
             onClick={() => control.current?.toggle()}
           >
@@ -139,8 +143,8 @@ export function ClipCard({
           <Button
             variant="ghost"
             size="icon-sm"
-            title="Download"
-            aria-label="Download audio clip"
+            title={t("audioPage.download")}
+            aria-label={t("audioPage.downloadAudioClip")}
             disabled={!onDownload}
             onClick={onDownload ?? undefined}
             className="rounded-full text-muted-foreground"
@@ -157,7 +161,7 @@ export function ClipCard({
             peaks={peaks}
             durationS={durationS}
             src={src}
-            label={title || "audio clip"}
+            label={title || t("audioPage.audioClip")}
             size="lg"
             hidePlay={true}
             timeAlign="end"
@@ -183,6 +187,7 @@ export function PendingClipCard({
   canStop: boolean;
   onStop: () => void;
 }) {
+  const t = useT();
   return (
     <div className={CLIPS_TOP_ROW} aria-busy="true">
       <div className="flex items-center gap-3">
@@ -216,7 +221,7 @@ export function PendingClipCard({
             className="shrink-0 hover:bg-muted"
           >
             <HugeiconsIcon icon={StopIcon} className="size-3.5" />
-            Stop
+            {t("audioPage.stop")}
           </Button>
         ) : null}
       </div>
@@ -225,7 +230,7 @@ export function PendingClipCard({
           peaks={null}
           durationS={null}
           src={null}
-          label="clip in progress"
+          label={t("audioPage.clipInProgress")}
           size="lg"
           hidePlay={true}
         />

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { loadWithStubs } from "./helpers/module-stubs.ts";
+import { englishI18nStub, loadWithStubs } from "./helpers/module-stubs.ts";
 
 type Slot = {
   value?: unknown;
@@ -314,7 +314,8 @@ function setup({ payload = { columns: ["a"] } as unknown, updatedAt = 2000 } = {
   const db = loadWithStubs<Record<string, (...args: unknown[]) => unknown>>(
     new URL("../src/features/data-recipes/data/recipes-db.ts", import.meta.url),
     {
-      react: hooks,
+      "@/i18n": englishI18nStub,
+    react: hooks,
       "@/features/recipe-studio": { createEmptyRecipePayload: () => ({}) },
       "@/utils": { normalizeNonEmptyName: (n: string) => n.trim() || "Unnamed" },
       "@/lib/keepalive-budget": freshBudget(),
@@ -330,6 +331,7 @@ function setup({ payload = { columns: ["a"] } as unknown, updatedAt = 2000 } = {
       props: Record<string, unknown>;
     };
   }>(new URL("../src/features/data-recipes/pages/edit-recipe-page.tsx", import.meta.url), {
+    "@/i18n": englishI18nStub,
     react: hooks,
     "react/jsx-runtime": {
       jsx: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
@@ -350,6 +352,7 @@ function setup({ payload = { columns: ["a"] } as unknown, updatedAt = 2000 } = {
       saveLoading: boolean;
     };
   }>(new URL("../src/features/recipe-studio/hooks/use-recipe-persistence.ts", import.meta.url), {
+    "@/i18n": englishI18nStub,
     react: hooks,
     "@/lib/time-format": { useTimeFormat: () => undefined },
     "@/lib/account-transition": {

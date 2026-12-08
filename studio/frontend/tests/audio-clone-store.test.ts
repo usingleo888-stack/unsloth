@@ -195,7 +195,7 @@ test("voice previews are bounded, stale ones dropped, and the menu follows disab
   assert.match(src, /voiceUrls\.prune\(\[voice\.id\]\)/);
   assert.match(src, /if \(request !== previewRequest\.current\) return;\s*audio\.src = url;/);
   assert.match(src, /await remove\(voice\.id\);\s*voiceUrls\.delete\(voice\.id\);/);
-  assert.match(src, /aria-label=\{`More for \$\{voice\.name\}`\}\s*disabled=\{disabled\}/);
+  assert.match(src, /aria-label=\{t\("audioPage\.moreForNamed", \{ name: voice\.name \}\)\}\s*disabled=\{disabled\}/);
 });
 
 test("a voice list fetched across a save, rename or delete is fetched again", () => {

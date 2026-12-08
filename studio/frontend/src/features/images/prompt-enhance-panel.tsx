@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { Cancel01Icon, SparklesIcon, Download01Icon } from "@hugeicons/core-free-icons";
 import { Copy01Icon } from "@/lib/copy-icon";
@@ -27,7 +28,6 @@ import {
   warmPromptUpsampler,
 } from "./prompt-upsampler-api";
 import {
-  ENHANCE_PROMPT_LABEL,
   enhancePromptHint,
   type PromptUpsamplerPreviewRequest,
   type PromptUpsamplerStatus,
@@ -66,6 +66,7 @@ function usePromptUpsamplerStatus(active: boolean, family?: string | null) {
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
+  const localize = useT();
   return (
     <Button
       type="button"
@@ -75,12 +76,12 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       aria-label={label}
       onClick={() => {
         void copyToClipboard(text).then((ok) =>
-          ok ? toast.success("Copied") : toast.error("Could not copy"),
+          ok ? toast.success(localize("imagesPage.copied")) : toast.error(localize("imagesPage.couldNotCopy")),
         );
       }}
     >
       <HugeiconsIcon icon={Copy01Icon} className="size-3.5" />
-      Copy
+      {localize("imagesPage.copy")}
     </Button>
   );
 }
@@ -94,6 +95,8 @@ function UpsamplerDownloadNotice({
   family?: string | null;
   onChanged: () => void;
 }) {
+  const t = useT();
+  const localize = useT();
   const [busy, setBusy] = useState(false);
   // The download and cancel routes are owner-only; a managed account is told who can fetch it instead.
   const owner = useIsAccountOwner();
@@ -106,7 +109,7 @@ function UpsamplerDownloadNotice({
     try {
       await startPromptUpsamplerDownload(hfApiToken(getHfToken()), family);
     } catch (err) {
-      toast.error("Could not download the prompt upsampler", {
+      toast.error(localize("imagesPage.couldNotDownloadThePromptUpsampler"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -118,7 +121,7 @@ function UpsamplerDownloadNotice({
     try {
       await cancelPromptUpsamplerDownload(family);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not cancel the download");
+      toast.error(err instanceof Error ? err.message : localize("imagesPage.couldNotCancelTheDownload"));
     } finally {
       onChanged();
     }
@@ -133,8 +136,8 @@ function UpsamplerDownloadNotice({
           <div className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">
               {download.bytes_total
-                ? `Downloading prompt upsampler: ${formatBytes(download.bytes_done ?? 0)} of ${formatBytes(download.bytes_total)}`
-                : "Downloading prompt upsampler..."}
+                ? localize("imagesPage.downloadingPromptUpsamplerOf", { value1: formatBytes(download.bytes_done ?? 0), value2: formatBytes(download.bytes_total) })
+                : localize("imagesPage.downloadingPromptUpsampler")}
             </span>
             <Button
               type="button"
@@ -144,7 +147,7 @@ function UpsamplerDownloadNotice({
               onClick={() => void cancel()}
             >
               <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
-              Cancel
+              {localize("imagesPage.cancel")}
             </Button>
           </div>
           <Progress
@@ -157,10 +160,10 @@ function UpsamplerDownloadNotice({
         <>
           <span className="text-muted-foreground">
             {upsamplerServesEarlierQuant(status)
-              ? `Prompts are enhanced with an earlier upsampler quant (${status.filename})${status.mmproj_downloaded ? "" : ", edits from the text alone"}. Download the current one${size ? ` (${size})` : ""} for better captions.`
+              ? localize("imagesPage.promptsAreEnhancedWithAnEarlier", { value1: status.filename, value2: status.mmproj_downloaded ? "" : localize("imagesPage.editsFromTheTextAlone"), value3: size ? ` (${size})` : "" })
               : status.downloaded
-              ? `The prompt upsampler's vision projector${size ? ` (${size})` : ""} is not downloaded. Until it is, edits are enhanced from the text alone.`
-              : `The prompt upsampler${size ? ` (${size})` : ""} is not downloaded. Until it is, prompts run as typed.`}
+              ? localize("imagesPage.thePromptUpsamplerSVisionProjector", { value1: size ? ` (${size})` : "" })
+              : localize("imagesPage.thePromptUpsamplerIsNotDownloaded", { value1: size ? ` (${size})` : "" })}
           </span>
           {download.error && !download.cancelled ? (
             <span className="text-destructive">{download.error}</span>
@@ -175,10 +178,10 @@ function UpsamplerDownloadNotice({
               onClick={() => void start()}
             >
               {busy ? <Spinner className="size-3.5" /> : <HugeiconsIcon icon={Download01Icon} className="size-3.5" />}
-              {size ? `Download (${size})` : "Download"}
+              {size ? localize("imagesPage.download2", { value1: size }) : t("imagesPage.download")}
             </Button>
           ) : (
-            <span className="text-muted-foreground">Ask the owner of this Unsloth install to download it.</span>
+            <span className="text-muted-foreground">{localize("imagesPage.askTheOwnerOfThisUnsloth")}</span>
           )}
         </>
       )}
@@ -208,6 +211,8 @@ export function EnhancePromptControls({
   /** Put the caption in the prompt box and turn enhancement off. */
   onUseCaption: (caption: string) => void;
 }) {
+  const t = useT();
+  const localize = useT();
   const { status, refresh } = usePromptUpsamplerStatus(true, family);
   // Re-read once a download ends, so the notice clears without a reload.
   const wasDownloading = useRef(false);
@@ -260,7 +265,7 @@ export function EnhancePromptControls({
   const runPreview = async () => {
     const body = previewRequest();
     if (!body.prompt.trim()) {
-      toast.error("Prompt is empty");
+      toast.error(localize("imagesPage.promptIsEmpty"));
       return;
     }
     const seq = ++previewSeq.current;
@@ -272,7 +277,7 @@ export function EnhancePromptControls({
       setPreviewOpen(true);
     } catch (err) {
       if (seq !== previewSeq.current) return;
-      toast.error("Could not enhance the prompt", {
+      toast.error(localize("imagesPage.couldNotEnhanceThePrompt"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -289,7 +294,7 @@ export function EnhancePromptControls({
     <div className="flex flex-col gap-1.5" data-testid="enhance-prompt-controls">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          {ENHANCE_PROMPT_LABEL}
+          {localize("imagesPage.enhancePrompt")}
           <InfoHint>{enhancePromptHint(family)}</InfoHint>
         </span>
         <div className="flex items-center gap-1.5">
@@ -299,13 +304,13 @@ export function EnhancePromptControls({
             variant="ghost"
             className="h-7 gap-1 px-2 text-xs"
             disabled={previewing || !canPreview || !prompt.trim()}
-            title={canPreview ? "Rewrite the prompt now and show the caption" : "Download the prompt upsampler first"}
+            title={canPreview ? localize("imagesPage.rewriteThePromptNowAndShowTheCaption") : localize("imagesPage.downloadThePromptUpsamplerFirst")}
             onClick={() => void runPreview()}
           >
             {previewing ? <Spinner className="size-3.5" /> : <HugeiconsIcon icon={SparklesIcon} className="size-3.5" />}
-            {previewing ? "Enhancing..." : "Preview"}
+            {previewing ? t("imagesPage.enhancing") : t("imagesPage.preview")}
           </Button>
-          <Switch checked={enabled} onCheckedChange={onEnabledChange} aria-label={ENHANCE_PROMPT_LABEL} />
+          <Switch checked={enabled} onCheckedChange={onEnabledChange} aria-label={localize("imagesPage.enhancePrompt")} />
         </div>
       </div>
       {needsDownload && status ? (
@@ -323,12 +328,12 @@ export function EnhancePromptControls({
               onClick={() => setPreviewOpen((o) => !o)}
               className="flex items-center gap-1 font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Enhanced prompt{stale ? " (for an earlier request)" : ""}
+              {localize("imagesPage.enhancedPrompt")}{stale ? localize("imagesPage.forAnEarlierRequest") : ""}
               <HugeiconsIcon icon={ChevronDownStandardIcon} className={cn("size-3 transition-transform", previewOpen && "rotate-180")} />
             </button>
             <button
               type="button"
-              aria-label="Dismiss enhanced prompt"
+              aria-label={localize("imagesPage.dismissEnhancedPrompt")}
               className="text-muted-foreground hover:text-foreground"
               onClick={() => setPreview(null)}
             >
@@ -341,7 +346,7 @@ export function EnhancePromptControls({
                 {preview.caption}
               </p>
               <div className="flex items-center justify-end gap-1">
-                <CopyButton text={preview.caption} label="Copy enhanced prompt" />
+                <CopyButton text={preview.caption} label={localize("imagesPage.copyEnhancedPrompt")} />
                 <Button
                   type="button"
                   size="sm"
@@ -352,7 +357,7 @@ export function EnhancePromptControls({
                     setPreview(null);
                   }}
                 >
-                  Use as prompt
+                  {localize("imagesPage.useAsPrompt")}
                 </Button>
               </div>
             </>
@@ -365,6 +370,7 @@ export function EnhancePromptControls({
 
 /** The recipe's "Enhanced prompt" row: collapsible, with copy. */
 export function EnhancedPromptRecipeRow({ caption }: { caption: string }) {
+  const localize = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="grid grid-cols-[72px_1fr] items-start gap-2">
@@ -374,7 +380,7 @@ export function EnhancedPromptRecipeRow({ caption }: { caption: string }) {
         onClick={() => setOpen((o) => !o)}
         className="flex items-start gap-0.5 text-left text-muted-foreground hover:text-foreground"
       >
-        Enhanced prompt
+        {localize("imagesPage.enhancedPrompt")}
         <HugeiconsIcon icon={ChevronDownStandardIcon} className={cn("mt-0.5 size-3 shrink-0 transition-transform", open && "rotate-180")} />
       </button>
       <div className="flex min-w-0 flex-col gap-1">
@@ -388,7 +394,7 @@ export function EnhancedPromptRecipeRow({ caption }: { caption: string }) {
         </span>
         {open ? (
           <div className="flex justify-end">
-            <CopyButton text={caption} label="Copy enhanced prompt" />
+            <CopyButton text={caption} label={localize("imagesPage.copyEnhancedPrompt")} />
           </div>
         ) : null}
       </div>

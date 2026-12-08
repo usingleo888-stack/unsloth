@@ -4,6 +4,7 @@
 // A busy engine queues a submit server-side (one FIFO, round-robin across accounts); the page
 // shows the wait, then hands over to the generate-progress poll once the job renders.
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { VideoGenerateProgress, VideoQueueJob } from "./api";
 
 export const VIDEO_QUEUE_POLL_MS = 2000;
@@ -15,11 +16,11 @@ export interface QueuedVideo {
 }
 
 /** "Queued #2, about 3 min"; the ETA part is dropped when unknown. */
-export function queuedVideoLabel(position: number | null, etaSeconds: number | null): string {
-  const head = position != null && position > 0 ? `Queued #${position}` : "Queued";
+export function queuedVideoLabel(position: number | null, etaSeconds: number | null, t: Translator = translateEnglish): string {
+  const head = position != null && position > 0 ? t("videoPage.queuePosition", { position }) : t("videoPage.queued");
   if (etaSeconds == null || !Number.isFinite(etaSeconds) || etaSeconds < 0) return head;
-  if (etaSeconds < 60) return `${head}, less than a minute`;
-  return `${head}, about ${Math.ceil(etaSeconds / 60)} min`;
+  if (etaSeconds < 60) return t("videoPage.queueLessThanMinute", { status: head });
+  return t("videoPage.queueEstimatedWait", { status: head, minutes: Math.ceil(etaSeconds / 60) });
 }
 
 export type QueuedVideoNext =

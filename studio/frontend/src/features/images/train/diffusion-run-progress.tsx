@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useEffect, useState } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -12,6 +13,7 @@ export function DiffusionRunProgress({ progress, status, active }: {
   status: DiffusionTrainingStatus | null;
   active: boolean;
 }) {
+  const localize = useT();
   const waiting = progress.preparing && progress.percent === null;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -23,13 +25,13 @@ export function DiffusionRunProgress({ progress, status, active }: {
   const elapsed = typeof status?.started_at === "number"
     ? Math.max(0, Math.floor(now / 1000 - status.started_at)) : null;
   const count = waiting && elapsed !== null
-    ? `Elapsed ${Math.floor(elapsed / 60)}m ${elapsed % 60}s`
+    ? localize("imagesPage.elapsedMS", { value1: Math.floor(elapsed / 60), value2: elapsed % 60 })
     : progress.count;
   return (
-    <section className="flex flex-col gap-3" aria-label="Training progress">
+    <section className="flex flex-col gap-3" aria-label={localize("imagesPage.trainingProgress")}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold" aria-live="polite">
-          {waiting && <Spinner className="size-3.5 text-muted-foreground" label="Waiting for measured progress" />}
+          {waiting && <Spinner className="size-3.5 text-muted-foreground" label={localize("imagesPage.waitingForMeasuredProgress")} />}
           {progress.title}
         </h2>
         <span className="text-xs tabular-nums text-muted-foreground">{count}</span>

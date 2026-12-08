@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -47,6 +48,7 @@ function AutoSelect({
   options: readonly { value: string; label: string }[];
   disabled: boolean;
 }) {
+  const t = useT();
   return (
     <Select
       value={value || AUTO}
@@ -57,7 +59,7 @@ function AutoSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={AUTO}>Auto</SelectItem>
+        <SelectItem value={AUTO}>{t("audioPage.auto")}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
@@ -70,17 +72,19 @@ function AutoSelect({
 
 export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
   ...aceStepMusicalLogic,
-  Component: ({ value, onChange, disabled }) => (
+  Component: ({ value, onChange, disabled }) => {
+    const t = useT();
+    return (
     <PanelSection
-      title="Musical controls"
-      hint="Optional. Anything left on Auto is chosen by the model."
+      title={t("audioPage.musicalControls")}
+      hint={t("audioPage.optionalAnythingLeftOnAutoIsChosen")}
     >
       <div className="grid gap-2">
         <FieldLabel
           htmlFor="music-bpm-auto"
           className="flex items-center justify-between gap-3 text-ui-13 font-medium text-foreground"
         >
-          Set the tempo
+          {t("audioPage.setTheTempo")}
           <Switch
             id="music-bpm-auto"
             checked={value.bpm !== null}
@@ -92,7 +96,7 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
         </FieldLabel>
         {value.bpm !== null ? (
           <ParamSlider
-            label="BPM"
+            label={t("audioPage.bpm")}
             value={value.bpm}
             min={ACE_STEP_BPM.min}
             max={ACE_STEP_BPM.max}
@@ -104,7 +108,7 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Key" htmlFor="music-key">
+        <Field label={t("audioPage.key")} htmlFor="music-key">
           <AutoSelect
             id="music-key"
             value={value.keyscale}
@@ -113,7 +117,7 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
             disabled={disabled}
           />
         </Field>
-        <Field label="Time signature" htmlFor="music-time-signature">
+        <Field label={t("audioPage.timeSignature")} htmlFor="music-time-signature">
           <AutoSelect
             id="music-time-signature"
             value={value.timesignature}
@@ -124,9 +128,9 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
         </Field>
       </div>
       <Field
-        label="Keep out"
+        label={t("audioPage.keepOut")}
         htmlFor="music-avoid"
-        hint="Sounds or styles to avoid, such as “distorted guitar, shouting”."
+        hint={t("audioPage.soundsOrStylesToAvoidSuchAs")}
       >
         <Textarea
           id="music-avoid"
@@ -138,28 +142,31 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
           className="min-h-12"
         />
       </Field>
-      <Field label="Sampler" htmlFor="music-ace-sampler">
+      <Field label={t("audioPage.sampler")} htmlFor="music-ace-sampler">
         <AutoSelect
           id="music-ace-sampler"
           value={value.sampler}
           onChange={(sampler) => onChange({ ...value, sampler })}
           options={[
-            { value: "euler", label: "Euler (faster)" },
-            { value: "heun", label: "Heun (smoother, slower)" },
+            { value: "euler", label: t("audioPage.eulerFaster") },
+            { value: "heun", label: t("audioPage.heunSmootherSlower") },
           ]}
           disabled={disabled}
         />
       </Field>
     </PanelSection>
-  ),
+    );
+  },
 };
 
 export const yueCompositionPanel: AudioToolPanel<YueCompositionValue> = {
   ...yueCompositionLogic,
-  Component: ({ value, onChange, disabled }) => (
-    <PanelSection title="Planning" hint={YUE_COT_LABELS[value.cot].hint}>
+  Component: ({ value, onChange, disabled }) => {
+    const t = useT();
+    return (
+    <PanelSection title={t("audioPage.planning")} hint={YUE_COT_LABELS[value.cot].hint}>
       <PillTabs
-        ariaLabel="Planning"
+        ariaLabel={t("audioPage.planning")}
         value={value.cot}
         onValueChange={(cot) => onChange({ cot: cot as YueCot })}
         disabled={disabled}
@@ -172,7 +179,8 @@ export const yueCompositionPanel: AudioToolPanel<YueCompositionValue> = {
         }))}
       />
     </PanelSection>
-  ),
+    );
+  },
 };
 
 export const stableAudioSamplerPanel: AudioToolPanel<StableAudioSamplerValue> =
@@ -182,10 +190,10 @@ export const stableAudioSamplerPanel: AudioToolPanel<StableAudioSamplerValue> =
       const steps = stepsRange(specs);
       return (
         <PanelSection
-          title="Sampler"
-          hint="Optional. More steps can sound cleaner and take longer."
+          title={translate("audioPage.sampler")}
+          hint={translate("audioPage.optionalMoreStepsCanSoundCleanerAnd")}
         >
-          <Field label="Method" htmlFor="music-sa-sampler">
+          <Field label={translate("audioPage.method")} htmlFor="music-sa-sampler">
             <AutoSelect
               id="music-sa-sampler"
               value={value.sampler}
@@ -195,7 +203,7 @@ export const stableAudioSamplerPanel: AudioToolPanel<StableAudioSamplerValue> =
             />
           </Field>
           <ParamSlider
-            label="Steps"
+            label={translate("audioPage.steps")}
             value={value.steps ?? steps.default}
             min={steps.min}
             max={steps.max}

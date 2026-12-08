@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { toastError, toastSuccess } from "@/shared/toast";
 import type { RecipeExecutionRecord } from "../../execution-types";
+import { translate, useT } from "@/i18n";
 
 type PublishExecutionDialogProps = {
   open: boolean;
@@ -64,7 +65,7 @@ function buildDefaultDescription(execution: RecipeExecutionRecord | null): strin
     typeof records === "number" && records > 0
       ? ` It contains ${records.toLocaleString()} generated records.`
       : "";
-  return `${runName} was generated with Unsloth Recipe Studio.${recordPart}`;
+  return translate("recipeStudioPage.wasGeneratedWithUnslothRecipeStudio", { runName, recordPart });
 }
 
 export function PublishExecutionDialog({
@@ -73,6 +74,7 @@ export function PublishExecutionDialog({
   execution,
   onPublish,
 }: PublishExecutionDialogProps): ReactElement {
+  const t = useT();
   const [repoId, setRepoId] = useState("");
   const [description, setDescription] = useState("");
   const [hfToken, setHfToken] = useState("");
@@ -119,15 +121,15 @@ export function PublishExecutionDialog({
     }
     const ok = await copyToClipboard(publishedUrl);
     if (ok) {
-      toastSuccess("Dataset link copied");
+      toastSuccess(t("recipeStudioPage.datasetLinkCopied"));
       return;
     }
-    toastError("Copy failed", "Could not copy the dataset link.");
+    toastError(t("recipeStudioPage.copyFailed"), t("recipeStudioPage.couldNotCopyTheDatasetLink"));
   };
 
   const handlePublish = async (): Promise<void> => {
     if (!execution?.jobId) {
-      setPublishError("This run is missing a job id, so it cannot be published.");
+      setPublishError(t("recipeStudioPage.thisRunIsMissingAJob2"));
       return;
     }
     setPublishing(true);
@@ -141,12 +143,12 @@ export function PublishExecutionDialog({
         artifact_path: execution.artifact_path,
       });
       setPublishedUrl(result.url);
-      toastSuccess("Dataset published");
+      toastSuccess(t("recipeStudioPage.datasetPublished"));
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Could not publish this dataset.";
       setPublishError(message);
-      toastError("Publish failed", message);
+      toastError(t("recipeStudioPage.publishFailed"), message);
     } finally {
       setPublishing(false);
     }
@@ -181,61 +183,60 @@ export function PublishExecutionDialog({
                 />
               </div>
               <div className="space-y-1 text-center">
-                <DialogTitle>Published</DialogTitle>
+                <DialogTitle>{t("recipeStudioPage.published")}</DialogTitle>
                 <DialogDescription>
-                  Your dataset is live on Hugging Face.
+                  {t("recipeStudioPage.yourDatasetIsLiveOnHugging")}
                 </DialogDescription>
               </div>
             </div>
             <div className="rounded-lg border border-border/60 bg-card/55 p-3 text-xs">
-              <p className="mb-1 text-muted-foreground">Dataset URL</p>
+              <p className="mb-1 text-muted-foreground">{t("recipeStudioPage.datasetUrl")}</p>
               <p className="break-all font-medium text-foreground">{publishedUrl}</p>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={handleCopyUrl}>
                 <HugeiconsIcon icon={Copy01Icon} className="mr-2 size-4" />
-                Copy link
+                {t("recipeStudioPage.copyLink")}
               </Button>
               <Button asChild={true}>
                 <a href={publishedUrl} target="_blank" rel="noreferrer">
-                  Open repo
+                  {t("recipeStudioPage.openRepo")}
                   <HugeiconsIcon icon={ChevronRightStandardIcon} className="size-4" />
                 </a>
               </Button>
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
-                Done
+                {t("recipeStudioPage.done2")}
               </Button>
             </DialogFooter>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Publish to Hugging Face</DialogTitle>
+              <DialogTitle>{t("recipeStudioPage.publishToHuggingFace")}</DialogTitle>
               <DialogDescription>
-                Create or update a dataset repo from this completed run.
+                {t("recipeStudioPage.createOrUpdateADatasetRepo")}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div className="rounded-lg border border-border/60 bg-card/55 p-3 text-xs">
-                <p className="font-medium text-foreground">From this run</p>
+                <p className="font-medium text-foreground">{t("recipeStudioPage.fromThisRun")}</p>
                 <div className="mt-2 grid gap-1.5 text-muted-foreground sm:grid-cols-2">
                   <p>
-                    Run: <span className="text-foreground">{runLabel}</span>
+                    {t("recipeStudioPage.run2")} <span className="text-foreground">{runLabel}</span>
                   </p>
                   <p>
-                    Records: <span className="text-foreground">{recordLabel}</span>
+                    {t("recipeStudioPage.records2")} <span className="text-foreground">{recordLabel}</span>
                   </p>
                 </div>
                 <p className="mt-2 text-muted-foreground">
-                  We’ll upload the generated dataset, dataset card, images, and any processor
-                  outputs from this execution.
+                  {t("recipeStudioPage.weLlUploadTheGeneratedDataset")}
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground" htmlFor="publish-repo-id">
-                  Repository
+                  {t("recipeStudioPage.repository")}
                 </label>
                 <Input
                   id="publish-repo-id"
@@ -245,13 +246,13 @@ export function PublishExecutionDialog({
                   disabled={publishing}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Use the format <span className="font-mono">username-or-org/dataset-name</span>.
+                  {t("recipeStudioPage.useTheFormat")} <span className="font-mono">{t("recipeStudioPage.usernameOrOrgDatasetName")}</span>.
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium text-foreground" htmlFor="publish-description">
-                  About this dataset
+                  {t("recipeStudioPage.aboutThisDataset")}
                 </label>
                 <Textarea
                   id="publish-description"
@@ -260,17 +261,17 @@ export function PublishExecutionDialog({
                   onChange={(event) => setDescription(event.target.value)}
                   disabled={publishing}
                   rows={4}
-                  placeholder={defaultDescription || "What is this dataset for?"}
+                  placeholder={defaultDescription || t("recipeStudioPage.whatIsThisDatasetFor")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  This short summary is used in the dataset card on Hugging Face.
+                  {t("recipeStudioPage.thisShortSummaryIsUsedIn")}
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-3">
                   <label className="text-sm font-medium text-foreground" htmlFor="publish-hf-token">
-                    HF write token
+                    {t("recipeStudioPage.hfWriteToken")}
                   </label>
                   <a
                     href="https://huggingface.co/settings/tokens"
@@ -278,7 +279,7 @@ export function PublishExecutionDialog({
                     rel="noreferrer"
                     className="text-xs text-muted-foreground underline underline-offset-3 hover:text-foreground"
                   >
-                    Manage tokens
+                    {t("recipeStudioPage.manageTokens")}
                   </a>
                 </div>
                 <div className="relative">
@@ -298,7 +299,7 @@ export function PublishExecutionDialog({
                   />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Leave empty if you're already logged in via CLI.
+                  {t("recipeStudioPage.leaveEmptyIfYouReAlready")}
                 </p>
               </div>
 
@@ -315,10 +316,10 @@ export function PublishExecutionDialog({
                     htmlFor="publish-private"
                     className="text-sm font-medium text-foreground"
                   >
-                    Private dataset
+                    {t("recipeStudioPage.privateDataset")}
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    Only people with access can view or download the repo.
+                    {t("recipeStudioPage.onlyPeopleWithAccessCanView")}
                   </p>
                 </div>
               </div>
@@ -336,10 +337,10 @@ export function PublishExecutionDialog({
                 onClick={() => onOpenChange(false)}
                 disabled={publishing}
               >
-                Cancel
+                {t("recipeStudioPage.cancel")}
               </Button>
               <Button variant="dark" onClick={() => void handlePublish()} disabled={!canSubmit}>
-                {publishing ? "Publishing..." : "Publish to Hugging Face"}
+                {publishing ? t("recipeStudioPage.publishing") : t("recipeStudioPage.publishToHuggingFace")}
               </Button>
             </DialogFooter>
           </>

@@ -17,9 +17,9 @@ const exporter = readSrc("features/audio/transcript-export.ts");
 test("the rail takes audio through the shared input card, worded for Transcribe and uncapped", () => {
   assert.match(
     rail,
-    /<AudioHistoryProvider value=\{historyClips\}>\s*<div data-tour="audio-record">\s*<AudioSourceInput[\s\S]*?maxRecordSeconds=\{RECORDING_MAX_SECONDS\}\s*expiredMessage="This upload expired\. Add it again\."\s*usesFirstSeconds=\{null\}\s*recordHint="Record up to 30 minutes, then transcribe it\."/,
+    /<AudioHistoryProvider value=\{historyClips\}>\s*<div data-tour="audio-record">\s*<AudioSourceInput[\s\S]*?maxRecordSeconds=\{RECORDING_MAX_SECONDS\}\s*expiredMessage=\{t\("audioPage\.thisUploadExpiredAddItAgain"\)\}\s*usesFirstSeconds=\{null\}\s*recordHint=\{t\("audioPage\.transcribeRecordHint"\)\}/,
   );
-  assert.match(rail, /label="Audio"\s*hint=\{switches\.sourceHint\}/);
+  assert.match(rail, /label=\{t\("audioPage\.audio"\)\}\s*hint=\{switches\.sourceHint\}/);
 });
 
 test("both switches come from the model's capabilities, an always-on one reads as a fact", () => {
@@ -30,7 +30,7 @@ test("both switches come from the model's capabilities, an always-on one reads a
   );
   assert.match(
     rail,
-    /\{value\.always \? \([\s\S]*?Always on[\s\S]*?\) : \(\s*<Switch/,
+    /\{value\.always \? \([\s\S]*?audioPage\.alwaysOn[\s\S]*?\) : \(\s*<Switch/,
   );
 });
 
@@ -73,7 +73,7 @@ test("timestamps seek once the audio loaded, nothing autoplays, the playing row 
   assert.match(view, /const player = ready \? control : null;/);
   assert.match(
     view,
-    /aria-label=\{`Play from \$\{stamp\}`\}\s*onClick=\{\(\) => player\.current\?\.seek\(segment\.start, true\)\}/,
+    /aria-label=\{t\("audioPage\.playFromTime", \{ time: stamp \}\)\}\s*onClick=\{\(\) => player\.current\?\.seek\(segment\.start, true\)\}/,
   );
   assert.match(
     view,

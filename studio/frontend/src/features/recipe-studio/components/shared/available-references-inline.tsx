@@ -4,6 +4,7 @@
 import { Badge } from "@/components/ui/badge";
 import { type ReactElement, useLayoutEffect, useRef, useState } from "react";
 import type { AvailableVariableEntry } from "../../utils/variables";
+import { useT } from "@/i18n";
 
 type AvailableReferencesInlineProps = {
   entries: AvailableVariableEntry[];
@@ -14,6 +15,7 @@ const MAX_ROWS = 2;
 export function AvailableReferencesInline({
   entries,
 }: AvailableReferencesInlineProps): ReactElement | null {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const [collapsedCount, setCollapsedCount] = useState(entries.length);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -67,7 +69,7 @@ export function AvailableReferencesInline({
   return (
     <div className="space-y-1">
       <p className="text-ui-10 font-medium text-muted-foreground">
-        Available references
+        {t("recipeStudioPage.availableReferences")}
       </p>
       <div ref={wrapperRef} className="relative">
         {!expanded && (
@@ -113,7 +115,7 @@ export function AvailableReferencesInline({
               className="corner-squircle h-4 px-1.5 text-ui-10 text-muted-foreground hover:text-foreground"
               onClick={() => setExpanded(true)}
             >
-              +{hiddenCount} more
+              +{hiddenCount} {t("recipeStudioPage.more")}
             </button>
           )}
           {expanded && collapsedCount < entries.length && (
@@ -122,7 +124,7 @@ export function AvailableReferencesInline({
               className="corner-squircle h-4 px-1.5 text-ui-10 text-muted-foreground hover:text-foreground"
               onClick={() => setExpanded(false)}
             >
-              Show less
+              {t("recipeStudioPage.showLess")}
             </button>
           )}
         </div>

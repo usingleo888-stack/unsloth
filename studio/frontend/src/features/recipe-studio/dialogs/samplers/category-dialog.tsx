@@ -16,6 +16,7 @@ import { ChipInput } from "../../components/chip-input";
 import { CollapsibleSectionTriggerButton } from "../shared/collapsible-section-trigger";
 import { FieldLabel } from "../shared/field-label";
 import { NameField } from "../shared/name-field";
+import { useT } from "@/i18n";
 
 type CategoryDialogProps = {
   config: SamplerConfig;
@@ -49,6 +50,7 @@ export function CategoryDialog({
   config,
   onUpdate,
 }: CategoryDialogProps): ReactElement {
+  const t = useT();
   const [conditionDraft, setConditionDraft] = useState("");
   const advancedOpen = config.advancedOpen === true;
   const conditionInputId = `${config.id}-conditional-rule`;
@@ -93,8 +95,8 @@ export function CategoryDialog({
       <div className="space-y-3">
         <div className="grid gap-1.5">
           <FieldLabel
-            label="Values"
-            hint="Define allowed categorical values for this column."
+            label={t("recipeStudioPage.values")}
+            hint={t("recipeStudioPage.defineAllowedCategoricalValuesForThis")}
           />
           <ChipInput
             values={config.values ?? []}
@@ -114,7 +116,7 @@ export function CategoryDialog({
               );
               onUpdate({ values, weights });
             }}
-            placeholder="Type a value and press Enter"
+            placeholder={t("recipeStudioPage.typeAValueAndPressEnter")}
           />
         </div>
       </div>
@@ -124,19 +126,19 @@ export function CategoryDialog({
       >
         <CollapsibleTrigger asChild={true}>
           <CollapsibleSectionTriggerButton
-            label="Advanced list settings"
+            label={t("recipeStudioPage.advancedListSettings")}
             open={advancedOpen}
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-2 space-y-3">
             <div className="grid gap-1.5">
               <FieldLabel
-                label="Weights (optional)"
-                hint="Set selection probability per value."
+                label={t("recipeStudioPage.weightsOptional")}
+                hint={t("recipeStudioPage.setSelectionProbabilityPerValue")}
               />
               {(config.values ?? []).length === 0 ? (
                 <p className="text-xs text-muted-foreground">
-                  Add values first, then set optional weights.
+                  {t("recipeStudioPage.addValuesFirstThenSetOptional")}
                 </p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -151,7 +153,7 @@ export function CategoryDialog({
                       <Input
                         type="number"
                         className="nodrag w-full"
-                        placeholder="Weight"
+                        placeholder={t("recipeStudioPage.weight")}
                         value={config.weights?.[index] ?? ""}
                         onChange={(event) => {
                           const weights = [...(config.weights ?? [])];
@@ -168,18 +170,18 @@ export function CategoryDialog({
             </div>
             <div className="flex items-center justify-between gap-2">
               <FieldLabel
-                label="Conditional params (category)"
-                hint="Override category values/weights when condition matches."
+                label={t("recipeStudioPage.conditionalParamsCategory")}
+                hint={t("recipeStudioPage.overrideCategoryValuesWeightsWhenCondition")}
               />
               <span className="text-xs text-muted-foreground">
-                {conditionalCount} rules
+                {conditionalCount} {t("recipeStudioPage.rules")}
               </span>
             </div>
             <div className="flex gap-2">
               <Input
                 id={conditionInputId}
                 className="nodrag"
-                placeholder="Condition (e.g., {{ region }} == 'US')"
+                placeholder={t("recipeStudioPage.conditionEGUs")}
                 value={conditionDraft}
                 onChange={(event) => setConditionDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -191,7 +193,7 @@ export function CategoryDialog({
               />
               <Button variant="secondary" type="button" size="sm" onClick={handleAddCondition}>
                 <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-                Add rule
+                {t("recipeStudioPage.addRule")}
               </Button>
             </div>
             {Object.entries(conditional).map(([condition, params]) => (
@@ -207,7 +209,7 @@ export function CategoryDialog({
                     variant="ghost"
                     onClick={() => removeCondition(condition)}
                   >
-                    Remove
+                    {t("recipeStudioPage.remove")}
                   </Button>
                 </div>
                 <ChipInput
@@ -240,11 +242,11 @@ export function CategoryDialog({
                       },
                     });
                   }}
-                  placeholder="Type a conditional value and press Enter"
+                  placeholder={t("recipeStudioPage.typeAConditionalValueAndPress")}
                 />
                 <div className="grid gap-1.5">
                   <p className="text-xs font-semibold uppercase text-muted-foreground">
-                    Rule weights (optional)
+                    {t("recipeStudioPage.ruleWeightsOptional")}
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {(params.values ?? []).map((value, index) => (
@@ -261,7 +263,7 @@ export function CategoryDialog({
                         <Input
                           type="number"
                           className="nodrag"
-                          placeholder="Weight"
+                          placeholder={t("recipeStudioPage.weight")}
                           value={params.weights?.[index] ?? ""}
                           onChange={(event) => {
                             const weights = [

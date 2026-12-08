@@ -7,6 +7,7 @@ import type {
 } from "../../execution-types";
 import { isExecutionInProgress } from "../../executions/execution-helpers";
 import { resolveImagePreview } from "../../utils/image-preview";
+import { translate } from "@/i18n";
 
 export type AnalysisColumnStat = {
   column_name: string;
@@ -132,7 +133,7 @@ export function statusRightBorder(status: RecipeExecutionStatus): string {
 
 export function formatStatus(status: RecipeExecutionStatus): string {
   if (status === "cancelled") {
-    return "cancelled";
+    return translate("recipeStudioPage.cancelled");
   }
   return status;
 }

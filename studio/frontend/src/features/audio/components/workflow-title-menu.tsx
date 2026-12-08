@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   DropdownMenu,
@@ -13,6 +14,8 @@ import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import {
   AUDIO_WORKFLOWS,
   type AudioWorkflowId,
+  audioWorkflowTab,
+  audioWorkflowText,
   isAudioWorkflowId,
 } from "../workflows";
 
@@ -23,14 +26,14 @@ export function WorkflowTitleMenu({
   workflow: AudioWorkflowId;
   onSelect: (workflow: AudioWorkflowId) => void;
 }) {
-  const current =
-    AUDIO_WORKFLOWS.find((tab) => tab.id === workflow) ?? AUDIO_WORKFLOWS[0];
+  const t = useT();
+  const current = audioWorkflowTab(workflow, t);
   return (
     <h2 className="font-heading text-xl font-medium leading-none text-foreground">
       <DropdownMenu>
         <DropdownMenuTrigger
           data-tour="audio-mode"
-          aria-label={`${current.heading}, switch Audio page`}
+          aria-label={t("audioPage.switchAudioWorkflow", { heading: current.heading })}
           className="-mx-2 -my-1 flex max-w-full items-center gap-2 rounded-full px-2 py-1 outline-none transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent"
         >
           <HugeiconsIcon
@@ -55,11 +58,13 @@ export function WorkflowTitleMenu({
               if (isAudioWorkflowId(value)) onSelect(value);
             }}
           >
-            {AUDIO_WORKFLOWS.map((tab) => (
+            {AUDIO_WORKFLOWS.map((tab) => {
+              const copy = audioWorkflowText(tab.id, t);
+              return (
               <DropdownMenuRadioItem
                 key={tab.id}
                 value={tab.id}
-                textValue={tab.label}
+                textValue={copy.label}
                 className="items-start"
               >
                 <HugeiconsIcon
@@ -68,14 +73,15 @@ export function WorkflowTitleMenu({
                 />
                 <span className="grid min-w-0 gap-0.5">
                   <span className="text-ui-13 font-medium text-foreground">
-                    {tab.label}
+                    {copy.label}
                   </span>
                   <span className="text-ui-12 leading-normal text-muted-foreground">
-                    {tab.hint}
+                    {copy.hint}
                   </span>
                 </span>
               </DropdownMenuRadioItem>
-            ))}
+              );
+            })}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>

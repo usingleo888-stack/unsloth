@@ -42,6 +42,7 @@ import {
   parseAnalysisColumns,
   parseModelUsageRows,
 } from "./executions-view-helpers";
+import { translate, useT } from "@/i18n";
 
 type ExecutionsViewProps = {
   executions: RecipeExecutionRecord[];
@@ -53,9 +54,9 @@ type ExecutionsViewProps = {
 };
 
 function downloadOutcomeMessage(outcome: DownloadOutcome): string {
-  if (outcome === "saved") return "Dataset downloaded";
-  if (outcome === "started") return "Dataset download started";
-  return "Downloaded the rows still loaded for this run";
+  if (outcome === "saved") return translate("recipeStudioPage.datasetDownloaded");
+  if (outcome === "started") return translate("recipeStudioPage.datasetDownloadStarted");
+  return translate("recipeStudioPage.downloadedTheRowsStillLoadedFor");
 }
 
 export function ExecutionsView({
@@ -66,6 +67,7 @@ export function ExecutionsView({
   onCancelExecution,
   onLoadDatasetPage,
 }: ExecutionsViewProps): ReactElement {
+  const t = useT();
   const formatEta = (value: number | null | undefined): string =>
     typeof value === "number" && Number.isFinite(value)
       ? `${value.toLocaleString()} s`
@@ -161,7 +163,7 @@ export function ExecutionsView({
             <div>
               <img
                 src={imagePreview.src}
-                alt={`${name} preview`}
+                alt={t("recipeStudioPage.preview", { name })}
                 loading="lazy"
                 className="h-24 w-auto max-w-[calc(260px*var(--ui-space-scale,1))] rounded-lg border border-border/60 bg-muted/20 object-contain"
               />
@@ -171,7 +173,7 @@ export function ExecutionsView({
         if (imagePreview?.kind === "too_large") {
           return (
             <p className="text-xs text-muted-foreground">
-              Image too large to preview
+              {t("recipeStudioPage.imageTooLargeToPreview")}
             </p>
           );
         }
@@ -184,7 +186,7 @@ export function ExecutionsView({
         );
       },
     }));
-  }, [selectedExecution, visibleDatasetColumnNames, wideColumns]);
+  }, [t, selectedExecution, visibleDatasetColumnNames, wideColumns]);
 
   const analysisColumns = useMemo(
     () => parseAnalysisColumns(selectedExecution?.analysis ?? null),
@@ -400,7 +402,7 @@ export function ExecutionsView({
       <section className="min-w-0 flex-1 overflow-auto p-4">
         {!selectedExecution ? (
           <div className="rounded-xl border border-dashed border-border/60 p-4 text-sm text-muted-foreground">
-            Select an execution.
+            {t("recipeStudioPage.selectAnExecution")}
           </div>
         ) : (
           <div className="space-y-4">
@@ -418,7 +420,7 @@ export function ExecutionsView({
                       )}
                     />
                     <p className="text-sm font-semibold text-foreground">
-                      Progress
+                      {t("recipeStudioPage.progress")}
                     </p>
                   </div>
                   <p className="text-xs text-muted-foreground">{formatPercent(progressPercent)}</p>
@@ -426,21 +428,21 @@ export function ExecutionsView({
                 <Progress value={progressPercent} className="h-1" />
                 <div className="grid gap-2 text-xs md:grid-cols-4">
                   <p className="text-muted-foreground">
-                    Done: <span className="text-foreground">{selectedExecution.progress?.done ?? "--"}</span>
+                    {t("recipeStudioPage.done")} <span className="text-foreground">{selectedExecution.progress?.done ?? "--"}</span>
                   </p>
                   <p className="text-muted-foreground">
-                    Total: <span className="text-foreground">{selectedExecution.progress?.total ?? "--"}</span>
+                    {t("recipeStudioPage.total")} <span className="text-foreground">{selectedExecution.progress?.total ?? "--"}</span>
                   </p>
                   <p className="text-muted-foreground">
-                    Rate: <span className="text-foreground">{selectedExecution.progress?.rate ?? "--"} rec/s</span>
+                    {t("recipeStudioPage.rate")} <span className="text-foreground">{selectedExecution.progress?.rate ?? "--"} {t("recipeStudioPage.recS")}</span>
                   </p>
                   <p className="text-muted-foreground">
-                    ETA: <span className="text-foreground">{formatEta(selectedExecution.progress?.eta_sec)}</span>
+                    {t("recipeStudioPage.eta")} <span className="text-foreground">{formatEta(selectedExecution.progress?.eta_sec)}</span>
                   </p>
                 </div>
                 {selectedExecution.current_column && selectedExecution.column_progress && (
                   <p className="text-xs text-muted-foreground">
-                    Column {selectedExecution.current_column}:{" "}
+                    {t("recipeStudioPage.column")} {selectedExecution.current_column}:{" "}
                     {selectedExecution.column_progress.done ?? "--"}/
                     {selectedExecution.column_progress.total ?? "--"} (
                     {formatPercent(selectedExecution.column_progress.percent)})
@@ -448,10 +450,10 @@ export function ExecutionsView({
                 )}
                 {showBatchProgress && (
                   <p className="text-xs text-muted-foreground">
-                    Processed batch: {batchIdx ?? "--"}/{batchTotal}
+                    {t("recipeStudioPage.processedBatch")} {batchIdx ?? "--"}/{batchTotal}
                   </p>
                 )}
-                {isStale && <Badge variant="outline">Recipe changed since this run</Badge>}
+                {isStale && <Badge variant="outline">{t("recipeStudioPage.recipeChangedSinceThisRun")}</Badge>}
               </div>
             )}
 
@@ -460,11 +462,11 @@ export function ExecutionsView({
               <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3">
                 <p className="text-sm font-semibold text-destructive">
                   {selectedExecution.status === "cancelled"
-                    ? "Execution cancelled"
-                    : "Execution failed"}
+                    ? t("recipeStudioPage.executionCancelled")
+                    : t("recipeStudioPage.executionFailed")}
                 </p>
                 <p className="text-xs text-destructive">
-                  {selectedExecution.error ?? "Unknown error."}
+                  {selectedExecution.error ?? t("recipeStudioPage.unknownError")}
                 </p>
               </div>
             )}
@@ -472,10 +474,10 @@ export function ExecutionsView({
             <Tabs value={detailTab} onValueChange={setDetailTab}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <TabsList className="border border-border/60 bg-card/40">
-                  <TabsTrigger value="data">Data</TabsTrigger>
-                  <TabsTrigger value="overview">Overview</TabsTrigger>
-                  <TabsTrigger value="columns">Columns</TabsTrigger>
-                  <TabsTrigger value="raw">Raw</TabsTrigger>
+                  <TabsTrigger value="data">{t("recipeStudioPage.data")}</TabsTrigger>
+                  <TabsTrigger value="overview">{t("recipeStudioPage.overview")}</TabsTrigger>
+                  <TabsTrigger value="columns">{t("recipeStudioPage.columns")}</TabsTrigger>
+                  <TabsTrigger value="raw">{t("recipeStudioPage.raw")}</TabsTrigger>
                 </TabsList>
                 <div className="flex flex-wrap items-center gap-2">
                   {canDownload && (
@@ -484,8 +486,8 @@ export function ExecutionsView({
                       size="sm"
                       variant="outline"
                       disabled={downloadingDataset}
-                      aria-label={downloadingDataset ? "Downloading dataset" : "Download dataset"}
-                      title="Download dataset as JSONL"
+                      aria-label={downloadingDataset ? t("recipeStudioPage.downloadingDataset") : t("recipeStudioPage.downloadDataset")}
+                      title={t("recipeStudioPage.downloadDatasetAsJsonl")}
                       onClick={() => {
                         if (!selectedExecution) {
                           return;
@@ -500,7 +502,7 @@ export function ExecutionsView({
                               error instanceof Error
                                 ? error.message
                                 : "Could not download this dataset.";
-                            toastError("Download failed", message);
+                            toastError(t("recipeStudioPage.downloadFailed"), message);
                           })
                           .finally(() => {
                             setDownloadingDataset(false);
@@ -508,7 +510,7 @@ export function ExecutionsView({
                       }}
                     >
                       <HugeiconsIcon icon={Download01Icon} className="size-4" />
-                      {downloadingDataset ? "Downloading..." : "Download"}
+                      {downloadingDataset ? t("recipeStudioPage.downloading") : t("recipeStudioPage.download")}
                     </Button>
                   )}
                   {canPublish && (
@@ -519,7 +521,7 @@ export function ExecutionsView({
                       onClick={() => setPublishDialogOpen(true)}
                     >
                       <HugeiconsIcon icon={Share01Icon} className="mr-2 size-4" />
-                      Publish to Hugging Face
+                      {t("recipeStudioPage.publishToHuggingFace")}
                     </Button>
                   )}
                   {canCancel && (
@@ -529,7 +531,7 @@ export function ExecutionsView({
                       variant="outline"
                       onClick={() => onCancelExecution(selectedExecution.id)}
                     >
-                      Cancel
+                      {t("recipeStudioPage.cancel")}
                     </Button>
                   )}
                 </div>
@@ -619,7 +621,7 @@ export function ExecutionsView({
         execution={canPublish ? selectedExecution : null}
         onPublish={async (payload) => {
           if (!selectedExecution?.jobId) {
-            throw new Error("This run is missing a job id.");
+            throw new Error(t("recipeStudioPage.thisRunIsMissingAJob"));
           }
           const response = await publishRecipeJob(selectedExecution.jobId, payload);
           return { url: response.url };

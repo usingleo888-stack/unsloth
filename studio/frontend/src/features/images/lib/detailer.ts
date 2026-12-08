@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish } from "../../../i18n/message-format.ts";
+
 // Detailer (face fix) logic. No "@/" imports so node:test can load it directly.
 
-export const DETAILER_LABEL = "Detailer (face fix)";
-export const DETAILER_HINT =
-  "After each image, finds every face (or what you name) with SAM 3, redraws it at a higher resolution and pastes it back, like ADetailer or ComfyUI's FaceDetailer. Nothing outside the found areas changes. Each face costs one extra inpaint.";
-export const DETAILER_TARGETS_HINT =
-  "What to fix, separated by commas, as in Mask from text: face, hand, eyes. Add :N to cap a target (up to 8 each by default).";
-export const DETAILER_PROMPT_HINT =
-  "Prompt for the redraw. Empty uses the image's prompt; [PROMPT] inserts it; [SEP] gives the next faces their own text.";
+export const DETAILER_LABEL = translateEnglish("imagesPage.detailerLabel");
+export const DETAILER_HINT = translateEnglish("imagesPage.detailerHint");
+export const DETAILER_TARGETS_HINT = translateEnglish("imagesPage.detailerTargetsHint");
+export const DETAILER_PROMPT_HINT = translateEnglish("imagesPage.detailerPromptHint");
 
 export type DetailerGuideSizeFor = "bbox" | "crop_region";
 

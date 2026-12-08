@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
+
 export const H3_REFERENCE_MIN_SECONDS = 2;
 export const H3_REFERENCE_MAX_SECONDS = 15;
 // Matches validate_h3_reference_trim's slack: 2.3 - 0.3 is 1.9999999999999998.
@@ -30,20 +32,21 @@ export function referenceVideoTrimError(
   start: number | null,
   end: number | null,
   sourceDuration?: number,
+  t: Translator = translateEnglish,
 ): string | null {
   if (
     sourceDuration !== undefined &&
     sourceDuration + DURATION_EPSILON < H3_REFERENCE_MIN_SECONDS
   ) {
-    return `${label} is shorter than the 2 second minimum`;
+    return t("videoPage.trimClipTooShort", { label });
   }
   if ((start === null) !== (end === null)) {
-    return `Set both start and end times for ${label}`;
+    return t("videoPage.trimNeedsBothTimes", { label });
   }
   if (start === null || end === null) {
     return sourceDuration !== undefined &&
       sourceDuration > H3_REFERENCE_MAX_SECONDS
-      ? `Select a 2 to 15 second section for ${label}`
+      ? t("videoPage.trimNeedsSection", { label })
       : null;
   }
   const duration = end - start;
@@ -56,7 +59,7 @@ export function referenceVideoTrimError(
     duration - DURATION_EPSILON > H3_REFERENCE_MAX_SECONDS ||
     (sourceDuration !== undefined && end > sourceDuration + DURATION_EPSILON)
   ) {
-    return `Choose 2 to 15 seconds within ${label}`;
+    return t("videoPage.trimInvalidSection", { label });
   }
   return null;
 }
@@ -66,14 +69,15 @@ export function referenceVideoTrimFeedback(
   start: number | null,
   end: number | null,
   sourceDuration?: number,
+  t: Translator = translateEnglish,
 ): ReferenceVideoTrimFeedback {
   const source =
     sourceDuration !== undefined
-      ? `${sourceDuration.toFixed(1)}s source. `
+      ? t("videoPage.trimSourceDuration", { seconds: sourceDuration.toFixed(1) })
       : "";
-  const error = referenceVideoTrimError(label, start, end, sourceDuration);
+  const error = referenceVideoTrimError(label, start, end, sourceDuration, t);
   if (error) {
-    return { message: `${source}${error}.`, invalid: true };
+    return { message: t("videoPage.trimErrorMessage", { source, error }), invalid: true };
   }
   if (start !== null && end !== null) {
     if (
@@ -83,21 +87,19 @@ export function referenceVideoTrimFeedback(
       end === H3_REFERENCE_MAX_SECONDS
     ) {
       return {
-        message: `${source}First ${H3_REFERENCE_MAX_SECONDS.toFixed(1)}s selected automatically. Adjust the times to use another section.`,
+        message: t("videoPage.trimAutomaticSection", { source, seconds: H3_REFERENCE_MAX_SECONDS.toFixed(1) }),
         invalid: false,
       };
     }
     return {
-      message: `${source}Selected ${start.toFixed(1)}s to ${end.toFixed(1)}s (${(
-        end - start
-      ).toFixed(1)}s).`,
+      message: t("videoPage.trimSelectedSection", { source, start: start.toFixed(1), end: end.toFixed(1), duration: (end - start).toFixed(1) }),
       invalid: false,
     };
   }
   return {
     message: source
-      ? `${source}Trim is optional.`
-      : "Trim is optional for clips up to 15 seconds.",
+      ? t("videoPage.trimOptional", { source })
+      : t("videoPage.trimIsOptionalForClipsUpTo15Seconds"),
     invalid: false,
   };
 }

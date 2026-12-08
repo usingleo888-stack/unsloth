@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { clipPrecisionSelection, clipTextEncoderPrecisionSelection } from "../src/lib/clip-precision.ts";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import { readSrc } from "./helpers/kit.ts";
 
 function restoreSettings(extra: Record<string, unknown> = {}) {
@@ -24,6 +25,7 @@ function restoreSettings(extra: Record<string, unknown> = {}) {
   const state: Record<string, unknown> = {};
   const toasts: string[] = [];
   const known: Record<string, unknown> = {
+    translate: translateEnglish,
     useCallback: (fn: unknown) => fn,
     statusKnown: false,
     sizeLimits: {},
@@ -134,7 +136,7 @@ test("restoring a clip restores the text encoder precision it ran with, beside t
 
 test("the video load sends the text encoder precision the select holds", () => {
   const source = readSrc("features/video/video-page.tsx");
-  assert.match(source, /label="Text encoder precision"/);
+  assert.match(source, /label=\{t\("videoPage\.textEncoderPrecision"\)\}/);
   assert.match(
     source,
     /text_encoder_quant: controls\.textEncoderQuant === "auto" \? undefined : controls\.textEncoderQuant/,

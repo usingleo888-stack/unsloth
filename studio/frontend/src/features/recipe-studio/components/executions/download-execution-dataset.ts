@@ -10,6 +10,7 @@ import {
 import { downloadRecipeJobDataset } from "../../api";
 import type { RecipeExecutionRecord } from "../../execution-types";
 import { hasCompleteLocalDataset } from "../../executions/execution-helpers";
+import { translate } from "@/i18n";
 
 /** "started": a browser anchor click resolves before the request is sent. "partial": rows
  * this client still holds, when the server no longer has the run. */
@@ -65,7 +66,7 @@ export async function downloadExecutionDataset(
   }
 
   if (execution.dataset.length === 0) {
-    throw new Error("This run does not have a dataset to download yet.");
+    throw new Error(translate("recipeStudioPage.thisRunDoesNotHaveA"));
   }
 
   await triggerClientJsonlDownload(execution.dataset, filenameStem);

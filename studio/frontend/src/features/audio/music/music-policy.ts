@@ -3,6 +3,7 @@
 
 // No app imports: the node test runner loads this directly.
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 import type {
   AudioOptionScalar,
   AudioTextRunRequest,
@@ -19,28 +20,28 @@ import type {
   MusicSongDraft,
 } from "./music-types";
 
-export const MUSIC_MODE_LABELS: Record<MusicMode, string> = {
-  song: "Song",
-  sfx: "Sound effect",
-  edit: "Edit",
-};
+const MUSIC_MODE_LABEL_KEYS = {
+  song: "audioPage.musicModeSong",
+  sfx: "audioPage.musicModeSfx",
+  edit: "audioPage.musicModeEdit",
+} as const;
 
-export const MUSIC_MODE_HINTS: Record<MusicMode, string> = {
-  song: "A song or an instrumental from a description and lyrics.",
-  sfx: "A short sound from a description.",
-  edit: "Change part of a clip, extend it, or give it a new style.",
-};
+const MUSIC_MODE_HINT_KEYS = {
+  song: "audioPage.musicModeSongHint",
+  sfx: "audioPage.musicModeSfxHint",
+  edit: "audioPage.musicModeEditHint",
+} as const;
 
-export function musicModeLabel(rule: MusicModeRule): string {
+export function musicModeLabel(rule: MusicModeRule, t: Translator = translateEnglish): string {
   return rule.id === "song" && rule.instrumental === "always"
-    ? "Instrumental"
-    : MUSIC_MODE_LABELS[rule.id];
+    ? t("audioPage.musicModeInstrumental")
+    : t(MUSIC_MODE_LABEL_KEYS[rule.id]);
 }
 
-export function musicModeHint(rule: MusicModeRule): string {
+export function musicModeHint(rule: MusicModeRule, t: Translator = translateEnglish): string {
   return rule.id === "song" && rule.instrumental === "always"
-    ? "Music without vocals, from a description."
-    : MUSIC_MODE_HINTS[rule.id];
+    ? t("audioPage.musicModeInstrumentalHint")
+    : t(MUSIC_MODE_HINT_KEYS[rule.id]);
 }
 
 export const MUSIC_MAX_VARIATIONS = 4;
@@ -198,51 +199,55 @@ export function reloadNotice(
   return `Reloads ${name} to make ${variations} variations at once, about 15 s the first time.`;
 }
 
-export const MUSIC_EXAMPLES = {
-  description: [
-    {
-      label: "Acoustic pop",
-      text: "Upbeat acoustic pop, bright female vocals, guitar and light drums, 100 BPM",
-    },
-    {
-      label: "Lo-fi hip hop",
-      text: "Lo-fi hip hop beat, warm vinyl crackle, mellow piano, relaxed",
-    },
-    {
-      label: "Orchestral",
-      text: "Epic orchestral trailer music, big drums, rising strings",
-    },
-  ],
-  instrumental: [
-    {
-      label: "Lo-fi",
-      text: "Warm lo-fi hip hop beat, vinyl crackle, mellow piano, relaxed",
-    },
-    {
-      label: "House",
-      text: "Uplifting house music with bright synths, 124 BPM",
-    },
-    {
-      label: "Orchestral",
-      text: "Epic orchestral trailer music, big drums, rising strings",
-    },
-  ],
-  lyrics: [
-    {
-      label: "River song",
-      text: "Sunlight on the river, golden in the morning\nWe walk along the water, singing as we go\n\nOh, oh, the river runs\nOh, oh, into the sun",
-    },
-  ],
-  sfx: [
-    { label: "Rain", text: "Heavy rain on a tin roof with distant thunder" },
-    { label: "Footsteps", text: "Footsteps on gravel, slow walk" },
-    { label: "Creaky door", text: "A door creaking open in an empty hall" },
-  ],
-  edit: [
-    "Same melody with a saxophone lead",
-    "Softer, with only piano and strings",
-  ],
-} as const;
+export function musicExamples(t: Translator = translateEnglish) {
+  return {
+    description: [
+      {
+        label: t("audioPage.musicExampleAcousticPop"),
+        text: "Upbeat acoustic pop, bright female vocals, guitar and light drums, 100 BPM",
+      },
+      {
+        label: t("audioPage.musicExampleLoFiHipHop"),
+        text: "Lo-fi hip hop beat, warm vinyl crackle, mellow piano, relaxed",
+      },
+      {
+        label: t("audioPage.musicExampleOrchestral"),
+        text: "Epic orchestral trailer music, big drums, rising strings",
+      },
+    ],
+    instrumental: [
+      {
+        label: t("audioPage.musicExampleLoFi"),
+        text: "Warm lo-fi hip hop beat, vinyl crackle, mellow piano, relaxed",
+      },
+      {
+        label: t("audioPage.musicExampleHouse"),
+        text: "Uplifting house music with bright synths, 124 BPM",
+      },
+      {
+        label: t("audioPage.musicExampleOrchestral"),
+        text: "Epic orchestral trailer music, big drums, rising strings",
+      },
+    ],
+    lyrics: [
+      {
+        label: t("audioPage.musicExampleRiverSong"),
+        text: "Sunlight on the river, golden in the morning\nWe walk along the water, singing as we go\n\nOh, oh, the river runs\nOh, oh, into the sun",
+      },
+    ],
+    sfx: [
+      { label: t("audioPage.musicExampleRain"), text: "Heavy rain on a tin roof with distant thunder" },
+      { label: t("audioPage.musicExampleFootsteps"), text: "Footsteps on gravel, slow walk" },
+      { label: t("audioPage.musicExampleCreakyDoor"), text: "A door creaking open in an empty hall" },
+    ],
+    edit: [
+      "Same melody with a saxophone lead",
+      "Softer, with only piano and strings",
+    ],
+  } as const;
+}
+
+export const MUSIC_EXAMPLES = musicExamples();
 
 export function exampleLyrics(
   sectionCase: MusicModeRule["section_case"],

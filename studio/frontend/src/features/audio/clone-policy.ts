@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 // No app imports: the node test runner loads this directly.
 
 import type { AudioSourceSelection } from "./audio-run-request";
@@ -90,17 +91,18 @@ interface CloneBlockerInput {
 
 export function cloneBlocker(
   input: CloneBlockerInput,
+  t: Translator = translateEnglish,
 ): { kind: CloneBlockerKind; reason: string } | null {
   if (input.referenceExpired) {
     return {
       kind: "reference-expired",
-      reason: "This reference expired.",
+      reason: t("audioPage.thisReferenceExpired"),
     };
   }
   if (input.referenceBusy) {
     return {
       kind: "reference-busy",
-      reason: "Waiting for the reference to finish uploading.",
+      reason: t("audioPage.waitingForTheReferenceToFinishUploading"),
     };
   }
   // A failed replacement hides the kept clip, so Generate waits until it is dismissed.
@@ -110,17 +112,17 @@ export function cloneBlocker(
   if (!input.reference) {
     return {
       kind: "reference",
-      reason: "Needs a short clip of the voice to copy.",
+      reason: t("audioPage.needsAShortClipOfTheVoice"),
     };
   }
   if (input.referenceTextField === "required" && !input.referenceText.trim()) {
     return {
       kind: "reference-text",
-      reason: "This model needs what's said in the clip.",
+      reason: t("audioPage.thisModelNeedsWhatSSaidIn"),
     };
   }
   if (!input.text.trim()) {
-    return { kind: "text", reason: "Type the text to speak." };
+    return { kind: "text", reason: t("audioPage.typeTheTextToSpeak") };
   }
   if (input.panelError) return { kind: "panel", reason: input.panelError };
   return null;
@@ -155,12 +157,13 @@ const seconds = (value: number) =>
 export function referenceLengthHint(
   durationS: number | null,
   ideal: readonly [number, number],
+  t: Translator = translateEnglish,
 ): string | null {
   if (durationS === null || !Number.isFinite(durationS)) return null;
   const [low, high] = ideal;
   if (durationS < low)
-    return `${seconds(durationS)}. ${low} to ${high} s of one clear voice clones best.`;
+    return t("audioPage.referenceShorterThanIdeal", { duration: seconds(durationS), low: low, high: high });
   if (durationS > high)
-    return `Longer than needed; ${low} to ${high} s works best.`;
+    return t("audioPage.referenceLongerThanIdeal", { low: low, high: high });
   return null;
 }

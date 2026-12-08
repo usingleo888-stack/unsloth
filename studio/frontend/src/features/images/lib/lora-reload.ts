@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 // INT8 / FP8 / NVFP4 (and MiniMax-H3-Image) take LoRAs only at load; MXFP8 is listed but refused (supports_lora false).
 
 /** Backend: diffusion_lora.LORA_RELOAD_REFUSAL, sent in X-Unsloth-Refusal on /images/generate. */
 export const LORA_RELOAD_REFUSAL = "lora-reload";
-export const LORA_RELOAD_TITLE = "This LoRA selection needs a reload";
-export const LORA_RELOAD_ACTION = "Reload with LoRAs";
+export const LORA_RELOAD_TITLE = translateEnglish("imagesPage.loraReloadTitle");
+export const LORA_RELOAD_ACTION = translateEnglish("imagesPage.loraReloadAction");
 
 // Backend: diffusion._apply_loras, the schemes that route to _adjust_baked_loras.
 const BAKING_SCHEMES = new Set(["int8", "fp8", "nvfp4", "mxfp8"]);
@@ -60,6 +62,7 @@ function activePicks(loras: readonly LoraPick[]): LoraPick[] {
 export function loraReloadReason(
   status: LoraBakeStatus | null | undefined,
   loras: readonly LoraPick[],
+  localize: Translator = translateEnglish,
 ): string | null {
   if (!status?.loaded || status.supports_lora === false || !bakesLorasAtLoad(status)) return null;
   // No baked set: let the backend decide. Reading it as "none baked" makes every click reload, never generate.
@@ -73,10 +76,7 @@ export function loraReloadReason(
     const want = picks.map(key).sort();
     const have = baked.map(key).sort();
     if (want.length === have.length && want.every((k, i) => k === have[i])) return null;
-    return (
-      "MiniMax-H3-Image merges LoRAs into its weights when it loads, so Generate reloads the model with this " +
-      "LoRA selection first."
-    );
+    return localize("imagesPage.h3LoraReload");
   }
   if (picks.length === 0) return null;
   const remaining = baked.map((s) => s.id);
@@ -84,10 +84,7 @@ export function loraReloadReason(
     const at = remaining.indexOf(pick.id);
     if (at < 0) {
       const scheme = bakeScheme(status) ?? "quantized";
-      return (
-        `This ${scheme} build takes LoRAs only when it loads, so Generate reloads the model with them first. ` +
-        "That can take a few minutes, longer if the full-precision weights have to download."
-      );
+      return localize("imagesPage.quantizedLoraReload", { scheme });
     }
     remaining.splice(at, 1);
   }

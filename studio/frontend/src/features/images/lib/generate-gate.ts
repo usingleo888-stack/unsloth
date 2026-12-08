@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 
-export const SWITCHING_MODEL_NOTICE =
-  "Switching models. Generate turns back on once the new model has loaded.";
-export const RELOAD_AND_GENERATE_LABEL = "Reload and generate";
+
+export const SWITCHING_MODEL_NOTICE = translateEnglish("imagesPage.switchingModelNotice");
+export const RELOAD_AND_GENERATE_LABEL = translateEnglish("imagesPage.reloadAndGenerate");
 
 export interface GenerateGateInput {
   busy: string | null;
@@ -28,7 +29,7 @@ export interface GenerateGate {
   notice: string | null;
 }
 
-export function generateGate(input: GenerateGateInput): GenerateGate {
+export function generateGate(input: GenerateGateInput, localize: Translator = translateEnglish): GenerateGate {
   const switching = input.switching && !input.external;
   const reload = !input.external && input.loaded ? input.loraReload : null;
   const action: GenerateGate["action"] = reload
@@ -44,8 +45,8 @@ export function generateGate(input: GenerateGateInput): GenerateGate {
   return {
     disabled,
     action,
-    label: action === "reload" ? RELOAD_AND_GENERATE_LABEL : action === "queue" ? "Queue" : "Generate",
-    notice: input.busy !== null ? null : switching ? SWITCHING_MODEL_NOTICE : reload,
+    label: action === "reload" ? localize("imagesPage.reloadAndGenerate") : action === "queue" ? localize("imagesPage.queue") : localize("imagesPage.generate"),
+    notice: input.busy !== null ? null : switching ? localize("imagesPage.switchingModelNotice") : reload,
   };
 }
 

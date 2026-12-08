@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +15,7 @@ import { LyricsEditor } from "../components/lyrics-editor";
 import { MusicEditInputs } from "../components/music-edit-inputs";
 import type { MusicGeneration } from "../hooks/use-music-generation";
 import {
-  MUSIC_EXAMPLES,
+  musicExamples,
   durationLabel,
   exampleLyrics,
   instrumentalChoice,
@@ -45,6 +46,7 @@ function SecondsSlider({
   onChange: (next: number) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   const duration = rule.duration;
   if (!duration) return null;
   const seconds = musicDurationFor(rule, value) ?? duration.default;
@@ -60,8 +62,8 @@ function SecondsSlider({
       onChange={onChange}
       info={
         duration.approximate
-          ? "This model aims for the length; the song may end a little earlier or later."
-          : `Between ${duration.min} and ${duration.max} seconds.`
+          ? t("audioPage.thisModelAimsForTheLengthThe")
+          : t("audioPage.betweenSeconds", { min: duration.min, max: duration.max })
       }
     />
   );
@@ -80,12 +82,13 @@ function VariationsSlider({
   disabled: boolean;
   notice: string | null;
 }) {
+  const t = useT();
   const max = variationsMax(rule);
   if (max === null) return null;
   return (
     <div className="grid gap-2">
       <ParamSlider
-        label="Variations"
+        label={t("audioPage.variations")}
         value={Math.min(max, Math.max(1, value))}
         min={1}
         max={max}
@@ -94,7 +97,7 @@ function VariationsSlider({
         disabled={disabled}
         onChange={onChange}
         commitWhileDragging
-        info="Several takes of the same request, kept together in history."
+        info={t("audioPage.severalTakesOfTheSameRequestKept")}
       />
       {notice ? (
         <p className="text-ui-12 leading-normal text-muted-foreground">
@@ -122,6 +125,7 @@ function SongInputs({
   setDescription: (next: string) => void;
   disabled: boolean;
 }) {
+  const t = useT();
   const patch = useAudioMusicStore.getState().patchDraft;
   const instrumental = instrumentalChoice(rule, music.song.instrumental);
   const showLyrics = lyricsShown(rule, instrumental.value);
@@ -129,7 +133,7 @@ function SongInputs({
     <>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
         <Field
-          label="Description"
+          label={t("audioPage.description")}
           optional={rule.description !== "required"}
           htmlFor={MUSIC_DESCRIPTION_FIELD_ID}
         >
@@ -141,24 +145,24 @@ function SongInputs({
             onChange={(event) => setDescription(event.target.value)}
             placeholder={
               instrumental.value
-                ? "Genre, mood, instruments and tempo…"
-                : "Genre, mood, instruments, voice and tempo…"
+                ? t("audioPage.genreMoodInstrumentsAndTempoPending")
+                : t("audioPage.genreMoodInstrumentsVoiceAndTempoPending")
             }
             className="min-h-16"
           />
         </Field>
         <PromptExamples
-          label="Example descriptions"
+          label={t("audioPage.exampleDescriptions")}
           examples={
             instrumental.value
-              ? MUSIC_EXAMPLES.instrumental
-              : MUSIC_EXAMPLES.description
+              ? musicExamples(t).instrumental
+              : musicExamples(t).description
           }
           empty={!description.trim()}
           hint={
             instrumental.value
-              ? "Genre, mood, instruments and tempo."
-              : "Genre, mood, instruments, voice and tempo."
+              ? t("audioPage.genreMoodInstrumentsAndTempo")
+              : t("audioPage.genreMoodInstrumentsVoiceAndTempo")
           }
           onPick={setDescription}
           disabled={disabled}
@@ -170,7 +174,7 @@ function SongInputs({
             htmlFor="music-instrumental"
             className="flex items-center justify-between gap-3 text-ui-13 font-medium text-foreground"
           >
-            Instrumental
+            {t("audioPage.instrumental")}
             <Switch
               id="music-instrumental"
               checked={instrumental.value}
@@ -181,7 +185,7 @@ function SongInputs({
             />
           </FieldLabel>
           <p className="text-ui-12 leading-normal text-muted-foreground">
-            {instrumental.reason ?? "No vocals; the lyrics are kept for later."}
+            {instrumental.reason ?? t("audioPage.noVocalsTheLyricsAreKeptFor")}
           </p>
         </div>
       ) : null}
@@ -189,7 +193,7 @@ function SongInputs({
         <div className="grid gap-2">
           <LyricsEditor
             id={MUSIC_LYRICS_FIELD_ID}
-            label="Lyrics"
+            label={t("audioPage.lyrics")}
             optional={rule.lyrics !== "required"}
             value={lyrics}
             onChange={setLyrics}
@@ -206,14 +210,14 @@ function SongInputs({
               id="music-lyrics-hint"
               className="text-ui-12 leading-normal text-muted-foreground"
             >
-              Section tags shape the song.
+              {t("audioPage.sectionTagsShapeTheSong")}
             </p>
           ) : (
             <p
               id="music-lyrics-hint"
               className="text-ui-12 leading-normal text-muted-foreground"
             >
-              Section tags shape the song.{" "}
+              {t("audioPage.sectionTagsShapeTheSong")}{" "}
               <Button
                 type="button"
                 variant="link"
@@ -223,12 +227,12 @@ function SongInputs({
                   setLyrics(
                     exampleLyrics(
                       rule.section_case,
-                      MUSIC_EXAMPLES.lyrics[0].text,
+                      musicExamples(t).lyrics[0].text,
                     ),
                   )
                 }
               >
-                Try example lyrics
+                {t("audioPage.tryExampleLyrics")}
               </Button>
             </p>
           )}
@@ -260,25 +264,26 @@ function SfxInputs({
   music: MusicGeneration;
   disabled: boolean;
 }) {
+  const t = useT();
   const patch = useAudioMusicStore.getState().patchDraft;
   return (
     <>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
-        <Field label="Sound" htmlFor={MUSIC_SFX_FIELD_ID}>
+        <Field label={t("audioPage.sound")} htmlFor={MUSIC_SFX_FIELD_ID}>
           <Textarea
             id={MUSIC_SFX_FIELD_ID}
             value={music.sfx.prompt}
             disabled={disabled}
             onChange={(event) => patch("sfx", { prompt: event.target.value })}
-            placeholder="What you want to hear, and where…"
+            placeholder={t("audioPage.whatYouWantToHearAndWherePending")}
             className="min-h-16"
           />
         </Field>
         <PromptExamples
-          label="Example sounds"
-          examples={MUSIC_EXAMPLES.sfx}
+          label={t("audioPage.exampleSounds")}
+          examples={musicExamples(t).sfx}
           empty={!music.sfx.prompt.trim()}
-          hint="What you want to hear, and where."
+          hint={t("audioPage.whatYouWantToHearAndWhere")}
           onPick={(prompt) => patch("sfx", { prompt })}
           disabled={disabled}
         />
@@ -317,6 +322,7 @@ export function MusicStudioInputs({
   historyClips: readonly AudioGalleryClip[];
   disabled: boolean;
 }) {
+  const t = useT();
   const { capabilities, rule } = music;
   if (!capabilities || !rule) return null;
   const modes = capabilities.modes.map((mode) => mode.id);
@@ -326,7 +332,7 @@ export function MusicStudioInputs({
       {modes.length > 1 ? (
         <div className="grid gap-2">
           <PillTabs
-            ariaLabel="What to make"
+            ariaLabel={t("audioPage.whatToMake")}
             value={rule.id}
             onValueChange={(mode) => music.setMusicMode(mode as MusicMode)}
             disabled={disabled}
@@ -335,16 +341,16 @@ export function MusicStudioInputs({
             className="self-start [&>button]:px-3"
             tabs={capabilities.modes.map((mode) => ({
               value: mode.id,
-              label: musicModeLabel(mode),
+              label: musicModeLabel(mode, t),
             }))}
           />
           <p className="text-ui-12 leading-normal text-muted-foreground">
-            {musicModeHint(rule)}
+            {musicModeHint(rule, t)}
           </p>
         </div>
       ) : rule.id === "song" && rule.instrumental === "always" ? (
         <p className="text-ui-12 leading-normal text-muted-foreground">
-          {musicModeHint(rule)}
+          {musicModeHint(rule, t)}
         </p>
       ) : null}
       {rule.id === "song" ? (
@@ -424,25 +430,26 @@ export function MusicOutput({
   recommendedModels?: readonly { id: string; name: string }[];
   onPickModel?: (id: string) => void;
 }) {
+  const t = useT();
   return (
     <TtsOutput
       {...props}
       emptyTitle={
-        loading && !modelReady ? undefined : "Generated music will appear here"
+        loading && !modelReady ? undefined : t("audioPage.generatedMusicWillAppearHere")
       }
       emptyText={
         modelReady
-          ? "Add a description or lyrics on the left, then select Generate."
+          ? t("audioPage.addADescriptionOrLyricsOnThe")
           : loading
-            ? "Loading your music model…"
-            : "Choose a music model, then describe a sound or add lyrics."
+            ? t("audioPage.loadingYourMusicModelPending")
+            : t("audioPage.chooseAMusicModelThenDescribeA")
       }
       emptyActions={
         modelReady || loading ? undefined : onPickModel && recommendedModels.length > 0 ? (
           <RecommendedModelPicks models={recommendedModels} onPick={onPickModel} />
         ) : (
           <Button type="button" variant="outline" size="sm" onClick={onChooseModel}>
-            Choose music model
+            {t("audioPage.chooseMusicModel")}
           </Button>
         )
       }

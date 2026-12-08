@@ -7,6 +7,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ts from "@typescript/typescript6";
+import { translateEnglish } from "../../src/i18n/message-format.ts";
+
+export const englishI18nStub = {
+  translate: translateEnglish,
+  useT: () => translateEnglish,
+};
 
 export type StubElement = {
   type: unknown;

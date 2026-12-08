@@ -102,7 +102,7 @@ test("history is per page, and Clear all clears only that page", () => {
 });
 
 test("Create|Train shows on every page, and Train only navigates where the page trains", () => {
-  assert.match(host, /<PillTabs\s*ariaLabel="Page mode"/);
+  assert.match(host, /<PillTabs\s*ariaLabel=\{t\("audioPage\.pageMode"\)\}/);
   assert.doesNotMatch(host, /\{workflowTab\.createTrain \? \(\s*<PillTabs/);
   assert.match(
     host,
@@ -111,9 +111,9 @@ test("Create|Train shows on every page, and Train only navigates where the page 
 });
 
 test("Generate says why it is off and runs from Mod+Enter anywhere on the page", () => {
-  assert.match(host, /: "Type the text to speak\."/);
-  assert.match(host, /const chooseModelAction = \{ label: "Choose a model", onClick: openSelector \};/);
-  assert.match(host, /\{ label: "Choose a music model", onClick: openSelector \}/);
+  assert.match(host, /: t\("audioPage\.typeTheTextToSpeak"\)/);
+  assert.match(host, /const chooseModelAction = \{ label: t\("audioPage\.chooseAModel"\), onClick: openSelector \};/);
+  assert.match(host, /\{ label: t\("audioPage\.chooseAMusicModel"\), onClick: openSelector \}/);
   assert.match(host, /if \(busy === "generating"\) setGenerationError\(null\);/);
   assert.match(host, /!pageRootRef\.current\?\.contains\(event\.target\)/);
   assert.match(
@@ -127,7 +127,7 @@ test("each page tours its own model and settings", () => {
   assert.match(tour, /workflow: AudioWorkflowId;/);
   assert.match(tour, /if \(workflow === "transcribe"\)/);
   assert.match(tour, /modelStep\(workflow\)/);
-  assert.match(host, /buildAudioTourSteps\(\{ workflow: pageWorkflow \}\)/);
+  assert.match(host, /buildAudioTourSteps\(\{ workflow: pageWorkflow \}, t\)/);
 });
 
 test("the rail heading switches pages from a menu of every workflow", () => {
@@ -140,7 +140,7 @@ test("the rail heading switches pages from a menu of every workflow", () => {
   const menu = readSrc("features/audio/components/workflow-title-menu.tsx");
   assert.match(menu, /data-tour="audio-mode"/);
   assert.match(menu, /AUDIO_WORKFLOWS\.map\(\(tab\) =>/);
-  assert.match(menu, /\{tab\.hint\}/);
+  assert.match(menu, /\{copy\.hint\}/);
   assert.match(menu, /<DropdownMenuRadioGroup\s+value=\{current\.id\}/);
 });
 
@@ -203,7 +203,7 @@ test("Send to waits for a running task instead of stopping it and dropping the c
   // switching mid-run can reject transcription and drop the clip before the stopped run settles
   assert.match(
     host,
-    /const runBusy = useCallback\(\(\) => \{\s*if \(busyRef\.current === null\) return false;\s*toast\.info\([^)]*\);\s*return true;/,
+    /const runBusy = useCallback\(\(\) => \{\s*if \(busyRef\.current === null\) return false;\s*toast\.info\(t\("audioPage\.waitForTheCurrentAudioTaskTo"\)\);\s*return true;/,
   );
   // Transcribe must use the same busy guard as every other target
   assert.match(

@@ -293,7 +293,7 @@ test("the Images page wires paste into the same restore path as a drop", () => {
   );
   assert.match(
     page,
-    /tagged\.unmatched\.map\(\(name\) => `LoRA \$\{name\} \(not installed\)`\)/,
+    /tagged\.unmatched\.map\(\(name\) => translate\("imagesPage\.loRANotInstalled", \{ value1: name \}\)\)/,
   );
   const control = readSrc(
     "features/generation-presets/media-generation-preset-control.tsx",
@@ -373,7 +373,7 @@ test("LoRAs past the request's adapter limit are named as not applied", () => {
   assert.match(page, /const settings = recipeSettings\(merged, \{ width, height, steps, guidance \}\);/);
   assert.match(
     page,
-    /\.\.\.lorasOverLimit\(merged\)\.map\(\(id\) => `LoRA \$\{id\} \(over the \$\{MAX_LORAS\} adapter limit\)`\),/,
+    /\.\.\.lorasOverLimit\(merged\)\.map\(\(id\) => translate\("imagesPage\.loRAOverTheAdapterLimit", \{ value1: id, value2: MAX_LORAS \}\)\),/,
   );
 });
 
@@ -445,7 +445,7 @@ test("LoRA matches from before a model switch during the lookup are not restored
   );
   assert.match(
     page,
-    /if \(seq !== importSeq\.current\) return false;\n[^\n]*\n\s+if \(loadedModelKey\(statusRef\.current\) !== modelBefore\) \{\n\s+tagged = \{\n\s+loras: \[\],\n\s+unmatched: \[\],\n\s+notes: loraTagNames\(recipe\.lora_tags\)\.map\(\(n\) => `LoRA \$\{n\} \(model changed during import\)`\),/,
+    /if \(seq !== importSeq\.current\) return false;\n[^\n]*\n\s+if \(loadedModelKey\(statusRef\.current\) !== modelBefore\) \{\n\s+tagged = \{\n\s+loras: \[\],\n\s+unmatched: \[\],\n\s+notes: loraTagNames\(recipe\.lora_tags\)\.map\(\(n\) => translate\("imagesPage\.loRAModelChangedDuringImport", \{ value1: n \}\)\),/,
   );
 });
 

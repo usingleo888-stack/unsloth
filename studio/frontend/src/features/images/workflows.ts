@@ -7,6 +7,7 @@ import {
   ZoomInAreaIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 // Relative with .ts: the node tests import this file and cannot resolve @/.
 import { ExpandArrowsIcon } from "../../lib/expand-icons.ts";
 import { AiImageIcon } from "../../lib/hugeicons-derived.ts";
@@ -23,102 +24,116 @@ export type WorkflowId =
   | "edit";
 
 /** `requires` is the backend workflow id the loaded model must support; null = always. */
-export const WORKFLOW_TABS: Array<{
+export function localizedImageWorkflowTabs(localize: Translator = translateEnglish): Array<{
   id: WorkflowId;
   label: string;
   heading?: string;
   requires: string | null;
   icon: IconSvgElement;
   hint: string;
-}> = [
-  {
-    id: "create",
-    label: "Create",
-    heading: "Create images",
-    requires: null,
-    // Not the pencil: that is the sidebar's New chat icon.
-    icon: AiImageIcon,
-    hint: "Generate a new image from a prompt",
-  },
-  {
-    id: "edit",
-    label: "Edit",
-    icon: Edit03Icon,
-    requires: "edit",
-    hint: "Change an image with an instruction",
-  },
-  {
-    id: "transform",
-    label: "Transform",
-    icon: MagicWand01Icon,
-    requires: "img2img",
-    hint: "Redraw an image from your prompt",
-  },
-  {
-    id: "inpaint",
-    label: "Inpaint",
-    icon: PaintbrushIcon,
-    requires: "inpaint",
-    hint: "Regenerate a painted region",
-  },
-  {
-    id: "extend",
-    label: "Extend",
-    icon: ExpandArrowsIcon,
-    requires: "outpaint",
-    hint: "Grow the canvas and fill the edges",
-  },
-  {
-    id: "upscale",
-    label: "Upscale",
-    icon: ZoomInAreaIcon,
-    requires: "upscale",
-    hint: "Enlarge and re-detail an image",
-  },
-  {
-    id: "reference",
-    label: "Reference",
-    icon: ImagesIcon,
-    requires: "reference",
-    hint: "Generate guided by a reference image",
-  },
-];
+}> {
+  return [
+    {
+      id: "create",
+      label: localize("imagesPage.create"),
+      heading: localize("imagesPage.createImages"),
+      requires: null,
+      // Not the pencil: that is the sidebar's New chat icon.
+      icon: AiImageIcon,
+      hint: localize("imagesPage.createWorkflowHint"),
+    },
+    {
+      id: "edit",
+      label: localize("imagesPage.edit"),
+      icon: Edit03Icon,
+      requires: "edit",
+      hint: localize("imagesPage.editWorkflowHint"),
+    },
+    {
+      id: "transform",
+      label: localize("imagesPage.transform"),
+      icon: MagicWand01Icon,
+      requires: "img2img",
+      hint: localize("imagesPage.transformWorkflowHint"),
+    },
+    {
+      id: "inpaint",
+      label: localize("imagesPage.inpaint"),
+      icon: PaintbrushIcon,
+      requires: "inpaint",
+      hint: localize("imagesPage.inpaintWorkflowHint"),
+    },
+    {
+      id: "extend",
+      label: localize("imagesPage.extend"),
+      icon: ExpandArrowsIcon,
+      requires: "outpaint",
+      hint: localize("imagesPage.extendWorkflowHint"),
+    },
+    {
+      id: "upscale",
+      label: localize("imagesPage.upscale"),
+      icon: ZoomInAreaIcon,
+      requires: "upscale",
+      hint: localize("imagesPage.upscaleWorkflowHint"),
+    },
+    {
+      id: "reference",
+      label: localize("imagesPage.reference"),
+      icon: ImagesIcon,
+      requires: "reference",
+      hint: localize("imagesPage.referenceWorkflowHint"),
+    },
+  ];
+}
+
+export const WORKFLOW_TABS = localizedImageWorkflowTabs();
 
 /** Create and Edit only: the others need a strength or mask, which servers' /images/edits do not take uniformly. */
 export const CONNECTION_WORKFLOWS: readonly WorkflowId[] = ["create", "edit"];
 
-export const BACKEND_WORKFLOW_RECIPE_LABELS: Record<string, string> = {
-  txt2img: "Create",
-  img2img: "Transform",
-  edit: "Edit",
-  inpaint: "Inpaint",
-  outpaint: "Extend",
-  upscale: "Upscale",
-  reference: "Reference",
-  controlnet: "ControlNet",
-};
+const BACKEND_WORKFLOW_RECIPE_KEYS = {
+  txt2img: "imagesPage.create",
+  img2img: "imagesPage.transform",
+  edit: "imagesPage.edit",
+  inpaint: "imagesPage.inpaint",
+  outpaint: "imagesPage.extend",
+  upscale: "imagesPage.upscale",
+  reference: "imagesPage.reference",
+  controlnet: "imagesPage.controlNet",
+} as const;
 
-export function recipeWorkflowLabel(workflow: string | null | undefined): string {
-  if (!workflow || workflow === "txt2img") return "Create";
-  return BACKEND_WORKFLOW_RECIPE_LABELS[workflow] ?? workflow;
+export function recipeWorkflowLabel(
+  workflow: string | null | undefined,
+  localize: Translator = translateEnglish,
+): string {
+  const id = workflow || "txt2img";
+  if (!Object.hasOwn(BACKEND_WORKFLOW_RECIPE_KEYS, id)) return id;
+  const labelKey = BACKEND_WORKFLOW_RECIPE_KEYS[id as keyof typeof BACKEND_WORKFLOW_RECIPE_KEYS];
+  return localize(labelKey);
 }
 
 export function recipeWorkflowTab(workflow: string | null | undefined): WorkflowId {
   return WORKFLOW_TABS.find((t) => t.requires === workflow)?.id ?? "create";
 }
 
-export const WORKFLOW_EXAMPLE_PROMPTS: Record<WorkflowId, string> = {
-  create:
-    "A cozy wooden cabin on a snowy mountain at dusk, warm light glowing from the windows, pine trees and gently falling snow. Cinematic photo, soft golden light.",
-  edit: "Make the sky a bright sunset orange and add a red kite flying above the trees.",
-  transform:
-    "Turn this into a watercolor painting with soft pastel colors and loose, visible brush strokes.",
-  inpaint:
-    "A fluffy orange cat curled up asleep in the painted area, soft window light, realistic fur.",
-  extend:
-    "Continue the scene outward with more sandy beach, gentle waves and palm trees under a clear blue sky.",
-  upscale: "Sharp, highly detailed photo with crisp textures, clean edges and natural colors.",
-  reference:
-    "The character from the reference exploring a neon lit city street at night, cinematic lighting.",
-};
+const WORKFLOW_EXAMPLE_PROMPT_KEYS = {
+  create: "imagesPage.createExamplePrompt",
+  edit: "imagesPage.editExamplePrompt2",
+  transform: "imagesPage.transformExamplePrompt",
+  inpaint: "imagesPage.inpaintExamplePrompt2",
+  extend: "imagesPage.extendExamplePrompt",
+  upscale: "imagesPage.upscaleExamplePrompt2",
+  reference: "imagesPage.referenceExamplePrompt2",
+} as const;
 
+export function workflowExamplePrompt(
+  id: WorkflowId,
+  localize: Translator = translateEnglish,
+): string {
+  return localize(WORKFLOW_EXAMPLE_PROMPT_KEYS[id]);
+}
+
+export const WORKFLOW_EXAMPLE_PROMPTS = Object.fromEntries(
+  WORKFLOW_TABS.map(({ id }) => [id, workflowExamplePrompt(id)]),
+) as Record<WorkflowId, string>;

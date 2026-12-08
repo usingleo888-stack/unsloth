@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { loadWithStubs } from "./helpers/module-stubs.ts";
+import { englishI18nStub, loadWithStubs } from "./helpers/module-stubs.ts";
 
 type Call = { url: string; method: string; body: unknown };
 
@@ -43,6 +43,7 @@ test("a run saved many times sends one write in flight and then only the newest"
       import.meta.url,
     ),
     {
+      "@/i18n": englishI18nStub,
       "@/features/auth": {
         authFetch: server.authFetch,
         getAuthSessionEpoch: () => 1,
@@ -84,6 +85,7 @@ test("every coalesced caller hears about the failed write that carried its recor
       import.meta.url,
     ),
     {
+      "@/i18n": englishI18nStub,
       "@/features/auth": {
         authFetch: server.authFetch,
         getAuthSessionEpoch: () => 1,
@@ -115,6 +117,7 @@ test("a transient failure retries the newest snapshot instead of dropping it", a
       import.meta.url,
     ),
     {
+      "@/i18n": englishI18nStub,
       "@/features/auth": {
         authFetch: server.authFetch,
         getAuthSessionEpoch: () => 1,
@@ -188,6 +191,7 @@ test("legacy import isolates a rejected record, keeps the rest, and runs once", 
       import.meta.url,
     ),
     {
+      "@/i18n": englishI18nStub,
       "@/lib/account-transition": {
         accountDatabaseName: (name: string) => name,
       },
@@ -250,6 +254,7 @@ test("an auth or throttling failure leaves the legacy import to retry", async ()
       import.meta.url,
     ),
     {
+      "@/i18n": englishI18nStub,
       "@/lib/account-transition": {
         accountDatabaseName: (name: string) => name,
       },

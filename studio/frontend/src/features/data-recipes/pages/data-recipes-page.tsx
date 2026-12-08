@@ -55,13 +55,15 @@ import {
 import { LEARNING_RECIPES } from "../learning-recipes";
 import { GuidedTour, useGuidedTourController } from "@/features/tour";
 import { buildDataRecipesTourSteps } from "../tour";
+import { formatRelativeTime, type Locale, translate, type TranslationKey, useLocale, useT } from "@/i18n";
+import type { Translator } from "@/i18n/message-format";
 
 type TemplateCard = {
   title: string;
   description: string;
   icon: typeof CookBookIcon;
   difficulty: "Easy" | "Starter" | "Intermediate" | "Advanced";
-  learningBadges: string[];
+  learningBadges: TranslationKey[];
   surfaceClassName: string;
   shineColor: string[];
   learningRecipeId?: string;
@@ -69,12 +71,11 @@ type TemplateCard = {
 
 const TEMPLATE_CARDS: TemplateCard[] = [
   {
-    title: "Instruction from Answer",
-    description:
-      "Start from seed answer fields and generate matching user instructions for SFT pairs.",
+    get title() { return translate("dataRecipesPage.instructionFromAnswer"); },
+    get description() { return translate("dataRecipesPage.startFromSeedAnswerFieldsAnd"); },
     icon: Plant01Icon,
     difficulty: "Easy",
-    learningBadges: ["Seed Dataset", "LLM Text", "Prompting"],
+    learningBadges: ["dataRecipesPage.seedDataset", "dataRecipesPage.llmText", "dataRecipesPage.prompting"],
     surfaceClassName:
       "from-emerald-500/15 via-green-500/5 to-transparent dark:from-emerald-400/20 dark:via-green-400/10 dark:to-emerald-950/16",
     shineColor: [
@@ -85,12 +86,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "instruction-from-answer",
   },
   {
-    title: "PDF Document QA",
-    description:
-      "Unstructured PDF chunks transformed into grounded question-answer training pairs.",
+    get title() { return translate("dataRecipesPage.pdfDocumentQa"); },
+    get description() { return translate("dataRecipesPage.unstructuredPdfChunksTransformedIntoGrounded"); },
     icon: DocumentAttachmentIcon,
     difficulty: "Easy",
-    learningBadges: ["Unstructured", "LLM Text"],
+    learningBadges: ["dataRecipesPage.unstructured", "dataRecipesPage.llmText"],
     surfaceClassName:
       "from-violet-500/15 via-fuchsia-500/5 to-transparent dark:from-violet-400/20 dark:via-fuchsia-400/10 dark:to-violet-950/16",
     shineColor: [
@@ -101,12 +101,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "pdf-grounded-qa",
   },
   {
-    title: "OCR Document Extraction",
-    description:
-      "Use image context from seed data to generate OCR-style extraction outputs.",
+    get title() { return translate("dataRecipesPage.ocrDocumentExtraction"); },
+    get description() { return translate("dataRecipesPage.useImageContextFromSeedData"); },
     icon: Album02Icon,
     difficulty: "Starter",
-    learningBadges: ["Vision", "LLM Text", "Image Context"],
+    learningBadges: ["dataRecipesPage.vision", "dataRecipesPage.llmText", "dataRecipesPage.imageContext"],
     surfaceClassName:
       "from-lime-500/15 via-emerald-500/5 to-transparent dark:from-lime-400/20 dark:via-emerald-400/10 dark:to-lime-950/16",
     shineColor: [
@@ -117,12 +116,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "ocr-document-extraction",
   },
   {
-    title: "Text to Python",
-    description:
-      "Instruction-to-code pairs for training models that generate clean Python implementations.",
+    get title() { return translate("dataRecipesPage.textToPython"); },
+    get description() { return translate("dataRecipesPage.instructionToCodePairsForTraining"); },
     icon: CodeIcon,
     difficulty: "Intermediate",
-    learningBadges: ["LLM Judge", "LLM Code", "Subcategory", "Category"],
+    learningBadges: ["dataRecipesPage.llmJudge", "dataRecipesPage.llmCode", "dataRecipesPage.subcategory", "dataRecipesPage.category"],
     surfaceClassName:
       "from-amber-500/15 via-orange-500/5 to-transparent dark:from-amber-400/20 dark:via-orange-400/10 dark:to-amber-950/16",
     shineColor: [
@@ -133,12 +131,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "text-to-python",
   },
   {
-    title: "Text to SQL",
-    description:
-      "Natural language to SQL pairs, including schema-aware query construction patterns.",
+    get title() { return translate("dataRecipesPage.textToSql"); },
+    get description() { return translate("dataRecipesPage.naturalLanguageToSqlPairsIncluding"); },
     icon: Database02Icon,
     difficulty: "Intermediate",
-    learningBadges: ["LLM Code", "Prompting", "Drop Columns"],
+    learningBadges: ["dataRecipesPage.llmCode", "dataRecipesPage.prompting", "dataRecipesPage.dropColumns"],
     surfaceClassName:
       "from-blue-500/15 via-indigo-500/5 to-transparent dark:from-blue-400/20 dark:via-indigo-400/10 dark:to-blue-950/16",
     shineColor: [
@@ -149,12 +146,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "text-to-sql",
   },
   {
-    title: "Structured Outputs + Jinja Expressions",
-    description:
-      "Support ticket triage dataset with structured JSON outputs and Jinja if/else refs.",
+    get title() { return translate("dataRecipesPage.structuredOutputsJinjaExpressions"); },
+    get description() { return translate("dataRecipesPage.supportTicketTriageDatasetWithStructured"); },
     icon: FunctionIcon,
     difficulty: "Advanced",
-    learningBadges: ["Structured LLM", "Expression", "Jinja"],
+    learningBadges: ["dataRecipesPage.structuredLlm", "dataRecipesPage.expression", "dataRecipesPage.jinja"],
     surfaceClassName:
       "from-cyan-500/15 via-sky-500/5 to-transparent dark:from-cyan-400/20 dark:via-sky-400/10 dark:to-cyan-950/16",
     shineColor: [
@@ -165,12 +161,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "structured-outputs-jinja",
   },
   {
-    title: "GitHub Crawler",
-    description:
-      "Crawl real GitHub issues and PRs and invert each thread into a {User, Assistant} training pair.",
+    get title() { return translate("dataRecipesPage.githubCrawler"); },
+    get description() { return translate("dataRecipesPage.crawlRealGithubIssuesAndPrs2"); },
     icon: GithubIcon,
     difficulty: "Intermediate",
-    learningBadges: ["GitHub", "LLM Text", "Structured LLM"],
+    learningBadges: ["dataRecipesPage.github", "dataRecipesPage.llmText", "dataRecipesPage.structuredLlm"],
     surfaceClassName:
       "from-slate-500/15 via-zinc-500/5 to-transparent dark:from-slate-400/20 dark:via-zinc-400/10 dark:to-slate-950/16",
     shineColor: [
@@ -181,12 +176,11 @@ const TEMPLATE_CARDS: TemplateCard[] = [
     learningRecipeId: "github-support-bot",
   },
   {
-    title: "Books & Documents to Text",
-    description:
-      "Extract EPUB, MOBI, PDF, Word, Excel, PowerPoint and more into a text dataset for continued pretraining.",
+    get title() { return translate("dataRecipesPage.booksDocumentsToText"); },
+    get description() { return translate("dataRecipesPage.extractEpubMobiPdfWordExcel"); },
     icon: BookOpen01Icon,
     difficulty: "Easy",
-    learningBadges: ["Unstructured", "Ebooks", "Expression"],
+    learningBadges: ["dataRecipesPage.unstructured", "dataRecipesPage.ebooks", "dataRecipesPage.expression"],
     surfaceClassName:
       "from-rose-500/15 via-pink-500/5 to-transparent dark:from-rose-400/20 dark:via-pink-400/10 dark:to-rose-950/16",
     shineColor: [
@@ -202,32 +196,21 @@ const LEARNING_RECIPE_BY_ID = new Map(
   LEARNING_RECIPES.map((recipe) => [recipe.id, recipe]),
 );
 
-function formatRelativeTime(value: number): string {
-  const now = Date.now();
-  const diffMs = Math.max(0, now - value);
-  const minute = 60 * 1000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-  const week = 7 * day;
-
-  if (diffMs < minute) {
-    return "just now";
-  }
-  if (diffMs < hour) {
-    const minutes = Math.floor(diffMs / minute);
-    return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  }
-  if (diffMs < day) {
-    const hours = Math.floor(diffMs / hour);
-    return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-  }
-  if (diffMs < week) {
-    const days = Math.floor(diffMs / day);
-    return `${days} day${days === 1 ? "" : "s"} ago`;
-  }
-  const weeks = Math.floor(diffMs / week);
-  return `${weeks} week${weeks === 1 ? "" : "s"} ago`;
+function recipeAge(value: number, locale: Locale, t: Translator): string {
+  const minutes = Math.max(0, Math.floor((Date.now() - value) / 60_000));
+  if (minutes < 1) return t("dataRecipesPage.justNow");
+  if (minutes < 60) return formatRelativeTime(locale, -minutes, "minute");
+  if (minutes < 1_440) return formatRelativeTime(locale, -Math.floor(minutes / 60), "hour");
+  if (minutes < 10_080) return formatRelativeTime(locale, -Math.floor(minutes / 1_440), "day");
+  return formatRelativeTime(locale, -Math.floor(minutes / 10_080), "week");
 }
+
+const DIFFICULTY_LABELS = {
+  Easy: "dataRecipesPage.easy",
+  Starter: "dataRecipesPage.starter",
+  Intermediate: "dataRecipesPage.intermediate",
+  Advanced: "dataRecipesPage.advanced",
+} as const;
 
 function LearningRecipeCards({
   onSelect,
@@ -236,6 +219,7 @@ function LearningRecipeCards({
   onSelect: (template: TemplateCard) => void;
   loadingTemplateId: string | null;
 }): ReactElement {
+  const t = useT();
   return (
     <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3 4xl:grid-cols-4">
       {TEMPLATE_CARDS.map((template) => {
@@ -254,7 +238,7 @@ function LearningRecipeCards({
         );
         return (
           <button
-            key={template.title}
+            key={template.learningRecipeId ?? template.title}
             type="button"
             disabled={isDisabled}
             onClick={() => onSelect(template)}
@@ -272,7 +256,7 @@ function LearningRecipeCards({
                   template.difficulty === "Advanced" ? "secondary" : "outline"
                 }
               >
-                {template.difficulty}
+                {t(DIFFICULTY_LABELS[template.difficulty])}
               </Badge>
               <div className="inline-flex size-10 items-center justify-center rounded-md border border-[color-mix(in_oklab,var(--foreground)_calc(10%*var(--contrast-edge-gain,1)),transparent)] bg-background/80">
                 <HugeiconsIcon
@@ -290,16 +274,16 @@ function LearningRecipeCards({
               </div>
               <div className="flex items-center gap-1 overflow-hidden whitespace-nowrap max-xl:flex-wrap max-xl:gap-y-1">
                 {isLoading ? (
-                  <Badge variant="outline">Loading...</Badge>
+                  <Badge variant="outline">{t("dataRecipesPage.loading")}</Badge>
                 ) : (
                   <>
                     {visibleLearningBadges.map((badge) => (
                       <Badge
-                        key={`${template.title}-${badge}`}
+                        key={`${template.title}-${t(badge)}`}
                         variant="outline"
                         className="h-5 shrink-0 px-1.5 text-ui-10 dark:text-zinc-300"
                       >
-                        {badge}
+                        {t(badge)}
                       </Badge>
                     ))}
                     {extraLearningBadgeCount > 0 ? (
@@ -315,7 +299,7 @@ function LearningRecipeCards({
                         variant="secondary"
                         className="h-5 shrink-0 px-1.5 text-ui-10 dark:text-zinc-300"
                       >
-                        Soon
+                        {t("dataRecipesPage.soon")}
                       </Badge>
                     )}
                   </>
@@ -330,6 +314,8 @@ function LearningRecipeCards({
 }
 
 export function DataRecipesPage(): ReactElement {
+  const t = useT();
+  const locale = useLocale();
   const signalReady = useAppShellReadySignal();
   const navigate = useNavigate();
   const { recipes, ready } = useRecipes();
@@ -386,12 +372,12 @@ export function DataRecipesPage(): ReactElement {
       return;
     }
     if (!template.learningRecipeId) {
-      toastError("Learning recipe not ready yet.");
+      toastError(t("dataRecipesPage.learningRecipeNotReady"));
       return;
     }
     const recipeTemplate = LEARNING_RECIPE_BY_ID.get(template.learningRecipeId);
     if (!recipeTemplate) {
-      toastError("Learning recipe not found.");
+      toastError(t("dataRecipesPage.learningRecipeNotFound"));
       return;
     }
 
@@ -411,7 +397,7 @@ export function DataRecipesPage(): ReactElement {
       });
     } catch (error) {
       toastError(
-        "Failed to start learning recipe.",
+        t("dataRecipesPage.openLearningRecipeFailed"),
         error instanceof Error ? error.message : undefined,
       );
     } finally {
@@ -440,17 +426,17 @@ export function DataRecipesPage(): ReactElement {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-ui-30 font-semibold leading-[1.04] tracking-[-0.028em] text-foreground sm:text-ui-34">
-              Data Recipes
+              {t("dataRecipesPage.dataRecipes")}
             </h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Create and manage local recipe workflows.
+              {t("dataRecipesPage.createAndManageLocalRecipeWorkflows")}
             </p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild={true}>
               <Button variant="secondary" type="button" data-tour="recipes-new" disabled={isBusy}>
                 <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
-                New Recipe
+                {t("dataRecipesPage.newRecipe")}
                 <HugeiconsIcon
                   icon={ChevronDownStandardIcon}
                   className="size-4"
@@ -464,7 +450,7 @@ export function DataRecipesPage(): ReactElement {
                 }}
               >
                 <HugeiconsIcon icon={PlusSignIcon} className="size-4" />
-                Start Empty
+                {t("dataRecipesPage.startEmpty")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
@@ -472,7 +458,7 @@ export function DataRecipesPage(): ReactElement {
                 }}
               >
                 <HugeiconsIcon icon={CookBookIcon} className="size-4" />
-                Start from Learning Recipe
+                {t("dataRecipesPage.startFromLearningRecipe")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -488,10 +474,9 @@ export function DataRecipesPage(): ReactElement {
                 <EmptyMedia variant="icon">
                   <HugeiconsIcon icon={CookBookIcon} className="size-5" />
                 </EmptyMedia>
-                <EmptyTitle>No recipes yet</EmptyTitle>
+                <EmptyTitle>{t("dataRecipesPage.noRecipesYet")}</EmptyTitle>
                 <EmptyDescription>
-                  Browse Learning Recipes below to understand how recipe
-                  workflows work.
+                  {t("dataRecipesPage.browseLearningRecipesBelowToUnderstand")}
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent className="max-w-6xl 4xl:max-w-none items-stretch">
@@ -527,12 +512,14 @@ export function DataRecipesPage(): ReactElement {
                           {recipe.name}
                         </p>
                         {recipe.learningRecipeId ? (
-                          <Badge variant="outline">Learning Recipe</Badge>
+                          <Badge variant="outline">{t("dataRecipesPage.learningRecipe")}</Badge>
                         ) : null}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Last updated {formatRelativeTime(recipe.updatedAt)} |
-                        Created {formatRelativeTime(recipe.createdAt)}
+                        {t("dataRecipesPage.recipeTimes", {
+                          updated: recipeAge(recipe.updatedAt, locale, t),
+                          created: recipeAge(recipe.createdAt, locale, t),
+                        })}
                       </p>
                     </div>
                   </button>
@@ -544,7 +531,7 @@ export function DataRecipesPage(): ReactElement {
                     onClick={() => {
                       handleDeleteRecipe(recipe.id).catch(() => undefined);
                     }}
-                    aria-label={`Delete ${recipe.name}`}
+                    aria-label={t("dataRecipesPage.delete", { name: recipe.name })}
                   >
                     <HugeiconsIcon icon={TrashIcon} className="size-4" />
                   </Button>
@@ -555,10 +542,10 @@ export function DataRecipesPage(): ReactElement {
         ) : (
           <div className="mt-8 rounded-2xl border border-border/70 bg-card px-6 py-10 text-center">
             <p className="text-sm font-medium text-foreground">
-              Loading recipes
+              {t("dataRecipesPage.loadingRecipes")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Fetching your saved recipes and learning templates.
+              {t("dataRecipesPage.fetchingYourSavedRecipesAndLearning")}
             </p>
           </div>
         )}
@@ -570,9 +557,9 @@ export function DataRecipesPage(): ReactElement {
           overlayClassName="bg-background/45"
         >
           <DialogHeader>
-            <DialogTitle>Learning Recipes</DialogTitle>
+            <DialogTitle>{t("dataRecipesPage.learningRecipes")}</DialogTitle>
             <DialogDescription>
-              Start from a prebuilt recipe to learn patterns, then edit and run.
+              {t("dataRecipesPage.startFromAPrebuiltRecipeTo")}
             </DialogDescription>
           </DialogHeader>
           <LearningRecipeCards

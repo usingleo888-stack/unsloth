@@ -13,6 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useDebouncedValue } from "@/hooks";
 import { useHubDatasetSearch } from "@/features/hub/hooks/use-hub-dataset-search";
 import { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/i18n";
 
 type HfDatasetComboboxProps = {
   value: string;
@@ -31,6 +32,7 @@ export function HfDatasetCombobox({
   placeholder = "Search datasets...",
   className,
 }: HfDatasetComboboxProps): ReactElement {
+  const t = useT();
   const [inputValue, setInputValue] = useState(value);
   const selectingRef = useRef(false);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -96,10 +98,10 @@ export function HfDatasetCombobox({
           {isLoading ? (
             <div className="flex items-center gap-2 px-2 py-3 text-xs text-muted-foreground">
               <Spinner className="size-3.5" />
-              Searching...
+              {t("recipeStudioPage.searching")}
             </div>
           ) : (
-            <ComboboxEmpty>No datasets found</ComboboxEmpty>
+            <ComboboxEmpty>{t("recipeStudioPage.noDatasetsFound")}</ComboboxEmpty>
           )}
           <ComboboxList>
             {(id: string) => (

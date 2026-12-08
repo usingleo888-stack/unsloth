@@ -84,11 +84,11 @@ test("the Seed field has Random and Reuse last seed buttons", () => {
   const page = readSrc("features/images/images-page.tsx");
   assert.match(
     page,
-    /aria-label="Random seed"[\s\S]{0,200}onClick=\{\(\) => setSeed\(""\)\}/,
+    /aria-label=\{localize\("imagesPage\.randomSeed"\)\}[\s\S]{0,200}onClick=\{\(\) => setSeed\(""\)\}/,
   );
   assert.match(
     page,
-    /aria-label="Reuse last seed"[\s\S]{0,300}if \(lastSeed !== null\) setSeed\(String\(lastSeed\)\);/,
+    /aria-label=\{localize\("imagesPage\.reuseLastSeed"\)\}[\s\S]{0,300}if \(lastSeed !== null\) setSeed\(String\(lastSeed\)\);/,
   );
   assert.match(
     page,

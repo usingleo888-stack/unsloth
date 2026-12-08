@@ -38,7 +38,7 @@ test("Speak eject unloads the live main model and cancels stale auto-load", () =
 test("Speak eject asks about running chats before tearing anything down", () => {
   assert.match(
     source,
-    /const activeModel = status\?\.active_model;[\s\S]*confirmStopRunningChatsIfNeeded\(\s*"Unloading the model",\s*"unload",?\s*\)/,
+    /const activeModel = status\?\.active_model;[\s\S]*confirmStopRunningChatsIfNeeded\(\s*t\("audioPage\.unloadingTheModel"\),\s*"unload",?\s*\)/,
   );
   assert.match(
     source,
@@ -97,7 +97,7 @@ test("a model swap holds Chat's lifecycle gate across the question", () => {
   );
   assert.match(
     source,
-    /const lifecycleLease = useChatRuntimeStore\.getState\(\)\.beginModelLoading\(\);[\s\S]{0,300}?setBusy\("unloading"\);[\s\S]{0,800}?confirmStopRunningChatsIfNeeded\(\s*"Unloading the model",/,
+    /const lifecycleLease = useChatRuntimeStore\.getState\(\)\.beginModelLoading\(\);[\s\S]{0,300}?setBusy\("unloading"\);[\s\S]{0,800}?confirmStopRunningChatsIfNeeded\(\s*t\("audioPage\.unloadingTheModel"\),/,
   );
   assert.match(
     source,
@@ -154,7 +154,7 @@ test("an explicit Transcribe eject unloads what is resident, claimed or not", ()
   assert.doesNotMatch(eject, /sttLoadedByThisPage|claim/);
   assert.match(
     source,
-    /if \(mode === "transcribe"\)[\s\S]*?const outcome = await ejectTranscribeModel\(\);\s*if \(outcome === "unloaded"\) \{\s*toast\.success\("Transcription model unloaded"/,
+    /if \(mode === "transcribe"\)[\s\S]*?const outcome = await ejectTranscribeModel\(\);\s*if \(outcome === "unloaded"\) \{\s*toast\.success\(t\("audioPage\.transcriptionModelUnloaded"\)/,
   );
   // Only the Generate-mode transition keeps the ownership-gated release.
   assert.doesNotMatch(
@@ -190,7 +190,7 @@ test("leaving Transcribe releases the sidecar it loaded", () => {
 });
 
 test("selected and fallback clip actions remain named and downloadable", () => {
-  assert.match(source, /aria-label="Download audio clip"/);
+  assert.match(source, /aria-label=\{t\("audioPage\.downloadAudioClip"\)\}/);
   assert.match(
     source,
     /onDelete=\{\(\) => void handleDeleteClip\(clip\.id\)\}/,

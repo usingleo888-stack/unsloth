@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import {
   type SegmentRecorder,
   createAudioRecorder,
@@ -92,6 +93,7 @@ export function useAudioSource({
   maxRecordSeconds?: number;
   active?: boolean;
 }) {
+  const t = useT();
   const [state, dispatch] = useReducer(
     audioSourceReducer,
     INITIAL_AUDIO_SOURCE_STATE,
@@ -172,8 +174,8 @@ export function useAudioSource({
               type: "fail",
               message:
                 value.kind === "voice"
-                  ? "This saved voice was deleted. Pick another one."
-                  : "This clip was deleted. Pick another one.",
+                  ? t("audioPage.thisSavedVoiceWasDeletedPickAnother")
+                  : t("audioPage.thisClipWasDeletedPickAnotherOne"),
             });
           }
           return;
@@ -181,7 +183,7 @@ export function useAudioSource({
         // The audio could not be drawn, but the server still has it; the run can go ahead.
         dispatch({ type: "load-done" });
       });
-  }, [value, valueKey, previewKey, phase, drawBlob]);
+  }, [t, value, valueKey, previewKey, phase, drawBlob]);
   useEffect(() => () => loadAbort.current?.abort(), [valueKey]);
 
   useEffect(() => {
@@ -213,6 +215,7 @@ export function useAudioSource({
       const problem = audioFileProblem(
         { size: file.size, type: file.type, name: fileName },
         maxBytes,
+        t,
       );
       if (problem) {
         dispatch({ type: "fail", message: problem });
@@ -249,13 +252,13 @@ export function useAudioSource({
         if (controller.signal.aborted) return;
         dispatch({
           type: "fail",
-          message: errorText(error, "The upload failed. Try another file."),
+          message: errorText(error, t("audioPage.theUploadFailedTryAnotherFile")),
         });
       } finally {
         if (uploadAbort.current === controller) uploadAbort.current = null;
       }
     },
-    [drawBlob],
+    [t, drawBlob],
   );
 
   const stopStream = useCallback(() => {
@@ -275,7 +278,7 @@ export function useAudioSource({
     } catch (error) {
       acquiring.current = false;
       if (ticket !== acquisition.current) return;
-      dispatch({ type: "fail", message: micErrorMessage(error, isTauri) });
+      dispatch({ type: "fail", message: micErrorMessage(error, isTauri, t) });
       return;
     }
     acquiring.current = false;
@@ -293,7 +296,7 @@ export function useAudioSource({
       dispatch({
         type: "fail",
         message:
-          "This browser cannot record audio here. Upload a file instead.",
+          t("audioPage.thisBrowserCannotRecordAudioHereUpload"),
       });
       return;
     }
@@ -328,7 +331,7 @@ export function useAudioSource({
     discardRecording.current = false;
     recorder.start(RECORDING_CHUNK_MS);
     dispatch({ type: "record-start", now: Date.now() });
-  }, [pickFile, stopStream, maxRecordSeconds]);
+  }, [t, pickFile, stopStream, maxRecordSeconds]);
 
   const stopRecording = useCallback(() => {
     const recorder = recorderRef.current;

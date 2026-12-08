@@ -6,6 +6,7 @@ import type {
   LlmType,
   SamplerType,
 } from "../types";
+import { translate } from "@/i18n";
 
 const SAMPLER_LABELS: Record<SamplerType, string> = {
   category: "Category",
@@ -35,7 +36,7 @@ const EXPRESSION_LABELS: Record<ExpressionDtype, string> = {
 };
 
 export function labelForSampler(type: SamplerType): string {
-  return SAMPLER_LABELS[type] ?? "Generated field";
+  return SAMPLER_LABELS[type] ?? translate("recipeStudioPage.generatedField");
 }
 
 export function labelForLlm(type: LlmType): string {
@@ -43,5 +44,5 @@ export function labelForLlm(type: LlmType): string {
 }
 
 export function labelForExpression(type: ExpressionDtype): string {
-  return EXPRESSION_LABELS[type] ?? "Formula";
+  return EXPRESSION_LABELS[type] ?? translate("recipeStudioPage.formula");
 }

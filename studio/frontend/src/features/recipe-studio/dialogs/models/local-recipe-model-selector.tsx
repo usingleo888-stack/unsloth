@@ -37,6 +37,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useT, translate } from "@/i18n";
 
 const GGUF_SUFFIX_PATTERN = /-GGUF(?:$|-)/i;
 
@@ -84,9 +85,9 @@ function isExpandableGguf(model: LocalModelInfo): boolean {
 function sourceLabel(model: LocalModelInfo): string {
   switch (model.source) {
     case "models_dir":
-      return "Models";
+      return translate("recipeStudioPage.models");
     case "hf_cache":
-      return "HF cache";
+      return translate("recipeStudioPage.hfCache");
     case "lmstudio":
       return "LM Studio";
     case "omlx":
@@ -96,9 +97,9 @@ function sourceLabel(model: LocalModelInfo): string {
     case "hermes":
       return "Hermes";
     case "custom":
-      return "Custom folder";
+      return translate("recipeStudioPage.customFolder");
     default:
-      return "Local";
+      return translate("recipeStudioPage.local");
   }
 }
 
@@ -137,6 +138,7 @@ function LocalGgufVariantList({
   selectedVariant?: string | null;
   onSelect: (variant: string) => void;
 }): ReactElement {
+  const t = useT();
   const [variants, setVariants] = useState<GgufVariantDetail[] | null>(null);
   const [defaultVariant, setDefaultVariant] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -157,7 +159,7 @@ function LocalGgufVariantList({
           return;
         }
         setError(
-          err instanceof Error ? err.message : "Failed to load variants.",
+          err instanceof Error ? err.message : t("recipeStudioPage.failedToLoadVariants"),
         );
       })
       .finally(() => {
@@ -168,7 +170,7 @@ function LocalGgufVariantList({
     return () => {
       cancelled = true;
     };
-  }, [repoId]);
+  }, [t, repoId]);
 
   const sortedVariants = useMemo(() => {
     if (!variants) {
@@ -192,7 +194,7 @@ function LocalGgufVariantList({
     return (
       <div className="flex items-center gap-2 px-4 py-2 text-xs text-muted-foreground">
         <Spinner className="size-3" />
-        Loading quantizations...
+        {t("recipeStudioPage.loadingQuantizations")}
       </div>
     );
   }
@@ -204,7 +206,7 @@ function LocalGgufVariantList({
   if (!sortedVariants || sortedVariants.length === 0) {
     return (
       <div className="px-4 py-2 text-xs text-muted-foreground">
-        No GGUF quantizations found for this model.
+        {t("recipeStudioPage.noGgufQuantizationsFoundForThis")}
       </div>
     );
   }
@@ -212,7 +214,7 @@ function LocalGgufVariantList({
   return (
     <div className="ml-6 mt-1 rounded-lg bg-muted/25 p-1.5">
       <div className="mb-1 px-2 text-ui-10 font-medium uppercase tracking-wide text-muted-foreground">
-        Quantization
+        {t("recipeStudioPage.quantization")}
       </div>
       <div className="space-y-0.5">
         {sortedVariants.map((variant) => {
@@ -232,12 +234,12 @@ function LocalGgufVariantList({
               </span>
               {variant.quant === defaultVariant ? (
                 <Badge variant="secondary" className="h-4 px-1.5 text-ui-10">
-                  recommended
+                  {t("recipeStudioPage.recommended")}
                 </Badge>
               ) : null}
               {variant.downloaded ? (
                 <Badge variant="outline" className="h-4 px-1.5 text-ui-10">
-                  ready
+                  {t("recipeStudioPage.ready")}
                 </Badge>
               ) : null}
             </button>
@@ -272,6 +274,7 @@ const SelectorTrigger = forwardRef<HTMLButtonElement, SelectorTriggerProps>(
     },
     ref,
   ): ReactElement {
+  const t = useT();
     const selected = getSelectedModelSummary(value, selectedModel, ggufVariant);
 
     return (
@@ -296,14 +299,14 @@ const SelectorTrigger = forwardRef<HTMLButtonElement, SelectorTriggerProps>(
               !selected.label && "text-muted-foreground",
             )}
           >
-            {selected.label || "Choose a local model"}
+            {selected.label || t("recipeStudioPage.chooseALocalModel")}
           </span>
           {compact ? null : (
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-ui-11 text-muted-foreground">
               <span className="truncate">
                 {selected.label
                   ? selected.source
-                  : "Select from local and cached models"}
+                  : t("recipeStudioPage.selectFromLocalAndCachedModels")}
               </span>
               {selected.isGguf ? <span>GGUF</span> : null}
               {ggufVariant ? (
@@ -422,11 +425,12 @@ function LocalModelResults({
   onSelectModel: (model: LocalModelInfo) => void;
   onSelectVariant: (modelId: string, variant: string) => void;
 }): ReactElement {
+  const t = useT();
   if (loading) {
     return (
       <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
         <Spinner className="size-3" />
-        Scanning local models...
+        {t("recipeStudioPage.scanningLocalModels")}
       </div>
     );
   }
@@ -436,7 +440,7 @@ function LocalModelResults({
       <div className="space-y-2 px-3 py-3 text-xs">
         <p className="text-destructive">{error}</p>
         <Button type="button" variant="outline" size="xs" onClick={onRefresh}>
-          Try again
+          {t("recipeStudioPage.tryAgain")}
         </Button>
       </div>
     );
@@ -445,16 +449,15 @@ function LocalModelResults({
   if (models.length === 0) {
     return (
       <div className="space-y-2 px-3 py-3 text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">No local models found.</p>
+        <p className="font-medium text-foreground">{t("recipeStudioPage.noLocalModelsFound")}</p>
         <p>
-          Download a model or add a scan folder from Chat, then refresh this
-          list.
+          {t("recipeStudioPage.downloadAModelOrAddA")}
         </p>
         <Link
           to="/chat"
           className="inline-flex font-medium text-primary underline-offset-4 hover:underline"
         >
-          Open Chat model picker
+          {t("recipeStudioPage.openChatModelPicker")}
         </Link>
       </div>
     );
@@ -487,6 +490,7 @@ export function LocalRecipeModelSelector({
   compact = false,
   className,
 }: LocalRecipeModelSelectorProps): ReactElement {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [models, setModels] = useState<LocalModelInfo[]>([]);
@@ -531,7 +535,7 @@ export function LocalRecipeModelSelector({
           return;
         }
         setError(
-          err instanceof Error ? err.message : "Failed to list local models.",
+          err instanceof Error ? err.message : t("recipeStudioPage.failedToListLocalModels"),
         );
       })
       .finally(() => {
@@ -542,7 +546,7 @@ export function LocalRecipeModelSelector({
     return () => {
       cancelled = true;
     };
-  }, [open, refreshKey]);
+  }, [t, open, refreshKey]);
 
   const selectedModel = useMemo(
     () => models.find((model) => model.id === value) ?? null,
@@ -624,7 +628,7 @@ export function LocalRecipeModelSelector({
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Filter local models"
+                placeholder={t("recipeStudioPage.filterLocalModels")}
                 className="h-8 flex-1"
                 autoFocus={true}
               />
@@ -633,7 +637,7 @@ export function LocalRecipeModelSelector({
                 variant="ghost"
                 size="icon-sm"
                 onClick={requestModelRefresh}
-                aria-label="Refresh local models"
+                aria-label={t("recipeStudioPage.refreshLocalModels")}
               >
                 <RefreshGlyph className="size-3.5" />
               </Button>

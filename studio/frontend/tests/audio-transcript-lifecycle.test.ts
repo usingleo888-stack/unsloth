@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import assert from "node:assert/strict";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { readSrc, readText } from "./helpers/kit.ts";
@@ -214,6 +215,7 @@ test("logout checks unsaved transcripts before revoking the session or navigatin
         },
       });
       const cleanup = execute(protection, {
+        t: translateEnglish,
         transcript: "unsaved text",
         transcriptRecord: scenario === "saved" ? { id: "saved" } : null,
         transcriptExported: scenario === "exported",

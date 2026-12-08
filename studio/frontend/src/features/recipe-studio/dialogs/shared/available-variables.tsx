@@ -8,6 +8,7 @@ import { type ReactElement, useMemo, useState } from "react";
 import { useRecipeStudioStore } from "../../stores/recipe-studio";
 import { RECIPE_STUDIO_REFERENCE_BADGE_TONES } from "../../utils/ui-tones";
 import { getAvailableVariableEntries } from "../../utils/variables";
+import { useT } from "@/i18n";
 
 type AvailableVariablesProps = {
   configId: string;
@@ -24,6 +25,7 @@ const USER_EXPANDED_FIELDS = [
 export function AvailableVariables({
   configId,
 }: AvailableVariablesProps): ReactElement | null {
+  const t = useT();
   const [showUserFields, setShowUserFields] = useState(false);
   const configs = useRecipeStudioStore((state) => state.configs);
   const vars = getAvailableVariableEntries(configs, configId);
@@ -46,7 +48,7 @@ export function AvailableVariables({
   return (
     <div className="corner-squircle rounded-lg border border-border/60 px-3 py-2">
       <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
-        Available references
+        {t("recipeStudioPage.availableReferences")}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {vars.map((v) => {
@@ -75,7 +77,7 @@ export function AvailableVariables({
               className="cursor-pointer"
               aria-expanded={showUserFields}
               aria-label={
-                showUserFields ? "Hide user fields" : "Show user fields"
+                showUserFields ? t("recipeStudioPage.hideUserFields") : t("recipeStudioPage.showUserFields")
               }
             >
               <Badge variant="secondary" className={className}>

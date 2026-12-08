@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -52,6 +53,7 @@ export function Field({
   htmlFor: string;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="grid gap-2">
       <FieldLabel
@@ -59,7 +61,7 @@ export function Field({
         htmlFor={htmlFor}
       >
         {label}
-        {optional ? <FieldTag>Optional</FieldTag> : null}
+        {optional ? <FieldTag>{t("audioPage.optional")}</FieldTag> : null}
       </FieldLabel>
       {children}
       {hint ? (

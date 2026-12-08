@@ -4,6 +4,7 @@
 import { Input } from "@/components/ui/input";
 import { type ReactElement, useId } from "react";
 import { FieldLabel } from "./field-label";
+import { useT } from "@/i18n";
 
 type NameFieldProps = {
   id?: string;
@@ -20,16 +21,17 @@ export function NameField({
   label,
   hint,
 }: NameFieldProps): ReactElement {
+  const t = useT();
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
   return (
     <div className="grid gap-1.5">
       <FieldLabel
-        label={label ?? "Field name"}
+        label={label ?? t("recipeStudioPage.fieldName")}
         htmlFor={inputId}
         hint={
           hint ??
-          "This name is used in prompts and in the final dataset."
+          t("recipeStudioPage.thisNameIsUsedInPrompts")
         }
       />
       <Input

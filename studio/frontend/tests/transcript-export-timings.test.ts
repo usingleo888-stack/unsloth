@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import assert from "node:assert/strict";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { readSrc } from "./helpers/kit.ts";
@@ -85,6 +86,8 @@ function harness(getTranscript: () => Promise<unknown>, version = { current: 1 }
   const copied: string[] = [];
   const copyToClipboard = async (text: string) => { copied.push(text); return true; };
   const shared = {
+    t: translateEnglish,
+    translate: translateEnglish,
     copyToClipboard,
     copyToClipboardFrom: async (load: () => Promise<string>) => copyToClipboard(await load()),
     toTxt,

@@ -28,6 +28,7 @@ import {
   applyExecutionStatusSnapshot,
   toExecutionLogLine,
 } from "./runtime";
+import { translate } from "@/i18n";
 
 type TrackRecipeExecutionParams = {
   label: string;
@@ -271,14 +272,14 @@ export async function trackRecipeExecution({
   } catch (error) {
     const terminal = isTerminalStatus(lastStatus);
     if (!terminal) {
-      const message = toErrorMessage(error, `${label} failed.`);
+      const message = toErrorMessage(error, translate("recipeStudioPage.failed", { label }));
       latestExecution = {
         ...latestExecution,
         error: message,
       };
       onUpsert(latestExecution);
       if (notify) {
-        toastError(`${label} failed`, message);
+        toastError(translate("recipeStudioPage.failed2", { label }), message);
       }
       return { success: false, terminal: false };
     }
@@ -378,9 +379,9 @@ export async function trackRecipeExecution({
       if (kind === "preview") {
         onSetPreviewErrors([]);
         onPreviewSuccess?.();
-        toastSuccess(`Preview generated (${rows} rows).`);
+        toastSuccess(translate("recipeStudioPage.previewGeneratedRows", { rows }));
       } else {
-        toastSuccess("Full run completed.");
+        toastSuccess(translate("recipeStudioPage.fullRunCompleted"));
       }
     }
     return { success: true, terminal: true };
@@ -395,7 +396,7 @@ export async function trackRecipeExecution({
     };
     onUpsert(latestExecution);
     if (notify) {
-      toastError(`${label} cancelled`, "The execution was cancelled.");
+      toastError(translate("recipeStudioPage.cancelled2", { label }), translate("recipeStudioPage.theExecutionWasCancelled"));
     }
     return { success: false, terminal: true };
   }
@@ -408,7 +409,7 @@ export async function trackRecipeExecution({
   };
   onUpsert(latestExecution);
   if (notify) {
-    toastError(`${label} failed`, latestExecution.error ?? "Execution failed.");
+    toastError(translate("recipeStudioPage.failed2", { label }), latestExecution.error ?? translate("recipeStudioPage.executionFailed2"));
   }
   return { success: false, terminal: true };
 }

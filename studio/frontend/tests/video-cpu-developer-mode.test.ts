@@ -88,7 +88,7 @@ test("the Video page keeps a CPU (experimental) warning up while the opt-in is i
   const page = readSrc("features/video/video-page.tsx");
   assert.match(page, /cpuExperimental=\{hardware\.videoCpuExperimental\}/);
   assert.match(page, /\{cpuExperimental \? <VideoCpuExperimentalBanner \/> : null\}/);
-  assert.match(page, /CPU \(experimental\)\./);
+  assert.match(page, /t\("videoPage\.cpuExperimental"\)/);
   // The gate itself is unchanged: only an explicit false hides the generator.
   assert.match(page, /hardware\.videoSupported === false/);
 });

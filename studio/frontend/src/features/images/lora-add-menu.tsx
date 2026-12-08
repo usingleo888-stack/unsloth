@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useMemo, useRef, useState } from "react";
@@ -37,12 +38,13 @@ export function LoraAddMenu({
   takenIds: ReadonlySet<string>;
   onAdd: (spec: LoraSpecInput, focusRow: boolean) => void;
 }) {
+  const localize = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const keepFocusOnRow = useRef(false);
   const groups = useMemo(
-    () => loraAddGroups(catalog, takenIds, query),
-    [catalog, takenIds, query],
+    () => loraAddGroups(catalog, takenIds, query, localize),
+    [catalog, takenIds, query, localize],
   );
   const custom = customLoraId(query, catalog, takenIds);
 
@@ -56,7 +58,7 @@ export function LoraAddMenu({
         onClick={() => onAdd({ id: "", weight: 1 }, true)}
       >
         <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-        Add LoRA
+        {localize("imagesPage.addLoRA")}
       </Button>
     );
   }
@@ -76,7 +78,7 @@ export function LoraAddMenu({
       <PopoverTrigger asChild={true}>
         <Button type="button" variant="secondary" size="sm" className="flex-1">
           <HugeiconsIcon icon={PlusSignIcon} className="size-3.5" />
-          Add LoRA
+          {localize("imagesPage.addLoRA")}
           <HugeiconsIcon
             icon={ChevronDownStandardIcon}
             strokeWidth={2}
@@ -102,15 +104,15 @@ export function LoraAddMenu({
           <CommandInput
             value={query}
             onValueChange={setQuery}
-            aria-label="Search LoRAs"
-            placeholder="Search LoRAs or paste owner/name"
+            aria-label={localize("imagesPage.searchLoRAs")}
+            placeholder={localize("imagesPage.searchLoRAsOrPasteOwnerName")}
           />
           {/* Only the catalog scrolls and shrinks, so the footer stays visible in a short window; the flex column runs through cmdk's sizer div. */}
           <CommandList className="flex max-h-none min-h-0 flex-col overflow-hidden [&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:min-h-0 [&>[cmdk-list-sizer]]:flex-col">
             {/* Not CommandEmpty: the Hugging Face row below is always an item, so cmdk never counts zero. */}
             {groups.length === 0 && !custom && (
               <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                No LoRA matches.
+                {localize("imagesPage.noLoRAMatches")}
               </p>
             )}
             <div className="hover-scrollbar max-h-64 min-h-0 overflow-y-auto overscroll-contain">
@@ -136,7 +138,7 @@ export function LoraAddMenu({
                       </span>
                       {added && (
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          Added
+                          {localize("imagesPage.added")}
                         </span>
                       )}
                     </CommandItem>
@@ -155,11 +157,11 @@ export function LoraAddMenu({
                   className="cursor-pointer"
                 >
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    Use <span className="font-mono text-xs">{custom.id}</span>
+                    {localize("imagesPage.useLora")}<span className="font-mono text-xs">{custom.id}</span>
                   </span>
                   {custom.added && (
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      Added
+                      {localize("imagesPage.added")}
                     </span>
                   )}
                 </CommandItem>
@@ -170,7 +172,7 @@ export function LoraAddMenu({
                   className="cursor-pointer"
                 >
                   <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    Enter a Hugging Face repo or file…
+                    {localize("imagesPage.enterAHuggingFaceRepoOrFile")}
                   </span>
                 </CommandItem>
               )}

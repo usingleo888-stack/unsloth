@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish } from "../../../i18n/message-format.ts";
+
 // Enhance prompt: FLUX.3 upsampler; pure logic, no @/ imports, so node:test can load it.
 
 /** Every upsampler route, in one place. */
@@ -13,14 +15,12 @@ export const PROMPT_UPSAMPLER_ROUTES = {
   release: "/api/inference/images/prompt-upsampler/release",
 } as const;
 
-export const ENHANCE_PROMPT_LABEL = "Enhance prompt";
-export const ENHANCE_PROMPT_HINT =
-  "Rewrites your prompt into a detailed caption with FLUX.3's prompt upsampler before generating. Fixes most broken poses and hands. Turn off to use your prompt exactly as typed.";
+export const ENHANCE_PROMPT_LABEL = translateEnglish("imagesPage.enhancePrompt");
+export const ENHANCE_PROMPT_HINT = translateEnglish("imagesPage.enhancePromptHint");
 
 /** MiniMax-H3-Image runs its reference workflow's own enhancer (Qwen3.5-9B), not FLUX.3's upsampler. */
 export const H3_IMAGE_FAMILY = "minimax-h3-image";
-export const H3_IMAGE_ENHANCE_PROMPT_HINT =
-  "Rewrites your prompt into a detailed caption with Qwen3.5-9B before generating, as MiniMax-H3-Image's reference workflow does (on by default there). Edits show it the reference pictures. Turn off to use your prompt exactly as typed.";
+export const H3_IMAGE_ENHANCE_PROMPT_HINT = translateEnglish("imagesPage.h3EnhancePromptHint");
 
 /** The hint for the loaded family's enhancer. */
 export function enhancePromptHint(family: string | null | undefined): string {

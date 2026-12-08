@@ -22,6 +22,7 @@ import { findInvalidJinjaReferences } from "../utils/refs";
 import { getAvailableVariableEntries } from "../utils/variables";
 import { AvailableReferencesInline } from "./shared/available-references-inline";
 import { BaseNode, BaseNodeContent, BaseNodeHeader, BaseNodeHeaderTitle } from "./rf-ui/base-node";
+import { useT } from "@/i18n";
 
 type PromptField = "prompt" | "system_prompt";
 
@@ -76,6 +77,7 @@ function AuxNodeBase({
   id,
   data,
 }: NodeProps<RecipeGraphAuxNodeType>): ReactElement | null {
+  const t = useT();
   const config = useRecipeStudioStore((state) => state.configs[data.llmId]);
   const configs = useRecipeStudioStore((state) => state.configs);
   const updateConfig = useRecipeStudioStore((state) => state.updateConfig);
@@ -200,7 +202,7 @@ function AuxNodeBase({
     <BaseNode className="corner-squircle w-full min-w-0 rounded-xl border-border/60 bg-card shadow-sm">
       <BaseNodeHeader className="border-b border-border/50 px-3 py-2">
         <BaseNodeHeaderTitle className="text-xs">
-          {score.name.trim() || `Scorer ${data.scoreIndex + 1}`}
+          {score.name.trim() || t("recipeStudioPage.scorer", { value1: data.scoreIndex + 1 })}
         </BaseNodeHeaderTitle>
         <Button
           type="button"
@@ -210,20 +212,20 @@ function AuxNodeBase({
           disabled={executionLocked}
           onClick={removeScore}
         >
-          Remove
+          {t("recipeStudioPage.remove")}
         </Button>
       </BaseNodeHeader>
       <BaseNodeContent className="gap-2 px-3 py-2">
         <Input
           className="nodrag h-7 w-full text-xs"
-          placeholder="Score name"
+          placeholder={t("recipeStudioPage.scoreName")}
           value={score.name}
           disabled={executionLocked}
           onChange={(event) => updateScore({ name: event.target.value })}
         />
         <Textarea
           className="corner-squircle nodrag nowheel max-h-32 min-h-[calc(56px*var(--ui-space-scale,1))] w-full resize-none overflow-y-auto text-xs"
-          placeholder="Score description"
+          placeholder={t("recipeStudioPage.scoreDescription")}
           value={score.description}
           disabled={executionLocked}
           onChange={(event) => updateScore({ description: event.target.value })}
@@ -233,7 +235,7 @@ function AuxNodeBase({
             <div key={`${data.llmId}-score-${data.scoreIndex}-opt-${optionIndex}`} className="grid grid-cols-[74px_1fr_auto] gap-1">
               <Input
                 className="nodrag h-7 text-xs"
-                placeholder="Value"
+                placeholder={t("recipeStudioPage.value")}
                 value={option.value}
                 disabled={executionLocked}
                 onChange={(event) =>
@@ -242,7 +244,7 @@ function AuxNodeBase({
               />
               <Input
                 className="nodrag h-7 text-xs"
-                placeholder="Description"
+                placeholder={t("recipeStudioPage.description")}
                 value={option.description}
                 disabled={executionLocked}
                 onChange={(event) =>
@@ -272,7 +274,7 @@ function AuxNodeBase({
             onClick={addOption}
           >
             <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-            Add option
+            {t("recipeStudioPage.addOption")}
           </Button>
         </div>
       </BaseNodeContent>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { readLastPrompt, saveLastPrompt } from "@/lib/last-prompt";
 import { toast } from "@/lib/toast";
@@ -107,6 +108,7 @@ export function useSpeechGeneration({
 > &
   Pick<AudioGallery, "refreshGallery" | "selectClip" | "setFallbackClip" | "setSelectedId"> &
   Pick<AudioModelSlot, "pendingTranscribeRelease" | "replayQueuedTtsPick">) {
+  const t = useT();
   const [drafts, setDrafts] = useState<Record<TtsDraftField, Record<TtsWorkflow, string>>>(
     () => ({
       prompt: {
@@ -345,7 +347,7 @@ export function useSpeechGeneration({
       busyRef.current = null;
       setBusy(null);
       toast.error(
-        "Add a music description. This model needs one beside the lyrics.",
+        t("audioPage.addAMusicDescriptionThisModelNeeds"),
       );
       return;
     }
@@ -365,7 +367,7 @@ export function useSpeechGeneration({
       setBusy(null);
       setAdvancedOpen(true);
       toast.error(
-        `Set ${missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ")} in Advanced before generating.`,
+        t("audioPage.setOptionsBeforeGenerating", { options: missingOptions.map((spec) => audioOptionLabel(spec.name)).join(", ") }),
       );
       return;
     }
@@ -427,7 +429,7 @@ export function useSpeechGeneration({
           updateGenerationPhase("finishing");
           reportAudioFailure(error);
           const message =
-            error instanceof Error ? error.message : "Audio generation failed.";
+            error instanceof Error ? error.message : t("audioPage.audioGenerationFailed");
           setGenerationError(message);
           toast.error(message);
           await refreshStatus();
@@ -468,8 +470,8 @@ export function useSpeechGeneration({
       if (generated.choices[0]?.finish_reason === "length")
         toast.warning(
           maxTokens < TTS_MAX_TOKENS
-            ? "Speech stopped at the Max tokens limit before the end of the text. Raise Max tokens under Advanced to hear the rest."
-            : "Speech stopped at the Max tokens limit before the end of the text. Split the text into shorter parts to hear the rest.",
+            ? t("audioPage.speechStoppedAtTheMaxTokensLimit")
+            : t("audioPage.speechMaxTokensSplitText"),
         );
       updateGenerationPhase("finishing");
       const refreshed = await refreshGallery();
@@ -506,10 +508,10 @@ export function useSpeechGeneration({
         updateGenerationPhase("finishing");
         reportAudioFailure(error);
         setGenerationError(
-          error instanceof Error ? error.message : "Audio generation failed.",
+          error instanceof Error ? error.message : t("audioPage.audioGenerationFailed"),
         );
         toast.error(
-          error instanceof Error ? error.message : "Audio generation failed.",
+          error instanceof Error ? error.message : t("audioPage.audioGenerationFailed"),
         );
         await refreshStatus();
       }
@@ -522,6 +524,7 @@ export function useSpeechGeneration({
         replayQueuedTtsPick();
     }
   }, [
+    t,
     workflow,
     prompt,
     audioInstructions,

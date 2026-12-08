@@ -15,6 +15,7 @@ import {
   UNSTRUCTURED_RECIPE_UPLOAD_TOTAL_MAX_BYTES,
   UNSTRUCTURED_RECIPE_UPLOAD_TOTAL_MAX_LABEL,
 } from "./upload-limits";
+import { useT } from "@/i18n";
 
 // Mirrors UNSTRUCTURED_ALLOWED_EXTS in routes/data_recipe/seed.py (parity test).
 const ACCEPTED_EXTENSIONS = [
@@ -67,6 +68,7 @@ export function UnstructuredDropZone({
   onFilesChange,
   disabled,
 }: UnstructuredDropZoneProps) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef(files);
   const blockIdRef = useRef(blockId);
@@ -255,11 +257,11 @@ export function UnstructuredDropZone({
           className="text-muted-foreground mb-2 size-8"
         />
         <p className="text-muted-foreground text-sm">
-          Drop files here or click to browse
+          {t("recipeStudioPage.dropFilesHereOrClickTo")}
         </p>
         <p className="text-muted-foreground/60 mt-1 text-xs">
-          PDF, Word, EPUB, MOBI, Excel, PowerPoint, HTML, TXT, MD and more - up to {UNSTRUCTURED_RECIPE_UPLOAD_MAX_LABEL}{" "}
-          each, {UNSTRUCTURED_RECIPE_UPLOAD_TOTAL_MAX_LABEL} total
+          {t("recipeStudioPage.pdfWordEpubMobiExcelPowerpoint")} {UNSTRUCTURED_RECIPE_UPLOAD_MAX_LABEL}{" "}
+          {t("recipeStudioPage.each")} {UNSTRUCTURED_RECIPE_UPLOAD_TOTAL_MAX_LABEL} {t("recipeStudioPage.total3")}
         </p>
       </div>
 
@@ -317,8 +319,8 @@ export function UnstructuredDropZone({
           ))}
           <div className="text-muted-foreground flex justify-between px-1 text-xs">
             <span>
-              {successFiles.length} file{successFiles.length !== 1 ? "s" : ""}{" "}
-              uploaded
+              {successFiles.length} {t("recipeStudioPage.file")}{successFiles.length !== 1 ? "s" : ""}{" "}
+              {t("recipeStudioPage.uploaded")}
             </span>
             <span>
               {formatSize(totalSize)} /{" "}

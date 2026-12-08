@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { type ReactNode, useState } from "react";
 import { AdvancedDisclosure } from "@/components/advanced-disclosure";
 import {
@@ -43,7 +44,7 @@ import {
   MOSS_TTS_FRAMES_PER_SECOND,
 } from "../audio-page-policy";
 import {
-  SPEECH_TEXT_EXAMPLES,
+  speechTextExamples,
   TTS_MAX_TOKENS,
 } from "../audio-workspace-constants";
 import { audioModelLabel, formatClipDuration } from "../audio-workspace-utils";
@@ -92,12 +93,13 @@ export interface GenerateBlocker {
 }
 
 export function GenerateActions({ actions }: { actions?: GenerateAction[] }) {
+  const t = useT();
   if (!actions?.length) return null;
   return (
     <>
       {actions.map((action, index) => (
         <span key={action.label}>
-          {index === 0 ? " " : " or "}
+          {index === 0 ? " " : t("audioPage.orJoiner")}
           <Button
             type="button"
             variant="link"
@@ -127,6 +129,7 @@ export function BlockerNote({
   id: string;
   blocker: GenerateBlocker;
 }) {
+  const t = useT();
   const [first, ...rest] = blocker.actions ?? [];
   if (!first) {
     return (
@@ -149,7 +152,7 @@ export function BlockerNote({
         </Button>
         {rest.length === 1 ? (
           <>
-            <span>or</span>
+            <span>{t("audioPage.or")}</span>
             <Button
               type="button"
               variant="link"
@@ -167,7 +170,7 @@ export function BlockerNote({
                 variant="link"
                 className={link}
               >
-                or another option
+                {t("audioPage.orAnotherOption")}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="center">
@@ -248,6 +251,7 @@ export function TtsRailFields({
     inputs?: ReactNode;
     claimedOptions?: ReadonlySet<string>;
   }) {
+  const t = useT();
   const audioOptionSpecs = claimedOptions?.size
     ? allAudioOptionSpecs.filter((spec) => !claimedOptions.has(spec.name))
     : allAudioOptionSpecs;
@@ -255,11 +259,11 @@ export function TtsRailFields({
     <>
       {inputs ?? (
         <Field
-          label={musicGeneration ? "Lyrics" : "Text"}
+          label={musicGeneration ? t("audioPage.lyrics") : t("audioPage.text")}
           htmlFor="audio-prompt"
           hint={
             musicGeneration
-              ? "Lyrics may use sections such as [verse] and [chorus]. The completed song lands in the gallery."
+              ? t("audioPage.lyricsMayUseSectionsSuchAsVerse")
               : undefined
           }
         >
@@ -270,15 +274,15 @@ export function TtsRailFields({
             onChange={(event) => setPrompt(event.target.value)}
             placeholder={
               musicGeneration
-                ? "[verse]\nMorning light through the pines…\n\n[chorus]\n…"
-                : "Type the sentence to speak…"
+                ? t("audioPage.verseMorningLightThroughThePines")
+                : t("audioPage.typeTheSentenceToSpeakPending")
             }
             className="min-h-28"
           />
           {musicGeneration ? null : (
             <PromptExamples
-              label="Example sentences"
-              examples={SPEECH_TEXT_EXAMPLES}
+              label={t("audioPage.exampleSentences")}
+              examples={speechTextExamples(t)}
               empty={!prompt.trim()}
               onPick={setPrompt}
               disabled={busy === "generating"}
@@ -299,12 +303,12 @@ export function TtsRailFields({
         onOpenChange={setAdvancedOpen}
         description={
           musicGeneration
-            ? "Generation length and model options. Changes apply to the next audio clip."
+            ? t("audioPage.generationLengthAndModelOptionsChangesApply")
             : samplingControls
-              ? "Generation sampling. Changes apply to the next audio clip."
+              ? t("audioPage.generationSamplingChangesApplyToTheNext")
               : audioOptionSpecs.length > 0
-                ? "Model options. Changes apply to the next audio clip."
-                : "Where the model loads. Changes apply to the next load."
+                ? t("audioPage.modelOptionsChangesApplyToTheNext")
+                : t("audioPage.whereTheModelLoadsChangesApplyTo")
         }
       >
         {/* Fields keep the rail's own spacing; the shared disclosure packs its children tighter. */}
@@ -312,10 +316,10 @@ export function TtsRailFields({
           {/* Field inlined: its label needs a form control, and PillTabs is a tablist. */}
           <div className="grid gap-2">
             <span className="text-ui-13 font-medium text-foreground">
-              Load model into
+              {t("audioPage.loadModelInto")}
             </span>
             <PillTabs
-              ariaLabel="Load model into"
+              ariaLabel={t("audioPage.loadModelInto")}
               value={audioDevice === "cpu" ? "cpu" : "auto"}
               disabled={busy !== null}
               onValueChange={(value) => {
@@ -324,7 +328,7 @@ export function TtsRailFields({
                 // MiniMax needs CUDA; the backend refusal cannot save an already-ejected model.
                 if (next === "cpu" && status?.audio_type === "minimax_music3") {
                   toast.info(
-                    "MiniMax Music 3 needs a GPU, so it cannot be held in CPU RAM.",
+                    t("audioPage.minimaxMusic3NeedsAGpuSo"),
                   );
                   return;
                 }
@@ -334,20 +338,20 @@ export function TtsRailFields({
               fit={true}
               className="h-[calc(30px*var(--ui-space-scale,1))] self-start [&>button]:h-[calc(30px*var(--ui-space-scale,1))] [&>button]:px-6"
               tabs={[
-                { value: "auto", label: "GPU when available" },
-                { value: "cpu", label: "CPU RAM" },
+                { value: "auto", label: t("audioPage.gpuWhenAvailable") },
+                { value: "cpu", label: t("audioPage.cpuRam") },
               ]}
             />
             {/* Phrased as the next load: another client may have loaded the model on the other device. */}
             <p className="text-ui-12 leading-normal text-muted-foreground">
               {audioDevice === "cpu"
-                ? "New loads go into system RAM instead of the GPU. Slower to generate, and no GPU memory is used."
-                : "New loads use the GPU when there is one, and the CPU otherwise."}
+                ? t("audioPage.newLoadsGoIntoSystemRamInstead")
+                : t("audioPage.newLoadsUseTheGpuWhenThere")}
             </p>
           </div>
           {!musicGeneration && samplingControls ? (
             <ParamSlider
-              label="Temperature"
+              label={t("audioPage.temperature")}
               value={temperature}
               min={0}
               max={mossFrameLimit !== null ? 2 : 1.5}
@@ -357,7 +361,7 @@ export function TtsRailFields({
           ) : null}
           {musicGeneration ? (
             <ParamSlider
-              label="Max duration (seconds)"
+              label={t("audioPage.maxDurationSeconds")}
               value={musicSeconds}
               min={musicRange.min}
               max={musicRange.max}
@@ -366,13 +370,13 @@ export function TtsRailFields({
               valueSize={8}
               info={
                 cudaMusicGeneration
-                  ? `Starts at ${MINIMAX_MUSIC_DEFAULT_SECONDS} seconds. MiniMax Music 3 generates ${MINIMAX_MUSIC_FRAMES_PER_SECOND} frames per second, up to ${musicRange.max} seconds.`
-                  : `Starts at ${MINIMAX_MUSIC_DEFAULT_SECONDS} seconds. This model generates between ${musicRange.min} and ${musicRange.max} seconds.`
+                  ? t("audioPage.minimaxDurationHint", { seconds: MINIMAX_MUSIC_DEFAULT_SECONDS, frames: MINIMAX_MUSIC_FRAMES_PER_SECOND, max: musicRange.max })
+                  : t("audioPage.musicDurationHint", { seconds: MINIMAX_MUSIC_DEFAULT_SECONDS, min: musicRange.min, max: musicRange.max })
               }
             />
           ) : mossFrameLimit !== null ? (
             <ParamSlider
-              label="Max duration (seconds)"
+              label={t("audioPage.maxDurationSeconds")}
               value={mossMaxSeconds}
               min={1}
               max={mossMaxSecondsLimit}
@@ -383,7 +387,7 @@ export function TtsRailFields({
             />
           ) : samplingControls ? (
             <ParamSlider
-              label="Max tokens"
+              label={t("audioPage.maxTokens")}
               value={maxTokens}
               min={256}
               max={TTS_MAX_TOKENS}
@@ -408,7 +412,7 @@ export function TtsRailFields({
                   className="self-start"
                   onClick={handleAudioOptionsReset}
                 >
-                  Reset model options
+                  {t("audioPage.resetModelOptions")}
                 </Button>
               ) : null}
             </>
@@ -453,6 +457,7 @@ export function TtsFooter({
     secondaryAction?: ReactNode;
     loadNote?: string | null;
   }) {
+  const t = useT();
   return (
     <div className="flex w-full flex-col gap-2.5">
       {busy === "generating" && generationPresentation ? (
@@ -471,7 +476,7 @@ export function TtsFooter({
           </output>
           <Progress
             indeterminate
-            aria-label="Audio task in progress"
+            aria-label={t("audioPage.audioTaskInProgress")}
             className="h-1.5"
           />
         </>
@@ -506,13 +511,13 @@ export function TtsFooter({
           aria-describedby={blocker ? "audio-generate-blocker" : undefined}
           aria-keyshortcuts="Control+Enter Meta+Enter"
           title={
-            generationPresentation ? undefined : `Generate (${shortcutLabel})`
+            generationPresentation ? undefined : t("audioPage.generateShortcut", { shortcut: shortcutLabel })
           }
         >
           {generationPresentation?.canStop ? (
             <>
               <HugeiconsIcon icon={StopIcon} className="mr-2 size-4" />
-              Stop
+              {t("audioPage.stop")}
             </>
           ) : generationPresentation ? (
             <>
@@ -520,7 +525,7 @@ export function TtsFooter({
               {generationPresentation.actionLabel}
             </>
           ) : (
-            "Generate"
+            t("audioPage.generate")
           )}
         </Button>
       </div>
@@ -598,7 +603,7 @@ export function TtsOutput({
   clipBadge,
   renderPlayer,
   selectedPlayer,
-  useAgainLabel = "Use text again",
+  useAgainLabel,
   showCopyText = true,
   workflow,
 }: Pick<
@@ -662,6 +667,7 @@ export function TtsOutput({
       focusRef: ((element: HTMLElement | null) => void) | undefined,
     ) => ReactNode;
   }) {
+  const t = useT();
   const focusFreshClip = (element: HTMLElement | null) => {
     if (!element) return;
     element.focus();
@@ -685,7 +691,7 @@ export function TtsOutput({
       return next;
     });
   const siblings = variationSiblings(clips, selectedClip?.id ?? null);
-  const tab = audioWorkflowTab(workflow);
+  const tab = audioWorkflowTab(workflow, t);
   // The player is the selected clip's expanded row, so the list below leaves it out.
   const listRows = historyRows(clips, openGroups).filter(
     ({ clip, header }) => header || !selectedClip || clip.id !== selectedClip.id,
@@ -718,7 +724,7 @@ export function TtsOutput({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              Save as voice…
+              {t("audioPage.saveAsVoicePending")}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onClick={() => onUseTextAgain(clip)}>
@@ -727,7 +733,7 @@ export function TtsOutput({
               strokeWidth={1.75}
               className="size-icon"
             />
-            {useAgainLabel}
+            {useAgainLabel ?? t("audioPage.useTextAgain")}
           </DropdownMenuItem>
           {onReuseSeed && typeof clip.settings?.seed === "number" ? (
             <DropdownMenuItem
@@ -738,7 +744,7 @@ export function TtsOutput({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              Reuse seed
+              {t("audioPage.reuseSeed")}
             </DropdownMenuItem>
           ) : null}
           {showCopyText ? (
@@ -748,7 +754,7 @@ export function TtsOutput({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              Copy text
+              {t("audioPage.copyText")}
             </DropdownMenuItem>
           ) : null}
           <MusicSendToMenuItems clip={clip} />
@@ -762,14 +768,14 @@ export function TtsOutput({
         {announcement}
       </output>
       <ClipsCard
-        label={clips.length > 0 ? "Clips" : tab.heading}
-        title="Clips"
+        label={clips.length > 0 ? t("audioPage.clips") : tab.heading}
+        title={t("audioPage.clips")}
         bare={clips.length === 0 && !pending && !selectedClip && !fallbackClip}
         count={clips.length}
         countMore={hasMore}
         action={
           clips.length > 0 ? (
-            <ClipsDeleteAll noun="clips" active={active} onConfirm={handleClearGallery} />
+            <ClipsDeleteAll noun={t("audioPage.listNounClips")} active={active} onConfirm={handleClearGallery} />
           ) : null
         }
       >
@@ -837,8 +843,8 @@ export function TtsOutput({
             onDownload={handleDownloadFallbackClip}
             status={
               fallbackClip.saved
-                ? "saved, waiting for the gallery"
-                : "not saved to the gallery"
+                ? t("audioPage.savedWaitingForTheGallery")
+                : t("audioPage.notSavedToTheGallery")
             }
           />
         ) : (
@@ -889,11 +895,11 @@ export function TtsOutput({
                   )}
                   <button
                     type="button"
-                    title={rowPreview.playingId === clip.id ? "Pause" : "Play here"}
+                    title={rowPreview.playingId === clip.id ? t("audioPage.pause") : t("audioPage.playHere")}
                     aria-label={
                       rowPreview.playingId === clip.id
-                        ? `Pause ${clip.prompt}`
-                        : `Play ${clip.prompt}`
+                        ? t("audioPage.pause2", { prompt: clip.prompt })
+                        : t("audioPage.play2", { prompt: clip.prompt })
                     }
                     onClick={() => void rowPreview.toggle(clip.id)}
                     className={cn(
@@ -949,7 +955,7 @@ export function TtsOutput({
                   </button>
                   {clip.pinned && (
                     <GalleryPinBadge
-                      noun="clip"
+                      noun={t("audioPage.clip")}
                       className={CLIP_ROW_PIN}
                       onUnpin={() => void handleTogglePin(clip.id, false)}
                     />

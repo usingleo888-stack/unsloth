@@ -13,6 +13,7 @@ import type { ReactElement } from "react";
 import type { SamplerConfig } from "../../types";
 import { NameField } from "../shared/name-field";
 import { FieldLabel } from "../shared/field-label";
+import { useT } from "@/i18n";
 
 const TIMEDELTA_UNITS: Array<"D" | "h" | "m" | "s"> = ["D", "h", "m", "s"];
 const NONE_VALUE = "__none";
@@ -28,6 +29,7 @@ export function TimedeltaDialog({
   datetimeOptions,
   onUpdate,
 }: TimedeltaDialogProps): ReactElement {
+  const t = useT();
   const dtMinId = `${config.id}-timedelta-min`;
   const dtMaxId = `${config.id}-timedelta-max`;
   const unitId = `${config.id}-timedelta-unit`;
@@ -49,7 +51,7 @@ export function TimedeltaDialog({
           <FieldLabel
             label="dt_min"
             htmlFor={dtMinId}
-            hint="Minimum offset from reference datetime."
+            hint={t("recipeStudioPage.minimumOffsetFromReferenceDatetime")}
           />
           <Input
             id={dtMinId}
@@ -63,7 +65,7 @@ export function TimedeltaDialog({
           <FieldLabel
             label="dt_max"
             htmlFor={dtMaxId}
-            hint="Maximum offset from reference datetime."
+            hint={t("recipeStudioPage.maximumOffsetFromReferenceDatetime")}
           />
           <Input
             id={dtMaxId}
@@ -76,9 +78,9 @@ export function TimedeltaDialog({
       </div>
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Unit"
+          label={t("recipeStudioPage.unit")}
           htmlFor={unitId}
-          hint="Offset unit. D/h/m/s."
+          hint={t("recipeStudioPage.offsetUnitDHMS")}
         />
         <Select
           value={config.timedelta_unit ?? "D"}
@@ -87,7 +89,7 @@ export function TimedeltaDialog({
           }
         >
           <SelectTrigger className="nodrag w-full" id={unitId}>
-            <SelectValue placeholder="Select unit" />
+            <SelectValue placeholder={t("recipeStudioPage.selectUnit")} />
           </SelectTrigger>
           <SelectContent>
             {TIMEDELTA_UNITS.map((unit) => (
@@ -100,9 +102,9 @@ export function TimedeltaDialog({
       </div>
       <div className="grid gap-1.5">
         <FieldLabel
-          label="Reference datetime column"
+          label={t("recipeStudioPage.referenceDatetimeColumn")}
           htmlFor={referenceId}
-          hint="Datetime column used as anchor before offset."
+          hint={t("recipeStudioPage.datetimeColumnUsedAsAnchorBefore")}
         />
         <Select
           value={config.reference_column_name?.trim() || NONE_VALUE}
@@ -111,10 +113,10 @@ export function TimedeltaDialog({
           }
         >
           <SelectTrigger className="nodrag w-full" id={referenceId}>
-            <SelectValue placeholder="Select datetime column" />
+            <SelectValue placeholder={t("recipeStudioPage.selectDatetimeColumn")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NONE_VALUE}>None</SelectItem>
+            <SelectItem value={NONE_VALUE}>{t("recipeStudioPage.none")}</SelectItem>
             {datetimeOptions.map((name) => (
               <SelectItem key={name} value={name}>
                 {name}

@@ -66,6 +66,7 @@ import {
   BaseNodeHeaderTitle,
 } from "./rf-ui/base-node";
 import { LabeledHandle } from "./rf-ui/labeled-handle";
+import { translate, useT } from "@/i18n";
 
 type IconType = typeof CodeIcon;
 
@@ -175,19 +176,19 @@ function resolveNodeIcon(
 
 function getConfigSummary(config: NodeConfig | undefined): string {
   if (!config) {
-    return "Open settings";
+    return translate("recipeStudioPage.openSettings");
   }
 
   if (config.kind === "sampler") {
     if (config.sampler_type === "category") {
       const count = config.values?.length ?? 0;
-      return `${count} options`;
+      return translate("recipeStudioPage.options", { count });
     }
     if (config.sampler_type === "subcategory") {
       if (config.subcategory_parent?.trim()) {
-        return `Based on ${config.subcategory_parent}`;
+        return translate("recipeStudioPage.basedOn", { subcategory_parent: config.subcategory_parent });
       }
-      return "Choose the main field";
+      return translate("recipeStudioPage.chooseTheMainField");
     }
     if (config.sampler_type === "datetime") {
       const start = config.datetime_start?.trim() || "?";
@@ -196,9 +197,9 @@ function getConfigSummary(config: NodeConfig | undefined): string {
     }
     if (config.sampler_type === "timedelta") {
       if (config.reference_column_name?.trim()) {
-        return `From ${config.reference_column_name}`;
+        return translate("recipeStudioPage.from", { reference_column_name: config.reference_column_name });
       }
-      return "Choose a date field";
+      return translate("recipeStudioPage.chooseADateField");
     }
     if (
       config.sampler_type === "person" ||
@@ -211,21 +212,21 @@ function getConfigSummary(config: NodeConfig | undefined): string {
       }
       return locale;
     }
-    return "Open settings";
+    return translate("recipeStudioPage.openSettings");
   }
 
   if (config.kind === "llm") {
     if (config.llm_type === "structured") {
-      return "Set the response format in settings";
+      return translate("recipeStudioPage.setTheResponseFormatInSettings");
     }
     if (config.llm_type === "judge") {
       const scoreCount = config.scores?.length ?? 0;
-      return `${scoreCount} criteria`;
+      return translate("recipeStudioPage.criteria", { scoreCount });
     }
     if (config.tool_alias?.trim()) {
-      return `Tools: ${config.tool_alias.trim()}`;
+      return translate("recipeStudioPage.tools", { value1: config.tool_alias.trim() });
     }
-    return "Add your prompt in settings";
+    return translate("recipeStudioPage.addYourPromptInSettings");
   }
 
   if (config.kind === "tool_config") {
@@ -235,17 +236,17 @@ function getConfigSummary(config: NodeConfig | undefined): string {
     const providerLabel =
       providerCount === 1 ? "1 server" : `${providerCount} servers`;
     if (allowCount === 0) {
-      return `${providerLabel} · all tools allowed`;
+      return translate("recipeStudioPage.allToolsAllowed", { providerLabel });
     }
-    return `${providerLabel} · ${allowCount} selected tools`;
+    return translate("recipeStudioPage.selectedTools", { providerLabel, allowCount });
   }
 
   if (config.kind === "validator") {
     const target = config.target_columns[0]?.trim();
     if (target) {
-      return `Checks ${target}`;
+      return translate("recipeStudioPage.checks2", { target });
     }
-    return "Choose code to check";
+    return translate("recipeStudioPage.chooseCodeToCheck");
   }
 
   if (config.kind === "seed") {
@@ -261,28 +262,28 @@ function getConfigSummary(config: NodeConfig | undefined): string {
       config.unstructured_file_names?.length
     ) {
       const count = config.unstructured_file_names.length;
-      return `${count} file${count !== 1 ? "s" : ""} uploaded`;
+      return translate("recipeStudioPage.fileUploaded", { count, value2: count !== 1 ? "s" : "" });
     }
     if (config.hf_path.trim()) {
       return config.hf_path.trim();
     }
     if (seedSourceType === "hf") {
-      return "Choose a dataset";
+      return translate("recipeStudioPage.chooseADataset");
     }
     if (seedSourceType === "local") {
-      return "Upload a table file";
+      return translate("recipeStudioPage.uploadATableFile");
     }
-    return "Upload a document";
+    return translate("recipeStudioPage.uploadADocument");
   }
 
   if (config.kind === "markdown_note") {
     if (config.markdown.trim()) {
-      return "Note preview";
+      return translate("recipeStudioPage.notePreview");
     }
-    return "Add note text";
+    return translate("recipeStudioPage.addNoteText");
   }
 
-  return "Open settings";
+  return translate("recipeStudioPage.openSettings");
 }
 
 function renderNodeBody(
@@ -358,6 +359,7 @@ function RecipeGraphNodeBase({
   data,
   selected,
 }: NodeProps<RecipeGraphNodeType>): ReactElement {
+  const t = useT();
   const meta = NODE_META[data.kind];
   const icon = resolveNodeIcon(data.kind, data.blockType);
   const layoutDirection = data.layoutDirection ?? "LR";
@@ -515,7 +517,7 @@ function RecipeGraphNodeBase({
                 setLlmAuxVisibility(id, !llmAuxVisible);
               }}
             >
-              {llmAuxVisible ? "Hide inputs" : "Show inputs"}
+              {llmAuxVisible ? t("recipeStudioPage.hideInputs") : t("recipeStudioPage.showInputs")}
             </Button>
           )}
           <Button
@@ -530,7 +532,7 @@ function RecipeGraphNodeBase({
               openConfig(id);
             }}
           >
-            Configure
+            {t("recipeStudioPage.configure")}
           </Button>
         </div>
       </BaseNodeHeader>
@@ -548,7 +550,7 @@ function RecipeGraphNodeBase({
         <>
           <LabeledHandle
             id={HANDLE_IDS.dataIn}
-            title="Data input"
+            title={t("recipeStudioPage.dataInput")}
             type="target"
             position={Position.Left}
             className="absolute inset-0 pointer-events-none"
@@ -557,7 +559,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataOutLeft}
-            title="Data output"
+            title={t("recipeStudioPage.dataOutput")}
             type="source"
             position={Position.Left}
             className="absolute inset-0 pointer-events-none opacity-0"
@@ -566,7 +568,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataInTop}
-            title="Data input"
+            title={t("recipeStudioPage.dataInput")}
             type="target"
             position={Position.Top}
             className="absolute inset-0 pointer-events-none"
@@ -575,7 +577,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataOutTop}
-            title="Data output"
+            title={t("recipeStudioPage.dataOutput")}
             type="source"
             position={Position.Top}
             className="absolute inset-0 pointer-events-none opacity-0"
@@ -584,7 +586,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataOut}
-            title="Data output"
+            title={t("recipeStudioPage.dataOutput")}
             type="source"
             position={Position.Right}
             className="absolute inset-0 pointer-events-none"
@@ -593,7 +595,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataInRight}
-            title="Data input"
+            title={t("recipeStudioPage.dataInput")}
             type="target"
             position={Position.Right}
             className="absolute inset-0 pointer-events-none opacity-0"
@@ -602,7 +604,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataOutBottom}
-            title="Data output"
+            title={t("recipeStudioPage.dataOutput")}
             type="source"
             position={Position.Bottom}
             className="absolute inset-0 pointer-events-none"
@@ -611,7 +613,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.dataInBottom}
-            title="Data input"
+            title={t("recipeStudioPage.dataInput")}
             type="target"
             position={Position.Bottom}
             className="absolute inset-0 pointer-events-none opacity-0"
@@ -625,7 +627,7 @@ function RecipeGraphNodeBase({
         <>
           <LabeledHandle
             id={HANDLE_IDS.semanticIn}
-            title="Semantic input"
+            title={t("recipeStudioPage.semanticInput")}
             type="target"
             position={Position.Left}
             className="absolute inset-0 pointer-events-none"
@@ -634,7 +636,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.semanticInTop}
-            title="Semantic input"
+            title={t("recipeStudioPage.semanticInput")}
             type="target"
             position={Position.Top}
             className="absolute inset-0 pointer-events-none"
@@ -648,7 +650,7 @@ function RecipeGraphNodeBase({
         <>
           <LabeledHandle
             id={HANDLE_IDS.semanticOut}
-            title="Semantic output"
+            title={t("recipeStudioPage.semanticOutput")}
             type="source"
             position={Position.Right}
             className="absolute inset-0 pointer-events-none"
@@ -657,7 +659,7 @@ function RecipeGraphNodeBase({
           />
           <LabeledHandle
             id={HANDLE_IDS.semanticOutBottom}
-            title="Semantic output"
+            title={t("recipeStudioPage.semanticOutput")}
             type="source"
             position={Position.Bottom}
             className="absolute inset-0 pointer-events-none"

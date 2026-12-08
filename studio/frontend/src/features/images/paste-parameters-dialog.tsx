@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { useT } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,6 +31,7 @@ export function PasteParametersDialog({
   onTextChange: (text: string) => void;
   onApply: (text: string) => Promise<boolean>;
 }) {
+  const localize = useT();
   // Closes only once the settings are applied; a failed or superseded paste keeps the text.
   const apply = async () => {
     if (text.trim() && (await onApply(text))) {
@@ -49,16 +51,14 @@ export function PasteParametersDialog({
         >
           <DialogHeader>
             <DialogTitle className="text-ui-21">
-              Paste generation parameters
+              {localize("imagesPage.pasteGenerationParameters")}
             </DialogTitle>
             <DialogDescription>
-              The text AUTOMATIC1111, Forge or Civitai copy: prompt, Negative
-              prompt and the Steps line. LoRA tags pick installed LoRAs;
-              settings this model cannot use are listed as not applied.
+              {localize("imagesPage.theTextAUTOMATIC1111ForgeOrCivitai")}
             </DialogDescription>
           </DialogHeader>
           <Textarea
-            aria-label="Generation parameters"
+            aria-label={localize("imagesPage.generationParameters")}
             autoFocus
             rows={8}
             spellCheck={false}
@@ -79,10 +79,10 @@ export function PasteParametersDialog({
               variant="ghost"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {localize("imagesPage.cancel")}
             </Button>
             <Button type="submit" disabled={!text.trim()}>
-              Apply
+              {localize("imagesPage.apply")}
             </Button>
           </DialogFooter>
         </form>

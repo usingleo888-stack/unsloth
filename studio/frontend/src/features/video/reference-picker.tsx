@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translate, useT } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TrashIcon } from "@/lib/hugeicons-derived";
 import { FlimSlateIcon, MusicNote01Icon } from "@hugeicons/core-free-icons";
@@ -71,6 +72,7 @@ export function ReferenceMediaPicker({
   label: string;
   compact?: boolean;
 }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [gate] = useState(createReferenceSelectionGate);
   useEffect(() => gate.mount(), [gate]);
@@ -106,7 +108,7 @@ export function ReferenceMediaPicker({
           });
         },
         onError: (message) => toast.error(message),
-      });
+      }, translate);
     },
     [gate, kind, onChange],
   );
@@ -143,7 +145,7 @@ export function ReferenceMediaPicker({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Remove ${label}`}
+              aria-label={t("videoPage.removeReference", { label })}
               className="size-6 shrink-0"
               onClick={() => {
                 onChange(null);
@@ -153,7 +155,7 @@ export function ReferenceMediaPicker({
               <HugeiconsIcon icon={TrashIcon} className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Remove</TooltipContent>
+          <TooltipContent>{t("videoPage.remove")}</TooltipContent>
         </Tooltip>
       </div>
     );

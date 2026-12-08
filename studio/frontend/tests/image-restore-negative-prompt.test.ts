@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import ts from "@typescript/typescript6";
 import { readSrc } from "./helpers/kit.ts";
+import { translateEnglish } from "../src/i18n/message-format.ts";
 import { enhanceRestoreFor } from "../src/features/images/lib/prompt-enhance.ts";
 import { restoredInpaintMaskOptions } from "../src/features/images/lib/inpaint-options.ts";
 import { detailerNotApplied, restoredDetailer } from "../src/features/images/lib/detailer.ts";
@@ -41,6 +42,8 @@ function restoreSettingsWith(negativeCapable: boolean, supported: string[] | nul
   const state: Record<string, unknown> = {};
   const known: Record<string, unknown> = {
     useCallback: (fn: unknown) => fn,
+    localize: translateEnglish,
+    translate: translateEnglish,
     negativeCapable,
     sizeLimits: { maxSide: 2048 },
     MIN_DIM: 256,

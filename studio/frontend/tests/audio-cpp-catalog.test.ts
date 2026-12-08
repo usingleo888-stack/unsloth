@@ -789,12 +789,12 @@ test("GGUF runtime speech trades sampling controls for the model's own options",
   assert.match(
     page,
     // Advanced always renders: the load device lives there even when a model has no options.
-    /<AdvancedDisclosure[\s\S]*?ariaLabel="Load model into"[\s\S]*?!musicGeneration && samplingControls \? \(\s*<ParamSlider/,
+    /<AdvancedDisclosure[\s\S]*?ariaLabel=\{t\("audioPage\.loadModelInto"\)\}[\s\S]*?!musicGeneration && samplingControls \? \(\s*<ParamSlider/,
   );
   assert.match(page, /!musicGeneration && samplingControls && temperatureEdited/);
   assert.match(page, /audioOptionSpecsFor\(status, workflow\)/);
   assert.match(page, /\{ audio_options: requestOptions \}/);
-  assert.match(page, /"Voice or style description"/);
+  assert.match(page, /"audioPage\.voiceOrStyleDescription"/);
 });
 
 test("pickers, toasts, downloads and loaded models show no engine name", () => {
@@ -873,7 +873,7 @@ test("recommended speech and music picks are refused when the runtime cannot run
   assert.match(page, /audioCppRuntime\.current = stt\.audio_cpp_runtime \?\? null;/);
   assert.match(
     page,
-    /audioCppRuntimeProblem\(id, audioCppRuntime\.current\);\s*if \(runtimeProblem\) \{\s*toast\.error\(runtimeProblem, \{ duration: 7000 \}\);\s*return;/,
+    /audioCppRuntimeProblem\(id, audioCppRuntime\.current, t\);\s*if \(runtimeProblem\) \{\s*toast\.error\(runtimeProblem, \{ duration: 7000 \}\);\s*return;/,
   );
 });
 

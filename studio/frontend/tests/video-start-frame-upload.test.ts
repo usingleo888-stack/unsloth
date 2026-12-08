@@ -54,11 +54,11 @@ test("the section and its wording follow the loaded family", () => {
   );
   assert.match(
     page,
-    /\{supportsLastFrame \? "Start and end frame" : "Start frame"\}/,
+    /\{supportsLastFrame \? t\("videoPage\.startAndEndFrame"\) : t\("videoPage\.startFrame"\)\}/,
   );
   assert.match(
     page,
-    /"Generate a video from a prompt, or animate a start frame"/,
+    /t\("videoPage\.generateWithStartFrame"\)/,
   );
 });
 
