@@ -35,7 +35,6 @@ from loggers import get_logger
 from utils.gpu_memory_events import invalidate_gpu_memory as _invalidate_gpu_memory
 from utils import host_memory as _host_memory
 from utils.gpu_memory_events import invalidates_gpu_memory as _invalidates_gpu_memory
-from utils.rocm_pal_env import strip_copy_serialize_default
 from utils.utils import hf_env_offline
 import shutil
 import signal
@@ -20413,8 +20412,6 @@ class LlamaCppBackend:
         env = child_env_without_native_path_secret()
         # Every child inherits this env, so strip an off-meaning GGML_CUDA_P2P here (ggml reads presence).
         LlamaCppBackend._sanitize_p2p_env(env)
-        # Studio's torch-only AMD_SERIALIZE_COPY=3 crashes llama-server on Windows ROCm (#20432).
-        strip_copy_serialize_default(env)
         # _llama_lib_dir resolves the llama-server symlink to the real build/bin.
         binary_dir = str(_llama_lib_dir(binary))
 
