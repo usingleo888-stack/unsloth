@@ -2628,6 +2628,19 @@ def run_inference_process(
                     warmth.active()
         return
 
+    if not _native_audio_worker:
+        _send_response(
+            resp_queue,
+            {
+                "type": "error",
+                "error": (
+                    "MLX inference is required for language and vision-language models; "
+                    f"detected backend: {_hw.DEVICE}."
+                ),
+            },
+        )
+        return
+
     if not _audio_cpp_worker:
         # Gate before the torchao stub; AMD Triton JIT also needs MSVC CRT headers (#7595).
         if sys.platform == "win32":
@@ -2736,12 +2749,6 @@ def run_inference_process(
                 from core.inference.audio_cpp_backend import AudioCppBackend as InferenceBackend
             else:
                 from core.inference.native_audio import NativeAudioBackend as InferenceBackend
-        else:
-            # Recover from any namespace-package shadow before importing Unsloth.
-            from core.import_guards import ensure_real_packages
-            ensure_real_packages("unsloth_zoo", "unsloth")
-
-            from core.inference.inference import InferenceBackend
 
         if not _audio_cpp_worker:
             import transformers
@@ -2760,11 +2767,7 @@ def run_inference_process(
 
     try:
         # Native audio picks its device in __init__, so the preference goes there.
-        backend = (
-            InferenceBackend(device_preference = config.get("audio_device"))
-            if _native_audio_worker
-            else InferenceBackend()
-        )
+        backend = InferenceBackend(device_preference = config.get("audio_device"))
 
         _send_response(
             resp_queue,
