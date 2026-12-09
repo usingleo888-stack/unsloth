@@ -20,24 +20,11 @@ def _studio():
     return _studio_mod
 
 
-class _NoopLauncherUpdate:
-    def __enter__(self):
-        return self
-
-    def validate_launcher(self):
-        pass
-
-    def __exit__(self, exc_type, exc_value, traceback):
-        return False
-
-
 def _neutered(monkeypatch):
     """Stub everything update does after resolving the repo root."""
     studio = _studio()
     seen = {}
     monkeypatch.setattr(studio, "_ensure_studio_env_exported", lambda *a, **k: None)
-    monkeypatch.setattr(studio, "_WindowsLauncherUpdateTransaction", _NoopLauncherUpdate)
-    monkeypatch.setattr(studio, "_refresh_desktop_shortcuts", lambda *a, **k: None)
     monkeypatch.setattr(studio, "_fail_if_install_damaged", lambda *a, **k: None, raising = False)
 
     def _setup(*a, **k):
@@ -131,13 +118,10 @@ def test_a_blank_override_falls_back_to_the_derived_root(monkeypatch):
 
 def test_the_override_runs_that_checkouts_setup_script(monkeypatch, tmp_path):
     """The checkout's own setup script must run, since the installed copy builds the frontend elsewhere."""
-    import platform as _platform
-
     checkout = tmp_path / "unsloth"
     (checkout / "studio").mkdir(parents = True)
     (checkout / "pyproject.toml").write_text("[project]\nname = 'unsloth'\n")
-    name = "setup.ps1" if _platform.system() == "Windows" else "setup.sh"
-    script = checkout / "studio" / name
+    script = checkout / "studio" / "setup.sh"
     script.write_text("#!/bin/sh\n")
 
     studio = _studio()

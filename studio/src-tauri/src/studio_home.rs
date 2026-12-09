@@ -12,7 +12,7 @@ const POINTER_FILE: &str = "desktop_studio_home";
 
 pub(crate) const STUDIO_HOME_ENV: &str = "UNSLOTH_STUDIO_HOME";
 
-/// Marks UNSLOTH_STUDIO_HOME as the desktop's choice; install.ps1 --tauri refuses any other.
+/// Marks UNSLOTH_STUDIO_HOME as the desktop's choice; the installer --tauri refuses any other.
 pub(crate) const DESKTOP_CHOSEN_HOME_ENV: &str = "UNSLOTH_DESKTOP_CHOSEN_STUDIO_HOME";
 
 pub(crate) fn default_root_for_home(home: &Path) -> PathBuf {
@@ -100,7 +100,7 @@ pub(crate) fn validate_picked_folder(picked: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// A root that already holds files must be an Unsloth install: uninstall.ps1 removes an owned
+/// A root that already holds files must be an Unsloth install: unthe installer removes an owned
 /// root whole, so installing into someone else's folder would take their files with it.
 pub(crate) fn validate_root(root: &Path) -> Result<(), String> {
     let Ok(mut entries) = fs::read_dir(root) else {

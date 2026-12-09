@@ -107,14 +107,12 @@ jobs:
             tests/studio/test_composer_rtl_bidi_attribute.py \
             tests/studio/test_en_catalog.py \
             tests/studio/test_frontend_dep_removal.py \
-            tests/studio/test_frontend_dist_cache.py \
             tests/studio/test_heavy_suites_skip_draft_prs.py \
             tests/studio/test_gguf_smoke_phases_stay_independent.py \
             tests/studio/test_indicator_browsers_run_in_parallel.py \
             tests/studio/test_inference_smoke_http_diagnostics.py \
             tests/studio/test_install_matrix_selection.py \
             tests/studio/test_install_phase_timing.py \
-            tests/studio/test_installer_av_shapes.py \
             tests/studio/test_installers_npm_ci.py \
             tests/studio/test_load_orchestrator_lane_pins.py \
             tests/studio/test_mac_bundled_job_phases.py \
@@ -141,7 +139,6 @@ jobs:
             tests/studio/test_version_compat_bundle.py \
             tests/studio/test_windows_small_checks_stay_on_their_image.py \
             tests/studio/test_windows_installer_paths_cover_inputs.py \
-            tests/studio/test_windows_sac_probe.py \
             tests/studio/test_windows_ui_lanes_are_isolated.py \
             tests/studio/test_workflow_guards_run_unfiltered.py \
             tests/studio/test_wsl_shortcut_script_is_valid_powershell.py \

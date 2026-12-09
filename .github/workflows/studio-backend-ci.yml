@@ -16,7 +16,6 @@ on:
       - 'docker/**'
       # tests/sh/*.sh and tests/studio/install/* assert against these two files.
       - 'install.sh'
-      - 'install.ps1'
       - 'scripts/**'
       - 'pyproject.toml'
       # tests/studio asserts properties of .github/actions/*/action.yml.
@@ -58,7 +57,6 @@ on:
       - 'tests/**'
       - 'docker/**'
       - 'install.sh'
-      - 'install.ps1'
       - 'scripts/**'
       - 'pyproject.toml'
       - '.github/actions/**'

@@ -22,10 +22,8 @@ on:
       - 'studio/install_manifest.py'
       - 'studio/prebuilt_core.py'
       - 'studio/node_prebuilt_pins.json'
-      - 'studio/setup.ps1'
-      - 'install.ps1'
       - 'studio/backend/requirements/**'
-      # setup.sh/setup.ps1 run npm against these trees on every update.
+      # setup.sh/the setup script run npm against these trees on every update.
       - 'studio/frontend/package.json'
       - 'studio/frontend/package-lock.json'
       - 'studio/backend/core/data_recipe/oxc-validator/package.json'
@@ -78,10 +76,8 @@ on:
       - 'studio/install_manifest.py'
       - 'studio/prebuilt_core.py'
       - 'studio/node_prebuilt_pins.json'
-      - 'studio/setup.ps1'
-      - 'install.ps1'
       - 'studio/backend/requirements/**'
-      # setup.sh/setup.ps1 run npm against these trees on every update.
+      # setup.sh/the setup script run npm against these trees on every update.
       - 'studio/frontend/package.json'
       - 'studio/frontend/package-lock.json'
       - 'studio/backend/core/data_recipe/oxc-validator/package.json'
@@ -398,7 +394,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Node 22 has npm 10, below setup.ps1's npm 11 floor, so it takes the bundled Node path.
+      # Node 22 has npm 10, below the setup script's npm 11 floor, so it takes the bundled Node path.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: '22'
@@ -407,7 +403,6 @@ jobs:
         with:
           python-version: '3.12'
 
-      # install.ps1 preserves the UV_CACHE_DIR the action exports.
       - name: Restore the uv download cache
         id: uv-cache
         uses: ./.github/actions/uv-cache-restore
@@ -420,14 +415,11 @@ jobs:
           HF_TOKEN: ${{ github.event_name != 'pull_request' && secrets.HF_TOKEN || '' }}
         run: |
           New-Item -ItemType Directory -Force -Path logs | Out-Null
-          # A child process, so install.ps1's [Console]::Out output reaches Tee-Object.
-          $child = '$ErrorActionPreference = ''Stop''; $ProgressPreference = ''SilentlyContinue''; & ./install.ps1 --local --no-torch; exit $LASTEXITCODE'
           # Timestamps go to the step log only; logs/install.log keeps raw output.
           $sw = [System.Diagnostics.Stopwatch]::StartNew()
           pwsh -NoProfile -ExecutionPolicy Bypass -Command $child 2>&1 |
             Tee-Object -FilePath logs/install.log |
             ForEach-Object { '[{0,4:N0}s] {1}' -f $sw.Elapsed.TotalSeconds, $_ }
-          if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited with code $LASTEXITCODE" }
 
       - name: Save the uv download cache
         uses: ./.github/actions/uv-cache-save

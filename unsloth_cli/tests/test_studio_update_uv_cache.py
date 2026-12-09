@@ -26,7 +26,6 @@ def _setup_tree(tmp_path: Path) -> Path:
     repo_root = tmp_path / "repo"
     (repo_root / "studio").mkdir(parents = True, exist_ok = True)
     (repo_root / "studio" / "setup.sh").write_text("")
-    (repo_root / "studio" / "setup.ps1").write_text("")
     return repo_root
 
 
@@ -99,7 +98,7 @@ def test_a_blank_uv_cache_dir_counts_as_unset(monkeypatch, tmp_path, caches, bla
 
 
 def test_an_explicit_uv_cache_dir_still_wins(monkeypatch, tmp_path, caches):
-    """As install.sh:626 and install.ps1:1232 do, a nonblank caller UV_CACHE_DIR is kept."""
+    """As install.sh does, a nonblank caller UV_CACHE_DIR is kept."""
     studio_cache, _default = caches
     _fill(studio_cache)
     monkeypatch.setenv("UV_CACHE_DIR", str(tmp_path / "caller cache"))
@@ -133,36 +132,6 @@ def test_verbose_keeps_its_own_flag_alongside_the_cache(monkeypatch, tmp_path, c
     assert seen["env"]["UV_CACHE_DIR"] == str(studio_cache)
 
 
-def test_the_windows_branch_gets_the_same_cache(monkeypatch, tmp_path, caches):
-    """setup.ps1 runs the same uv pip installs, so the PowerShell spawn needs it too."""
-    studio = _studio()
-    studio_cache, _default = caches
-    _fill(studio_cache)
-    monkeypatch.setattr(studio.platform, "system", lambda: "Windows")
-    monkeypatch.setattr(
-        studio._studio_runtime_gate, "resolve_windows_powershell", lambda: "powershell.exe"
-    )
-    monkeypatch.setattr(studio, "_probe_profile_proxy_defaults", lambda hosts: None)
-    monkeypatch.setattr(studio, "_wait_for_windows_setup_process", lambda process: 0)
-    seen: dict = {}
-
-    class _Process:
-        pass
-
-    def _fake_popen(
-        argv,
-        env = None,
-        **kwargs,
-    ):
-        seen["env"] = env
-        return _Process()
-
-    monkeypatch.setattr(studio.subprocess, "Popen", _fake_popen)
-    studio._run_setup_script(repo_root = _setup_tree(tmp_path))
-
-    assert seen["env"]["UV_CACHE_DIR"] == str(studio_cache)
-
-
 def test_a_unicode_digit_version_is_not_a_bucket(monkeypatch, tmp_path, caches):
     """str.isdigit() accepts Unicode digits, but uv writes ASCII, so Python must reject them."""
     studio = _studio()
@@ -183,37 +152,6 @@ def test_a_bucket_lookalike_is_not_warmth_for_the_update_either(monkeypatch, tmp
     seen = _run_posix(monkeypatch, tmp_path)
 
     assert seen["env"]["UV_CACHE_DIR"] == str(studio_cache), seen["env"].get("UV_CACHE_DIR")
-
-
-def test_windows_keeps_uv_s_default_when_both_are_warm_and_unmarked(monkeypatch, tmp_path, caches):
-    """The same rule, asserted through the PowerShell spawn rather than the POSIX one."""
-    studio = _studio()
-    studio_cache, default_cache = caches
-    _fill(studio_cache)
-    _fill(default_cache)
-    monkeypatch.setattr(studio.platform, "system", lambda: "Windows")
-    monkeypatch.setattr(
-        studio._studio_runtime_gate, "resolve_windows_powershell", lambda: "powershell.exe"
-    )
-    monkeypatch.setattr(studio, "_probe_profile_proxy_defaults", lambda hosts: None)
-    monkeypatch.setattr(studio, "_wait_for_windows_setup_process", lambda process: 0)
-    seen: dict = {}
-
-    class _Process:
-        pass
-
-    def _fake_popen(
-        argv,
-        env = None,
-        **kwargs,
-    ):
-        seen["env"] = env
-        return _Process()
-
-    monkeypatch.setattr(studio.subprocess, "Popen", _fake_popen)
-    studio._run_setup_script(repo_root = _setup_tree(tmp_path))
-
-    assert seen["env"]["UV_CACHE_DIR"] == str(default_cache), seen["env"].get("UV_CACHE_DIR")
 
 
 def test_the_seeding_does_not_leak_into_this_process(monkeypatch, tmp_path, caches):
@@ -665,12 +603,10 @@ def test_the_probe_asks_from_the_directory_setup_will_ask_from(monkeypatch, tmp_
 
 
 def test_the_windows_handoff_probes_from_the_directory_it_hands_the_child(monkeypatch, tmp_path):
-    """setup.ps1 never changes directory and hands install_python_stack.py its inherited cwd
-    (setup.ps1:5191), so the probe must run from that cwd, not the script directory."""
+    """setup.sh never changes directory and hands install_python_stack.py its inherited cwd."""
     studio = _studio()
     repo_root = tmp_path / "repo"
     (repo_root / "studio").mkdir(parents = True)
-    (repo_root / "studio" / "setup.ps1").write_text("", encoding = "utf-8")
     monkeypatch.setattr(studio.platform, "system", lambda: "Windows")
     monkeypatch.setattr(
         studio._studio_runtime_gate, "resolve_windows_powershell", lambda: "powershell.exe"
@@ -831,7 +767,7 @@ def test_a_malformed_uv_toml_beside_the_caller_does_not_hide_the_cache(monkeypat
     ],
 )
 def test_the_platform_default_matches_the_installers(monkeypatch, system, env, expected):
-    """Matches install.sh:646 and install.ps1; macOS uses XDG/HOME, not ~/Library/Caches."""
+    """Matches install.sh; macOS uses XDG/HOME, not ~/Library/Caches."""
     studio = _studio()
     monkeypatch.setattr(studio.platform, "system", lambda: system)
     for key in ("XDG_CACHE_HOME", "HOME", "LOCALAPPDATA"):

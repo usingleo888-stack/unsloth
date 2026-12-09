@@ -25,14 +25,12 @@ on:
       - 'studio/nvidia_probe.py'
       - 'studio/node_prebuilt_pins.json'
       - 'install.sh'
-      - 'install.ps1'
       - '.github/actions/frontend-dist-restore/action.yml'
       - '.github/actions/frontend-dist-save/action.yml'
       - '.github/actions/uv-cache-restore/action.yml'
       - '.github/actions/uv-cache-save/action.yml'
       - 'pyproject.toml'
       - 'studio/setup.sh'
-      - 'studio/setup.ps1'
       - 'studio/install_python_stack.py'
   workflow_dispatch:
     inputs:
@@ -93,7 +91,6 @@ jobs:
           mkdir -p logs
           # --local overlays the checkout, so the profiled server is this diff.
           if [ "${{ runner.os }}" = "Windows" ]; then
-            pwsh -NoProfile -File ./install.ps1 --local 2>&1 | tee logs/install.log
           else
             bash install.sh --local 2>&1 | tee logs/install.log
           fi

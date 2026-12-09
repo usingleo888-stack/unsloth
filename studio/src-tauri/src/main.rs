@@ -2072,7 +2072,7 @@ fn webview_profile_root(bundle_id: &str) -> Option<std::path::PathBuf> {
 }
 
 // Clear WebView caches after an update, which ran setup while the old WebView held them.
-// Version-stamped, cache-only, mirroring setup.sh _clear_webview_caches / setup.ps1.
+// Version-stamped, cache-only, mirroring setup.sh _clear_webview_caches / the setup script.
 #[must_use]
 fn clear_webview_caches(bundle_id: &str, version: &str) -> Option<fs::File> {
     let root = webview_profile_root(bundle_id)?;

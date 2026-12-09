@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
-"""install.ps1 keeps a resident cu130 torch below $Cu130TorchCeiling (exclusive) and studio/setup.ps1
+"""the installer keeps a resident cu130 torch below $Cu130TorchCeiling (exclusive) and studio/the setup script
 keeps one inside its inclusive cu130 minor range. Both must name the same top release, and install.sh
-and the Pester copy of the ceiling must match install.ps1, so one bump cannot leave the others behind."""
+and the Pester copy of the ceiling must match the installer, so one bump cannot leave the others behind."""
 
 import re
 from pathlib import Path
@@ -24,20 +24,20 @@ def _ceiling_minor(text: str, pattern: str) -> int:
 
 def test_setup_ps1_cu130_kept_range_tops_out_below_install_ps1_ceiling():
     ceiling = _ceiling_minor(
-        _read("install.ps1"), r'^\s*\$script:Cu130TorchCeiling\s*=\s*"([\d.]+)"'
+        _read("the installer"), r'^\s*\$script:Cu130TorchCeiling\s*=\s*"([\d.]+)"'
     )
-    kept = re.search(r'"cu130"\s*=\s*@\((\d+),\s*(\d+)\)', _read("studio/setup.ps1"))
-    assert kept, "cu130 kept range not found in studio/setup.ps1"
+    kept = re.search(r'"cu130"\s*=\s*@\((\d+),\s*(\d+)\)', _read("studio/the setup script"))
+    assert kept, "cu130 kept range not found in studio/the setup script"
     low, high = int(kept.group(1)), int(kept.group(2))
     assert low <= high
     assert (
         high == ceiling - 1
-    ), f"studio/setup.ps1 keeps cu130 up to 2.{high}, install.ps1 below 2.{ceiling}.0"
+    ), f"studio/the setup script keeps cu130 up to 2.{high}, the installer below 2.{ceiling}.0"
 
 
 def test_cu130_ceiling_copies_match_install_ps1():
     ceiling = _ceiling_minor(
-        _read("install.ps1"), r'^\s*\$script:Cu130TorchCeiling\s*=\s*"([\d.]+)"'
+        _read("the installer"), r'^\s*\$script:Cu130TorchCeiling\s*=\s*"([\d.]+)"'
     )
     assert ceiling == _ceiling_minor(_read("install.sh"), r'^_CU130_TORCH_CEILING="([\d.]+)"')
     assert ceiling == _ceiling_minor(

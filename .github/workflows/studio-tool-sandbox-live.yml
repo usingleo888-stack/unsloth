@@ -187,7 +187,7 @@ jobs:
           $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
           Write-Host "Windows: $($cv.ProductName) build $($cv.CurrentBuildNumber).$($cv.UBR) ($env:PROCESSOR_ARCHITECTURE)"
           $studioHome = Join-Path $env:RUNNER_TEMP 'studio-home'
-          # Must match mxc_runtime._installed_package_root(), as setup.ps1 does.
+          # Must match mxc_runtime._installed_package_root(), as the setup script does.
           $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'windows-arm64' } else { 'windows-x86_64' }
           $dir = Join-Path $studioHome "mxc-runtime\$arch"
           $env:UNSLOTH_STUDIO_HOME = $studioHome

@@ -3,12 +3,12 @@
 
 # ---------------------------------------------------------------------------
 # Restore half of the built-frontend cache; pair with frontend-dist-save after the install.
-# The key must hash exactly the inputs setup.sh/setup.ps1 check; drift serves a stale dist silently.
+# The key must hash exactly the inputs setup.sh checks; drift serves a stale dist silently.
 
 name: Restore the built frontend
 description: >-
   Restore studio/frontend/dist for this runner, keyed on exactly the sources
-  setup.sh and setup.ps1 check before rebuilding, and make the restored directory
+  setup.sh checks before rebuilding, and make the restored directory
   outrank the checkout that just wrote those sources. Read-only: the save is a
   separate action and runs on the default branch only.
 
@@ -52,7 +52,7 @@ runs:
       run: |
         # hashFiles returns "" when nothing matches, collapsing every commit onto one key.
         if [ -z "$FE_KEY" ]; then
-          echo "::error::hashFiles matched no frontend sources under '${FE_PREFIX}studio/frontend', so the dist cache key is degenerate. Either this job checks the repo out into a subdirectory and did not pass path-prefix (which must end in '/'), or the frontend layout moved -- in which case update this action and tests/studio/test_frontend_dist_cache.py together."
+          echo "::error::hashFiles matched no frontend sources under '${FE_PREFIX}studio/frontend', so the dist cache key is degenerate. Either this job checks the repo out into a subdirectory and did not pass path-prefix (which must end in '/'), or the frontend layout moved -- update this action together with the frontend cache checks."
           exit 1
         fi
 
@@ -88,7 +88,7 @@ runs:
         fi
         echo "restored a prebuilt frontend; setup.sh will report it up to date"
 
-    # pwsh so LastWriteTime is set through the same API setup.ps1 reads.
+    # pwsh so LastWriteTime is set through the same API used by the setup flow.
     - name: Make the restored frontend outrank its sources (Windows)
       if: steps.restore.outputs.cache-hit == 'true' && runner.os == 'Windows'
       shell: pwsh
@@ -121,7 +121,7 @@ runs:
             Select-Object -First 1
         }
         if ($newer) {
-          Write-Host "::error::$dist was stamped $distTime but $($newer.FullName) is still newer, so setup.ps1 will rebuild the frontend it just restored"
+          Write-Host "::error::$dist was stamped $distTime but $($newer.FullName) is still newer, so the setup flow will rebuild the frontend it just restored"
           exit 1
         }
-        Write-Host "restored a prebuilt frontend; setup.ps1 will report it up to date"
+        Write-Host "restored a prebuilt frontend; the setup flow will report it up to date"

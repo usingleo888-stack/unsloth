@@ -3,7 +3,7 @@
 
 # ---------------------------------------------------------------------------
 # Save half of the frontend cache. Run after the install; fails if a hit was rebuilt anyway.
-# The log markers are pinned by tests/studio/test_frontend_dist_cache.py.
+# The log markers are pinned by the frontend cache tests.
 
 name: Save the built frontend
 description: >-

@@ -597,7 +597,7 @@ fn resolved_windows_path_text(path: &std::path::Path) -> String {
     trimmed.to_string()
 }
 
-/// The CLI and install.ps1 lock a custom root by path hash, not SID; take that lock too.
+/// The CLI and the installer lock a custom root by path hash, not SID; take that lock too.
 #[cfg(windows)]
 fn chosen_root_runtime_mutex_name() -> Option<String> {
     use sha2::{Digest, Sha256};

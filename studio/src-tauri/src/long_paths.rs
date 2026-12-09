@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-//! Windows Long Paths, elevated from the startup screen instead of mid-install by setup.ps1.
+//! Windows Long Paths, elevated from the startup screen instead of mid-install by the setup flow.
 
 use serde::Serialize;
 

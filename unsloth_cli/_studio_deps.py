@@ -421,7 +421,7 @@ _SHARED_NON_RUNTIME_ROOTS = frozenset(
     )
 )
 
-# setup.ps1/setup.sh run `npm install` inside the installed tree, shrinking the lockfile.
+# The setup scripts run `npm install` inside the installed tree, shrinking the lockfile.
 _INSTALLER_REWRITTEN_NAMES = frozenset(("package-lock.json",))
 
 _MANAGED_LAUNCHER_NAME = "unsloth.exe"

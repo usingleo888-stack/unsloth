@@ -574,7 +574,6 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $wheels = Get-ChildItem signed/*.whl | Sort-Object Name
-          # install.ps1 reads this listing and fetches each name beside it.
           ($wheels | ForEach-Object { $_.Name }) -join "`n" | Set-Content signed/index.txt -Encoding ascii
           ($wheels | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }) -join "`n" |
             Set-Content signed/SHA256SUMS -Encoding ascii

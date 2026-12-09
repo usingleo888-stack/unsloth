@@ -3,7 +3,6 @@
 
 import { Button } from "@/components/ui/button";
 import { ReleaseNotesPanel } from "@/components/update/release-notes-panel";
-import { type DeviceType, usePlatformStore } from "@/config/env";
 import { useNotificationGate } from "@/hooks/use-notification-frequency";
 import { useWebUpdateCheck } from "@/hooks/use-web-update-check";
 import { isTauri } from "@/lib/api-base";
@@ -15,17 +14,9 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-// Only native Windows needs the PowerShell one-liner; WSL uses the POSIX installer.
 const STUDIO_INSTALL_UNIX_CMD = "curl -fsSL https://unsloth.ai/install.sh | sh";
-const STUDIO_INSTALL_WINDOWS_CMD = "irm https://unsloth.ai/install.ps1 | iex";
 const RELEASE_NOTES_URL = "https://unsloth.ai/docs/new/changelog";
 const EASE_OUT_QUART: [number, number, number, number] = [0.165, 0.84, 0.44, 1];
-
-function installCommandForDevice(deviceType: DeviceType): string {
-  return deviceType === "windows"
-    ? STUDIO_INSTALL_WINDOWS_CMD
-    : STUDIO_INSTALL_UNIX_CMD;
-}
 
 interface WebUpdateBannerProps {
   enabled?: boolean;
@@ -40,8 +31,7 @@ export function WebUpdateBanner({
   const t = useT();
   const { status, dismiss, snooze } = useWebUpdateCheck({ enabled });
   const open = useNotificationGate("unsloth", status != null && !isTauri);
-  const deviceType = usePlatformStore((s) => s.deviceType);
-  const installCmd = installCommandForDevice(deviceType);
+  const installCmd = STUDIO_INSTALL_UNIX_CMD;
   const [copiedVersion, setCopiedVersion] = useState<string | null>(null);
   const [notesVersion, setNotesVersion] = useState<string | null>(null);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

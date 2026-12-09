@@ -2,7 +2,7 @@ use crate::diagnostics::{self, AttemptLog, DiagnosticsState};
 use crate::install_watchdog::{self, ProgressWatch, WatchState};
 use log::{error, info, warn};
 use process_wrap::std::*;
-use std::collections::{HashMap, VecDeque};
+use std::collections::VecDeque;
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -31,9 +31,6 @@ use crate::process::trim_line_endings;
 
 const FAILURE_CONTEXT_LINES: usize = 8;
 const FAILURE_CONTEXT_LINE_BYTES: usize = 1_000;
-/// Clear labels are a small fixed set; this only bounds a pathological producer.
-const MAX_UNPAIRED_CLEARS: usize = 64;
-
 /// Child-process text that `std` would classify as `ErrorKind::StorageFull`.
 /// uv prints `std::io::Error`'s Display, `{strerror} (os error {code})`:
 /// <https://github.com/rust-lang/rust/blob/master/library/core/src/io/error.rs>
@@ -60,7 +57,7 @@ fn is_disk_full_text(text: &str) -> bool {
     }
 }
 
-/// install.sh (`_set_disk_full_suffix`) and install.ps1 append this to their
+/// install.sh (`_set_disk_full_suffix`) and the installer append this to their
 /// `[TAURI:ERROR_DEFAULT]` message when the studio home has under 64 MiB free.
 /// It is the installers' own English text, so it is the same on every OS.
 const INSTALLER_DISK_FULL_PHRASE: &str = "so the disk is full";
@@ -88,8 +85,7 @@ fn unavailable_script_message(script: &Path) -> Option<String> {
 }
 
 fn failure_message(context: &InstallFailureContext, code: i32, script: &Path) -> String {
-    if context.security_block.is_none()
-        && context.explicit_error.is_none()
+    if context.explicit_error.is_none()
         && context.default_error.is_none()
     {
         if let Some(message) = unavailable_script_message(script) {
@@ -99,95 +95,10 @@ fn failure_message(context: &InstallFailureContext, code: i32, script: &Path) ->
     context.message(code)
 }
 
-/// AMSI verdicts arrive as a parse error over the whole script before its first line runs.
-/// Match the stable error id, never the localized message text.
-const AMSI_MALWARE_ERROR_ID: &str = "ScriptContainedMaliciousContent";
-const AMSI_ADMIN_BLOCK_ERROR_ID: &str = "ScriptHasAdminBlockedContent";
-
-/// Only the VALUE of a `FullyQualifiedErrorId` field is a verdict; a mere mention is not.
-const POWERSHELL_ERROR_ID_FIELD: &str = "FullyQualifiedErrorId";
-
-/// A block on install.ps1 lands before any step; one in setup.ps1 lands after installs, and
-/// `[TAURI:STEP]` divides them. Claim only that no step ran, never that it is a false positive.
-const AMSI_MALWARE_GUIDANCE_PRE_START: &str = "Security software blocked the installer before it \
-     started, so no installation steps ran; only diagnostic logs may have been written. This is \
-     usually a false positive: reinstall from an official Unsloth package, and if an unmodified \
-     copy is still blocked, update your security product's definitions or report it to your \
-     vendor. Do not disable endpoint protection.";
-const AMSI_MALWARE_GUIDANCE_IN_PROGRESS: &str = "Security software blocked part of the installer, \
-     so setup did not finish and some components may already be installed. This is usually a \
-     false positive: reinstall from an official Unsloth package, and if an unmodified copy is \
-     still blocked, update your security product's definitions or report it to your vendor. Do \
-     not disable endpoint protection.";
-const AMSI_ADMIN_BLOCK_GUIDANCE_PRE_START: &str = "This machine's security policy blocked the \
-     installer before it started, so no installation steps ran. Ask whoever manages the device \
-     to allow it.";
-const AMSI_ADMIN_BLOCK_GUIDANCE_IN_PROGRESS: &str = "This machine's security policy blocked part \
-     of the installer, so setup did not finish and some components may already be installed. Ask \
-     whoever manages the device to allow it.";
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum SecurityBlockKind {
-    Malware,
-    AdminPolicy,
-}
-
-impl SecurityBlockKind {
-    /// Resolved at message time: the two streams are read by independent threads.
-    fn guidance(self, started: bool) -> &'static str {
-        match (self, started) {
-            (Self::Malware, false) => AMSI_MALWARE_GUIDANCE_PRE_START,
-            (Self::Malware, true) => AMSI_MALWARE_GUIDANCE_IN_PROGRESS,
-            (Self::AdminPolicy, false) => AMSI_ADMIN_BLOCK_GUIDANCE_PRE_START,
-            (Self::AdminPolicy, true) => AMSI_ADMIN_BLOCK_GUIDANCE_IN_PROGRESS,
-        }
-    }
-}
-
-/// PowerShell prints `+ FullyQualifiedErrorId : <id>[,<cmdlet>]`; prose naming both does not qualify.
-fn is_error_id_value(text: &str, id: &str) -> bool {
-    let mut rest = text;
-    while let Some(at) = rest.find(POWERSHELL_ERROR_ID_FIELD) {
-        let after = &rest[at + POWERSHELL_ERROR_ID_FIELD.len()..];
-        let after = after.trim_start();
-        if let Some(value) = after.strip_prefix(':') {
-            let value = value.trim_start();
-            if let Some(tail) = value.strip_prefix(id) {
-                // The id can carry a cmdlet suffix, but nothing else may extend the token.
-                if tail.is_empty() || tail.starts_with(',') || tail.starts_with(char::is_whitespace)
-                {
-                    return true;
-                }
-            }
-        }
-        rest = &rest[at + POWERSHELL_ERROR_ID_FIELD.len()..];
-    }
-    false
-}
-
-fn security_block_kind(text: &str) -> Option<SecurityBlockKind> {
-    if is_error_id_value(text, AMSI_MALWARE_ERROR_ID) {
-        return Some(SecurityBlockKind::Malware);
-    }
-    if is_error_id_value(text, AMSI_ADMIN_BLOCK_ERROR_ID) {
-        return Some(SecurityBlockKind::AdminPolicy);
-    }
-    None
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum InstallOutputStream {
     Stdout,
     Stderr,
-}
-
-impl InstallOutputStream {
-    fn other(self) -> Self {
-        match self {
-            Self::Stdout => Self::Stderr,
-            Self::Stderr => Self::Stdout,
-        }
-    }
 }
 
 struct InstallOutputLine {
@@ -200,9 +111,6 @@ struct InstallFailureContext {
     explicit_error: Option<String>,
     explicit_error_stream: Option<InstallOutputStream>,
     default_error: Option<String>,
-    security_block: Option<SecurityBlockKind>,
-    unpaired_clears: HashMap<(String, InstallOutputStream), usize>,
-    started: bool,
     output_tail: VecDeque<InstallOutputLine>,
     /// The disk-full line from this stream, kept even after the 8-line tail has
     /// moved on. uv follows "No space left on device" with a dependency footer
@@ -219,10 +127,6 @@ struct InstallFailureContext {
 
 impl InstallFailureContext {
     fn observe_stdout(&mut self, text: &str) -> bool {
-        if text.starts_with("[TAURI:STEP] ") {
-            self.started = true;
-        }
-        self.note_security_block(text);
         if let Some(message) = text.strip_prefix("[TAURI:ERROR_CLEAR] ") {
             self.clear_failure(InstallOutputStream::Stdout, message);
             return true;
@@ -259,7 +163,6 @@ impl InstallFailureContext {
     }
 
     fn observe_stderr(&mut self, text: &str) -> bool {
-        self.note_security_block(text);
         if let Some(message) = text.strip_prefix("[TAURI:ERROR_CLEAR] ") {
             self.clear_failure(InstallOutputStream::Stderr, message);
             return true;
@@ -308,39 +211,7 @@ impl InstallFailureContext {
         }
     }
 
-    /// Both streams: a wrapper may have folded stderr into stdout.
-    fn note_security_block(&mut self, text: &str) {
-        if self.security_block.is_none() {
-            self.security_block = security_block_kind(text);
-        }
-    }
-
-    fn clear_failure(&mut self, stream: InstallOutputStream, message: &str) {
-        // Clear-TauriInstallError writes each clear to BOTH streams, read by independent threads; pair
-        // twins by (opposite stream, message) so a late twin cannot discard a real block.
-        let other = stream.other();
-        let twin = match self.unpaired_clears.get_mut(&(message.to_owned(), other)) {
-            Some(count) if *count > 0 => {
-                *count -= 1;
-                true
-            }
-            _ => {
-                *self
-                    .unpaired_clears
-                    .entry((message.to_owned(), stream))
-                    .or_insert(0) += 1;
-                false
-            }
-        };
-        self.unpaired_clears.retain(|_, count| *count > 0);
-        // Bounded: child output must not grow this map; dropping old entries only costs a twin match.
-        if self.unpaired_clears.len() > MAX_UNPAIRED_CLEARS {
-            self.unpaired_clears.clear();
-        }
-        if !twin {
-            // A run that cleared its own failure state was never blocked at parse time.
-            self.security_block = None;
-        }
+    fn clear_failure(&mut self, stream: InstallOutputStream, _message: &str) {
         if self.explicit_error_stream == Some(stream) {
             self.explicit_error = None;
             self.explicit_error_stream = None;
@@ -407,99 +278,12 @@ impl InstallFailureContext {
             Some(detail) => format!("Installation failed: {}", detail),
             None => generic_failure_message(code),
         };
-        // Appended, not substituted: the raw id is what diagnostics and vendor submissions need.
-        match self.security_block {
-            Some(kind) => format!("{} {}", base, kind.guidance(self.started)),
-            None => base,
-        }
+        base
     }
 }
 
 fn is_elevation_request(code: i32, packages: &[String]) -> bool {
     code == 2 && !packages.is_empty()
-}
-
-/// PowerShell 5.1 applies RemoteSigned differently to `\\?\` verbatim paths, which
-/// `canonicalize` returns, so convert the two lossless forms before `-File`.
-#[cfg(windows)]
-fn powershell_script_path(path: &Path) -> PathBuf {
-    use std::ffi::OsString;
-    use std::os::windows::ffi::{OsStrExt, OsStringExt};
-
-    // Everything after `\\?\` reaches the object manager, which is case insensitive.
-    fn is(unit: Option<&u16>, ascii: u8) -> bool {
-        unit.is_some_and(|value| *value < 128 && (*value as u8).eq_ignore_ascii_case(&ascii))
-    }
-
-    let wide: Vec<u16> = path.as_os_str().encode_wide().collect();
-    let verbatim: Vec<u16> = r"\\?\".encode_utf16().collect();
-    if !wide.starts_with(&verbatim) {
-        return path.to_path_buf();
-    }
-    let rest = &wide[verbatim.len()..];
-
-    let is_drive = rest.first().is_some_and(|value| {
-        (b'A' as u16..=b'Z' as u16).contains(value) || (b'a' as u16..=b'z' as u16).contains(value)
-    }) && rest.get(1) == Some(&(b':' as u16))
-        && rest.get(2) == Some(&(b'\\' as u16));
-
-    let normalized = if is(rest.first(), b'U')
-        && is(rest.get(1), b'N')
-        && is(rest.get(2), b'C')
-        && rest.get(3) == Some(&(b'\\' as u16))
-    {
-        let mut value: Vec<u16> = r"\\".encode_utf16().collect();
-        value.extend_from_slice(&rest[4..]);
-        value
-    } else if is_drive {
-        rest.to_vec()
-    } else {
-        return path.to_path_buf();
-    };
-
-    // Only the verbatim form addresses a path past MAX_PATH (259 units plus NUL).
-    if normalized.len() >= 260 {
-        return path.to_path_buf();
-    }
-
-    PathBuf::from(OsString::from_wide(&normalized))
-}
-
-/// Separate from `spawn_script` so a test can assert this flag set authorizes this path spelling.
-#[cfg(windows)]
-fn powershell_launch_args(script: &Path) -> Vec<std::ffi::OsString> {
-    use std::ffi::OsString;
-
-    // No -WindowStyle Hidden / -ExecutionPolicy Bypass: that pair is a Microsoft
-    // detection signature, CREATE_NO_WINDOW hides the console, and NSIS writes
-    // resources without a mark-of-the-web so RemoteSigned loads them.
-    let mut launch: Vec<OsString> = [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "RemoteSigned",
-        "-File",
-    ]
-    .iter()
-    .map(OsString::from)
-    .collect();
-
-    // Load-bearing: RemoteSigned rejects the `\\?\` spelling Tauri resolves to.
-    launch.push(powershell_script_path(script).into_os_string());
-    launch
-}
-
-/// `Command::new` searches the exe's own (user-writable) directory first, so resolve absolutely.
-#[cfg(windows)]
-fn powershell_exe() -> PathBuf {
-    let system_root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-    let absolute = Path::new(&system_root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
-    if absolute.is_file() {
-        absolute
-    } else {
-        PathBuf::from("powershell.exe")
-    }
 }
 
 // ── Script Resolution ──
@@ -513,11 +297,7 @@ fn resolve_install_script(app: &AppHandle) -> Result<(PathBuf, Vec<String>), Str
             .and_then(|p| p.parent()) // repo root
             .ok_or("Cannot resolve repo root from CARGO_MANIFEST_DIR")?;
 
-        let script = if cfg!(unix) {
-            repo_root.join("install.sh")
-        } else {
-            repo_root.join("install.ps1")
-        };
+        let script = repo_root.join("install.sh");
 
         if !script.exists() {
             return Err(format!("Install script not found: {}", script.display()));
@@ -527,11 +307,7 @@ fn resolve_install_script(app: &AppHandle) -> Result<(PathBuf, Vec<String>), Str
         info!("Dev mode: using repo script at {}", script.display());
         Ok((script, args))
     } else {
-        let name = if cfg!(unix) {
-            "install.sh"
-        } else {
-            "install.ps1"
-        };
+        let name = "install.sh";
         let script = app
             .path()
             .resolve(name, tauri::path::BaseDirectory::Resource)
@@ -621,8 +397,7 @@ fn spawn_script(
     install.intentional_stop = false;
     install.needed_packages.clear();
 
-    // Scripts need a writable cwd and always want ~/.unsloth. No Windows-directory rejection:
-    // install.ps1 detects a SYSTEM profile itself.
+    // Scripts need a writable cwd and always want ~/.unsloth.
     let work_dir = crate::process::install_working_dir(dirs::home_dir())?;
 
     #[cfg(unix)]
@@ -634,19 +409,10 @@ fn spawn_script(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    #[cfg(windows)]
-    let mut cmd = Command::new(powershell_exe());
-    #[cfg(windows)]
-    cmd.args(powershell_launch_args(script))
-        .args(args)
-        .current_dir(&work_dir)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-
     #[cfg(target_os = "linux")]
     crate::process::scrub_appimage_python_env(&mut cmd);
 
-    // install.sh and install.ps1 reject inherited custom roots under --tauri, so scrub them and
+    // install.sh rejects inherited custom roots under --tauri, so scrub them and
     // pass only the chosen root with its flag; this hand-applied spawn sits outside
     // apply_managed_cli_context, and setup.sh reads whatever is exported even though it assigns
     // UNSLOTH_HOME.
@@ -667,24 +433,6 @@ fn spawn_script(
     for (name, value) in extra_env {
         cmd.env(name, value);
     }
-
-    // The child is decoded as UTF-8, so its Python descendants must emit UTF-8.
-    #[cfg(windows)]
-    {
-        cmd.env("PYTHONUTF8", "1");
-        cmd.env("PYTHONIOENCODING", "utf-8");
-    }
-
-    // Child cleanup on crash comes from the KILL_ON_JOB_CLOSE job set up in main.rs.
-    #[cfg(windows)]
-    let mut child: Box<dyn ChildWrapper + Send> = {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(crate::process::CREATE_NO_WINDOW);
-        let child = cmd
-            .spawn()
-            .map_err(|e| format!("Failed to spawn install script: {}", e))?;
-        Box::new(child)
-    };
 
     #[cfg(unix)]
     let mut child: Box<dyn ChildWrapper + Send> = {
@@ -736,7 +484,7 @@ fn stream_output(
                         let text = String::from_utf8_lossy(trim_line_endings(&buf)).into_owned();
                         diagnostics::append_phase_line(&attempt_clone.handle, "stdout", &text);
                         // Per-dependency lines are noise, not forwarded. install.sh sends them on stderr
-                        // and install.ps1 on stdout, so both filter.
+                        // and the installer on stdout, so both filter.
                         if install_watchdog::note_progress(&watch_clone, &text) {
                             info!("[install][stdout] {}", text);
                             continue;
@@ -943,8 +691,8 @@ fn recorded_no_torch(root: &Path) -> bool {
 }
 
 /// Extra environment for the installer child. UNSLOTH_TORCH_UPGRADE=1 is install.sh's and
-/// install.ps1's opt-out from keeping an existing install's torch release.
-/// UNSLOTH_SKIP_LONG_PATHS=1: Long Paths declined on the startup screen, so setup.ps1 skips its UAC.
+/// the installer's opt-out from keeping an existing install's torch release.
+/// UNSLOTH_SKIP_LONG_PATHS=1: Long Paths declined on the startup screen, so the setup script skips its UAC.
 fn installer_env(env: InstallerEnv) -> Vec<(&'static str, &'static str)> {
     let mut vars = Vec::new();
     if env.upgrade_torch {
@@ -1470,150 +1218,6 @@ fn capped_output_text(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    #[cfg(windows)]
-    #[test]
-    fn powershell_script_path_normalizes_verbatim_filesystem_paths() {
-        assert_eq!(
-            powershell_script_path(Path::new(r"\\?\C:\Users\Owner\install.ps1")),
-            PathBuf::from(r"C:\Users\Owner\install.ps1")
-        );
-        assert_eq!(
-            powershell_script_path(Path::new(r"\\?\UNC\server\share\install.ps1")),
-            PathBuf::from(r"\\server\share\install.ps1")
-        );
-        assert_eq!(
-            powershell_script_path(Path::new(r"C:\Users\Owner\install.ps1")),
-            PathBuf::from(r"C:\Users\Owner\install.ps1")
-        );
-        assert_eq!(
-            powershell_script_path(Path::new(r"\\?\Volume{1234}\install.ps1")),
-            PathBuf::from(r"\\?\Volume{1234}\install.ps1")
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn powershell_script_path_leaves_unsupported_spellings_verbatim() {
-        assert_eq!(
-            powershell_script_path(Path::new(r"\\?\unc\server\share\install.ps1")),
-            PathBuf::from(r"\\server\share\install.ps1")
-        );
-        assert_eq!(
-            powershell_script_path(Path::new(r"\\?\c:\Users\Owner\install.ps1")),
-            PathBuf::from(r"c:\Users\Owner\install.ps1")
-        );
-        // A drive letter with no separator is drive-relative, not the same path.
-        for unchanged in [
-            r"\\?\C:",
-            r"\\?\",
-            r"\\?\1:\install.ps1",
-            r"\\?\GLOBALROOT\Device\HarddiskVolume1\install.ps1",
-            r"\\.\C:\install.ps1",
-            r"\\server\share\install.ps1",
-            r"install.ps1",
-        ] {
-            assert_eq!(
-                powershell_script_path(Path::new(unchanged)),
-                PathBuf::from(unchanged),
-                "{unchanged} should be passed through untouched"
-            );
-        }
-        let fits = format!(r"C:\{}\install.ps1", "a".repeat(244));
-        assert_eq!(fits.len(), 259);
-        assert_eq!(
-            powershell_script_path(Path::new(&format!(r"\\?\{fits}"))),
-            PathBuf::from(&fits)
-        );
-        for over in [
-            format!(r"\\?\C:\{}\install.ps1", "a".repeat(245)),
-            format!(r"\\?\C:\{}\install.ps1", "a".repeat(300)),
-        ] {
-            assert_eq!(
-                powershell_script_path(Path::new(&over)),
-                PathBuf::from(&over),
-                "a path past MAX_PATH must stay verbatim"
-            );
-        }
-    }
-
-    /// Runs the real interpreter with the real flags against a path spelled as Tauri spells it.
-    #[cfg(windows)]
-    #[test]
-    fn powershell_runs_a_script_addressed_the_way_tauri_addresses_it() {
-        use std::fs;
-
-        // A temp file has no Zone.Identifier, so RemoteSigned admits it unsigned.
-        let dir = std::env::temp_dir().join(format!(
-            "unsloth-launch-{}-{}",
-            std::process::id(),
-            line!()
-        ));
-        fs::create_dir_all(&dir).expect("create temp dir");
-        let script = dir.join("install.ps1");
-        fs::write(&script, "Write-Output 'unsloth-launcher-ok'\r\n").expect("write script");
-
-        // Assert the extended-length form so the test cannot pass vacuously.
-        let resolved = fs::canonicalize(&script).expect("canonicalize");
-        assert!(
-            resolved.as_os_str().to_string_lossy().starts_with(r"\\?\"),
-            "expected a verbatim path to exercise, got {resolved:?}"
-        );
-
-        let output = Command::new(powershell_exe())
-            .args(powershell_launch_args(&resolved))
-            .output()
-            .expect("spawn powershell");
-
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let _ = fs::remove_dir_all(&dir);
-
-        assert!(
-            output.status.success() && stdout.contains("unsloth-launcher-ok"),
-            "the launcher shape failed to authorize {resolved:?}\n\
-             status: {:?}\nstdout: {stdout}\nstderr: {stderr}",
-            output.status.code()
-        );
-    }
-
-    /// Pin the flag set. `-File` stays last so the script path is never parsed as a flag.
-    #[cfg(windows)]
-    #[test]
-    fn powershell_launch_args_pin_the_defender_friendly_shape() {
-        let args = powershell_launch_args(Path::new(r"\\?\C:\Users\Owner\install.ps1"));
-        let args: Vec<String> = args
-            .iter()
-            .map(|a| a.to_string_lossy().into_owned())
-            .collect();
-
-        assert_eq!(
-            args,
-            vec![
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "RemoteSigned",
-                "-File",
-                r"C:\Users\Owner\install.ps1",
-            ]
-        );
-        assert!(!args.iter().any(|a| a == "Bypass" || a == "-WindowStyle"));
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn powershell_exe_resolves_under_the_system_directory() {
-        let resolved = powershell_exe();
-        assert!(resolved.is_absolute(), "{resolved:?} should be absolute");
-        assert!(resolved.is_file(), "{resolved:?} should exist");
-        let system_root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
-        assert!(
-            resolved.starts_with(&system_root),
-            "{resolved:?} escaped {system_root}"
-        );
-    }
-
     #[test]
     fn elevated_output_cap_is_utf8_boundary_safe() {
         let text = "é".repeat(40_000);
@@ -1716,339 +1320,6 @@ mod tests {
         assert!(!is_elevation_request(2, &[]));
         assert!(is_elevation_request(2, &["cmake".to_string()]));
         assert!(!is_elevation_request(1, &["cmake".to_string()]));
-    }
-
-    /// The exact stderr an AMSI provider produced; the parse error points at line 1 char 1.
-    const AMSI_BLOCK_STDERR: [&str; 6] = [
-        r"At C:\Program Files\Unsloth\install.ps1:1 char:1",
-        "+ # Unsloth Studio Installer for Windows PowerShell",
-        "+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-        "This script contains malicious content and has been blocked by your antivirus software.",
-        "    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException",
-        "    + FullyQualifiedErrorId : ScriptContainedMaliciousContent",
-    ];
-
-    #[test]
-    fn amsi_block_explains_itself_without_losing_the_error_id() {
-        let mut context = InstallFailureContext::default();
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        let message = context.message(1);
-        assert!(message.contains("ScriptContainedMaliciousContent"), "{message}");
-        assert!(message.starts_with("Installation failed: "), "{message}");
-        assert!(message.contains("blocked the installer before it started"), "{message}");
-        assert!(message.contains("only diagnostic logs may have been written"), "{message}");
-        assert!(!message.contains("This is a false positive"), "{message}");
-    }
-
-    // PowerShell 5.1 prints its logo even with -NoLogo when the script is missing.
-    fn observe_missing_script_output(context: &mut InstallFailureContext) {
-        context.observe_stderr(concat!(
-            r"The argument 'C:\Users\Owner\AppData\Local\Unsloth\install.ps1' ",
-            "to the -File parameter does not exist. Provide the path to an existing '.ps1' file as ",
-            "an argument to the -File parameter.",
-        ));
-        context.observe_stdout("Windows PowerShell");
-        context.observe_stdout("Copyright (C) Microsoft Corporation. All rights reserved.");
-    }
-
-    #[test]
-    fn a_quarantined_script_is_reported_instead_of_the_powershell_logo() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let script = dir.path().join("install.ps1");
-        let mut context = InstallFailureContext::default();
-        observe_missing_script_output(&mut context);
-        assert!(context.message(1).contains("Copyright (C) Microsoft"));
-
-        let message = failure_message(&context, 1, &script);
-        assert!(message.contains("install.ps1, which Unsloth needs"), "{message}");
-        assert!(message.contains("quarantined"), "{message}");
-        assert!(!message.contains("Copyright"), "{message}");
-        assert_eq!(Some(message), unavailable_script_message(&script));
-    }
-
-    #[test]
-    fn a_script_that_is_still_there_keeps_the_captured_failure() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let script = dir.path().join("install.ps1");
-        std::fs::write(&script, "exit 1\r\n").expect("write script");
-        assert_eq!(unavailable_script_message(&script), None);
-
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:ERROR] Python could not be installed");
-        assert_eq!(
-            failure_message(&context, 1, &script),
-            "Installation failed: Python could not be installed"
-        );
-    }
-
-    #[test]
-    fn a_removed_script_does_not_hide_a_structured_failure() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let script = dir.path().join("install.ps1");
-        assert!(unavailable_script_message(&script).is_some());
-
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] Installing Python");
-        context.observe_stdout("[TAURI:ERROR] Python could not be installed");
-        assert_eq!(
-            failure_message(&context, 1, &script),
-            "Installation failed: Python could not be installed"
-        );
-    }
-
-    #[test]
-    fn an_amsi_block_keeps_its_guidance_when_the_script_is_then_removed() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let script = dir.path().join("install.ps1");
-        let mut context = InstallFailureContext::default();
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        let message = failure_message(&context, 1, &script);
-        assert_eq!(message, context.message(1));
-        assert!(message.contains(AMSI_MALWARE_GUIDANCE_PRE_START), "{message}");
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn powershell_given_a_missing_script_is_reported_as_missing() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let script = std::fs::canonicalize(dir.path())
-            .expect("canonicalize")
-            .join("install.ps1");
-        let output = Command::new(powershell_exe())
-            .args(powershell_launch_args(&script))
-            .output()
-            .expect("spawn powershell");
-        assert!(!output.status.success());
-
-        let mut context = InstallFailureContext::default();
-        for line in String::from_utf8_lossy(&output.stderr).lines() {
-            context.observe_stderr(line);
-        }
-        for line in String::from_utf8_lossy(&output.stdout).lines() {
-            context.observe_stdout(line);
-        }
-        let message = failure_message(&context, output.status.code().unwrap_or(-1), &script);
-        assert!(
-            message.contains("install.ps1, which Unsloth needs"),
-            "{message}\nstdout: {}\nstderr: {}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
-
-    #[test]
-    fn a_block_after_the_install_started_does_not_claim_nothing_changed() {
-        // A setup.ps1 block lands after the venv and PyTorch are on disk.
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] running unsloth studio setup...");
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        let message = context.message(1);
-        assert!(message.contains("ScriptContainedMaliciousContent"), "{message}");
-        assert!(message.contains("blocked part of the installer"), "{message}");
-        assert!(!message.contains("no installation steps ran"), "{message}");
-        assert!(message.contains("some components may already be installed"), "{message}");
-    }
-
-    #[test]
-    fn the_wording_follows_the_final_started_state_not_the_arrival_order() {
-        // Independent stream readers can deliver an earlier STEP after the block.
-        let mut context = InstallFailureContext::default();
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        context.observe_stdout("[TAURI:STEP] running unsloth studio setup...");
-        let message = context.message(1);
-        assert!(message.contains("blocked part of the installer"), "{message}");
-        assert!(!message.contains("no installation steps ran"), "{message}");
-    }
-
-    #[test]
-    fn the_twin_of_an_earlier_clear_does_not_erase_a_later_verdict() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] installing PyTorch");
-        context.observe_stderr("[TAURI:ERROR_CLEAR] PyTorch recovered");
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        context.observe_stdout("[TAURI:ERROR_CLEAR] PyTorch recovered");
-        let message = context.message(1);
-        assert!(message.contains("blocked part of the installer"), "{message}");
-    }
-
-    #[test]
-    fn two_real_clears_of_one_label_on_one_stream_are_not_twins() {
-        // The same label can be cleared twice for real (install, then ROCm repair).
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] installing PyTorch");
-        context.observe_stderr("[TAURI:ERROR_CLEAR] install PyTorch recovered");
-        context.observe_stderr("[TAURI:ERROR_CLEAR] install PyTorch recovered");
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        context.observe_stdout("[TAURI:ERROR_CLEAR] install PyTorch recovered");
-        context.observe_stdout("[TAURI:ERROR_CLEAR] install PyTorch recovered");
-        let message = context.message(1);
-        assert!(message.contains("blocked part of the installer"), "{message}");
-    }
-
-    #[test]
-    fn a_twin_lagging_several_clears_behind_still_pairs() {
-        // A slow reader can be several clears behind when a block lands.
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] installing PyTorch");
-        context.observe_stderr("[TAURI:ERROR_CLEAR] step A recovered");
-        context.observe_stderr("[TAURI:ERROR_CLEAR] step B recovered");
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        context.observe_stdout("[TAURI:ERROR_CLEAR] step A recovered");
-        context.observe_stdout("[TAURI:ERROR_CLEAR] step B recovered");
-        let message = context.message(1);
-        assert!(message.contains("blocked part of the installer"), "{message}");
-    }
-
-    #[test]
-    fn a_genuinely_later_recovery_still_clears_the_verdict() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stderr("[TAURI:ERROR_CLEAR] PyTorch recovered");
-        for line in AMSI_BLOCK_STDERR {
-            context.observe_stderr(line);
-        }
-        context.observe_stdout("[TAURI:ERROR_CLEAR] studio setup completed");
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-    }
-
-    #[test]
-    fn the_id_has_to_be_the_field_value_not_just_on_the_line() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stderr(
-            "checking FullyQualifiedErrorId handling for ScriptContainedMaliciousContent",
-        );
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-        assert!(!is_error_id_value(
-            "+ FullyQualifiedErrorId : ScriptContainedMaliciousContentX",
-            AMSI_MALWARE_ERROR_ID
-        ));
-        assert!(is_error_id_value(
-            "    + FullyQualifiedErrorId : ScriptContainedMaliciousContent",
-            AMSI_MALWARE_ERROR_ID
-        ));
-        assert!(is_error_id_value(
-            "    + FullyQualifiedErrorId : ScriptContainedMaliciousContent,Microsoft.PowerShell",
-            AMSI_MALWARE_ERROR_ID
-        ));
-    }
-
-    #[test]
-    fn a_flood_of_distinct_clears_cannot_grow_the_pairing_map() {
-        let mut context = InstallFailureContext::default();
-        for i in 0..(MAX_UNPAIRED_CLEARS * 4) {
-            context.observe_stdout(&format!("[TAURI:ERROR_CLEAR] step {i} recovered"));
-        }
-        assert!(context.unpaired_clears.len() <= MAX_UNPAIRED_CLEARS, "{}", context.unpaired_clears.len());
-    }
-
-    #[test]
-    fn merely_naming_the_error_id_is_not_a_verdict() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stderr("scanning fixture ScriptContainedMaliciousContent");
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-    }
-
-    #[test]
-    fn an_admin_policy_block_after_the_install_started_is_also_neutral() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:STEP] installing PyTorch");
-        context.observe_stderr("    + FullyQualifiedErrorId : ScriptHasAdminBlockedContent");
-        let message = context.message(1);
-        assert!(message.contains("blocked part of the installer"), "{message}");
-        assert!(!message.contains("no installation steps ran"), "{message}");
-    }
-
-    #[test]
-    fn amsi_block_is_recognised_on_stdout_and_when_the_id_carries_a_cmdlet_suffix() {
-        // A wrapper folding stderr into stdout, plus the Invoke-Expression form of the id.
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout(
-            "    + FullyQualifiedErrorId : ScriptContainedMaliciousContent,\
-             Microsoft.PowerShell.Commands.InvokeExpressionCommand",
-        );
-        assert!(context
-            .message(1)
-            .contains("blocked the installer before it started"));
-    }
-
-    #[test]
-    fn admin_policy_block_gets_its_own_guidance() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stderr("    + FullyQualifiedErrorId : ScriptHasAdminBlockedContent");
-        let message = context.message(1);
-        assert!(message.contains("security policy blocked the installer"), "{message}");
-        assert!(!message.contains("report it to your vendor"), "{message}");
-    }
-
-    #[test]
-    fn an_ordinary_failure_gains_no_security_guidance() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-    }
-
-    #[test]
-    fn a_run_that_clears_its_failure_state_drops_a_stale_verdict() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stderr("    + FullyQualifiedErrorId : ScriptContainedMaliciousContent");
-        context.observe_stdout("[TAURI:ERROR_CLEAR] retrying");
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-    }
-
-    #[test]
-    fn explicit_installer_error_beats_stderr_noise() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("[TAURI:ERROR] Failed to install PyTorch");
-        context.observe_stderr("rollback cleanup failed");
-        assert_eq!(
-            context.message(7),
-            "Installation failed: Failed to install PyTorch"
-        );
-    }
-
-    #[test]
-    fn command_error_includes_preceding_output_from_the_same_stream() {
-        let mut context = InstallFailureContext::default();
-        context.observe_stdout("unrelated stdout");
-        context.observe_stderr("resolver error: no space left on device");
-        assert!(context.observe_stderr("[TAURI:ERROR_OUTPUT] install unsloth failed (exit code 1)"));
-        context.observe_stdout("[TAURI:ERROR_DEFAULT] Failed to install unsloth");
-        assert_eq!(
-            context.message(1),
-            "Installation failed: install unsloth failed (exit code 1): resolver error: no space left on device"
-        );
     }
 
     #[test]

@@ -350,7 +350,7 @@ def test_a_damaged_tree_exits_nonzero_and_names_the_files(monkeypatch, capsys):
     assert excinfo.value.exit_code == 1
     err = capsys.readouterr().err
     assert "fastapi/__init__.py is 0 bytes" in err
-    assert "install.sh" in err or "install.ps1" in err
+    assert "install.sh" in err
     assert "--no-verify" in err
 
 
@@ -388,7 +388,7 @@ def test_windows_is_told_the_powershell_installer(monkeypatch, capsys):
     with pytest.raises(typer.Exit):
         studio._fail_if_install_damaged()
     err = capsys.readouterr().err
-    assert "install.ps1" in err
+    assert "install.sh" in err
     assert "curl" not in err
 
 
@@ -412,21 +412,8 @@ def test_the_verify_help_does_not_promise_an_import_check():
 
 def _run_update(monkeypatch, argv, verified):
     studio = _studio()
-
-    class _NoopLauncherUpdate:
-        def __enter__(self):
-            return self
-
-        def validate_launcher(self):
-            pass
-
-        def __exit__(self, exc_type, exc_value, traceback):
-            return False
-
     monkeypatch.setattr(studio, "_ensure_studio_env_exported", lambda *a, **k: None)
-    monkeypatch.setattr(studio, "_WindowsLauncherUpdateTransaction", _NoopLauncherUpdate)
     monkeypatch.setattr(studio, "_run_setup_script", lambda *a, **k: None)
-    monkeypatch.setattr(studio, "_refresh_desktop_shortcuts", lambda *a, **k: None)
     monkeypatch.setattr(
         studio, "_fail_if_install_damaged", lambda package: verified.append(package)
     )

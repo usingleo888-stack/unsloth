@@ -122,7 +122,7 @@ function NotInstalledContent({
     busy.current = true;
     setPhase("elevating");
     const outcome = await enableWindowsLongPaths();
-    // "failed" leaves setup.ps1's own UAC as the fallback.
+    // "failed" leaves the setup script's own elevation handling as the fallback.
     onInstall({ skipLongPaths: outcome === "declined", chatOnly });
   }
 

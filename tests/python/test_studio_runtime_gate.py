@@ -39,11 +39,9 @@ def test_runtime_mutex_name_matches_installer_and_tauri():
     sid = "S-1-5-21-111-222-333-1001"
     expected = f"Global\\UnslothStudioManagedEnvironment-{sid}"
     assert gate.runtime_mutex_name_for_sid(sid) == expected
-    install_source = (REPO_ROOT / "install.ps1").read_text(encoding = "utf-8")
     rust_source = (REPO_ROOT / "studio" / "src-tauri" / "src" / "process.rs").read_text(
         encoding = "utf-8"
     )
-    assert '"Global\\UnslothStudioManagedEnvironment-$Sid"' in install_source
     assert '"Global\\\\UnslothStudioManagedEnvironment-"' in rust_source
 
 
@@ -94,10 +92,9 @@ def test_terminal_update_holds_the_gate_through_environment_mutation():
     consume = body.index("_studio_runtime_gate.consume_runtime_gate_handoff()")
     guard = body.index("with _studio_runtime_launch_guard(", consume)
     idle_scan = body.index("_studio_runtime_gate.ensure_managed_environment_is_idle", guard)
-    launcher = body.index("_WindowsLauncherUpdateTransaction()", idle_scan)
-    setup = body.index("_run_setup_script(", launcher)
+    setup = body.index("_run_setup_script(", idle_scan)
     verify = body.index("_fail_if_install_damaged(", setup)
-    assert consume < guard < idle_scan < launcher < setup < verify
+    assert consume < guard < idle_scan < setup < verify
 
 
 def test_terminal_setup_holds_the_gate_through_environment_mutation():
@@ -106,9 +103,8 @@ def test_terminal_setup_holds_the_gate_through_environment_mutation():
     consume = body.index("_studio_runtime_gate.consume_runtime_gate_handoff()")
     guard = body.index("with _studio_runtime_launch_guard(", consume)
     idle_scan = body.index("_studio_runtime_gate.ensure_managed_environment_is_idle", guard)
-    launcher = body.index("_WindowsLauncherUpdateTransaction()", idle_scan)
-    setup = body.index("_run_setup_script(", launcher)
-    assert consume < guard < idle_scan < launcher < setup
+    setup = body.index("_run_setup_script(", idle_scan)
+    assert consume < guard < idle_scan < setup
 
 
 @pytest.mark.skipif(os.name == "nt", reason = "POSIX flock is required")
@@ -156,42 +152,6 @@ with gate.studio_runtime_launch_guard(Path(sys.argv[1]), wait=True):
     stdout, _ = child.communicate(timeout = 5)
     assert child.returncode == 0
     assert stdout.strip() == "acquired"
-
-
-def test_interrupted_windows_setup_kills_tree_before_return(monkeypatch):
-    from unsloth_cli.commands import studio as studio_command
-
-    events = []
-
-    class InterruptedProcess:
-        pid = 4242
-        returncode = None
-
-        def wait(self):
-            events.append("wait")
-            if self.returncode is None and events.count("wait") == 1:
-                raise KeyboardInterrupt
-            self.returncode = -1
-            return self.returncode
-
-        def poll(self):
-            return self.returncode
-
-    def fake_taskkill(argv, **kwargs):
-        events.append(("taskkill", argv, kwargs))
-        return SimpleNamespace(returncode = 0)
-
-    monkeypatch.setattr(studio_command.subprocess, "run", fake_taskkill)
-    monkeypatch.setattr(studio_command, "_windows_hidden_subprocess_kwargs", lambda: {})
-
-    with pytest.raises(KeyboardInterrupt):
-        studio_command._wait_for_windows_setup_process(InterruptedProcess())
-
-    assert events[0] == "wait"
-    assert events[1][0] == "taskkill"
-    assert events[1][1] == ["taskkill", "/PID", "4242", "/T", "/F"]
-    assert events[1][2]["check"] is False
-    assert events[2] == "wait"
 
 
 @pytest.mark.skipif(os.name != "nt", reason = "Windows ordinal comparison is required")

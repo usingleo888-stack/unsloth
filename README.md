@@ -27,10 +27,6 @@ Download the native Unsloth Desktop app for your operating system:
     <td><b>Link</b></td>
   </tr>
   <tr>
-    <td><b>Windows (x64 and ARM64)</b></td>
-    <td><a href='https://github.com/unslothai/unsloth/releases/latest/download/Unsloth-Desktop-Windows.exe'>Download</a></td>
-  </tr>
-  <tr>
     <td><b>macOS</b></td>
     <td><a href='https://github.com/unslothai/unsloth/releases/latest/download/Unsloth-Desktop-MacOS.dmg'>Download</a></td>
   </tr>
@@ -66,12 +62,6 @@ The [Unsloth Docker image](https://hub.docker.com/r/unsloth/unsloth) `unsloth/un
 ```bash
 brew install --cask unsloth
 ```
-
-#### Winget (Windows):
-```powershell
-winget install --id UnslothAI.Unsloth -e
-```
-If endpoint protection blocks `irm ... | iex` on a managed PC, use winget.
 
 #### Community:
 
@@ -133,10 +123,6 @@ Unsloth can be used in three ways: **[Unsloth Desktop](https://unsloth.ai/downlo
     <td><b>Link</b></td>
   </tr>
   <tr>
-    <td><b>Windows (x64 and ARM64)</b></td>
-    <td><a href='https://github.com/unslothai/unsloth/releases/latest/download/Unsloth-Desktop-Windows.exe'>Download</a></td>
-  </tr>
-  <tr>
     <td><b>macOS</b></td>
     <td><a href='https://github.com/unslothai/unsloth/releases/latest/download/Unsloth-Desktop-MacOS.dmg'>Download</a></td>
   </tr>
@@ -161,11 +147,6 @@ For Desktop's local HTTP port, set `UNSLOTH_DESKTOP_PORT=9000` in its launch env
 #### macOS, Linux, WSL:
 ```bash
 curl -fsSL https://unsloth.ai/install.sh | sh
-```
-
-#### Windows:
-```powershell
-irm https://unsloth.ai/install.ps1 | iex
 ```
 
 #### Homebrew:
@@ -333,8 +314,6 @@ Cap Unsloth's native CPU thread pools on high-core hosts at launch: `UNSLOTH_CPU
 
 **MacOS, WSL, Linux:** `curl -fsSL https://raw.githubusercontent.com/unslothai/unsloth/main/scripts/uninstall.sh | sh`
 
-**Windows (PowerShell):** `irm https://raw.githubusercontent.com/unslothai/unsloth/main/scripts/uninstall.ps1 | iex`
-
 For more info, [see our docs](https://unsloth.ai/docs/new/studio/install#uninstall).
 
 #### Deleting model files
@@ -343,7 +322,6 @@ You can delete old model files either from the bin icon in model search or by re
 
 **MacOS, Linux, WSL:** `~/.cache/huggingface/hub/`
 
-**Windows:** `%USERPROFILE%\.cache\huggingface\hub\`
 
 ## 💚 Community and Links
 | Type                                                                                                                                      | Links                                                                          |

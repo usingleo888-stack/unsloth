@@ -443,7 +443,7 @@ fn named_windows_user_home(value: &str, home: &Path, username: Option<&str>) -> 
     Some(PathBuf::from(format!("{base}{tail}")))
 }
 
-/// Markers and max size of install.ps1's unsloth.cmd shim; same pair as `_is_managed_cmd_shim`.
+/// Markers and max size of the installer's unsloth.cmd shim; same pair as `_is_managed_cmd_shim`.
 #[cfg(any(windows, test))]
 const CMD_SHIM_MARKERS: [&[u8]; 2] = [b"unsloth-studio-managed-launcher", b"from unsloth_cli import app"];
 #[cfg(any(windows, test))]

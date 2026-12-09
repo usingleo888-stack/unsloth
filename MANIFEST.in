@@ -28,7 +28,6 @@ exclude studio/frontend/package-lock.json
 # site-packages to build the macOS and Linux launchers.
 prune studio/src-tauri/src
 prune studio/src-tauri/linux
-prune studio/src-tauri/windows
 prune studio/src-tauri/dmg
 prune studio/src-tauri/capabilities
 # `prune` only takes directories, so the crate's root files need naming. Without

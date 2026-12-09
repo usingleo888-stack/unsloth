@@ -245,7 +245,6 @@
 /studio/src-tauri/Entitlements.plist @danielhanchen
 /studio/src-tauri/Info.plist @danielhanchen
 /studio/src-tauri/dmg/ @danielhanchen
-/studio/src-tauri/tauri.windows.conf.json @danielhanchen
 /studio/src-tauri/windows/ @danielhanchen
 /studio/src-tauri/src/windows_job.rs @danielhanchen
 /studio/src-tauri/linux/ @danielhanchen
@@ -260,10 +259,7 @@
 /build.sh @danielhanchen
 /pyproject.toml @danielhanchen
 /install.sh @danielhanchen
-/install.ps1 @danielhanchen
 /studio/setup.sh @danielhanchen
-/studio/setup.ps1 @danielhanchen
-/studio/setup.bat @danielhanchen
 /studio/install_audio_cpp_prebuilt.py @danielhanchen
 /studio/install_manifest.py @danielhanchen
 /studio/install_python_stack.py @danielhanchen
@@ -279,7 +275,6 @@
 # Scripts
 # ---------------------------------------------------------------------------
 /scripts/ @danielhanchen
-/scripts/uninstall.ps1 @danielhanchen
 /scripts/install_rocm_wsl_strixhalo.sh @danielhanchen
 /scripts/install_gemma4_mlx.sh @danielhanchen
 /scripts/install_qwen3_6_mlx.sh @danielhanchen

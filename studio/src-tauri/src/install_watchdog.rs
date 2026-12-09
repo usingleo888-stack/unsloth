@@ -13,7 +13,7 @@ pub enum Marker<'a> {
     Done { package: &'a str },
 }
 
-/// `[TAURI:DL] torch 2.4GiB` / `[TAURI:DL_DONE] torch`, from install.sh and install.ps1.
+/// `[TAURI:DL] torch 2.4GiB` / `[TAURI:DL_DONE] torch`, from install.sh and the installer.
 pub fn parse_marker(line: &str) -> Option<Marker<'_>> {
     if let Some(rest) = line.strip_prefix("[TAURI:DL] ") {
         let (package, size) = rest.trim().split_once(' ')?;

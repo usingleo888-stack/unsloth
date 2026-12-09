@@ -357,7 +357,7 @@ _remove_path() {
 }
 
 # Locks are always regular files (O_CREAT|O_EXCL); a dir or link here is the user's.
-# Must agree with uninstall.ps1's _RemoveLockFile.
+# Must agree with the legacy Windows uninstaller's lock-file cleanup.
 _remove_lock_file() {
     _rlf="$1"
     if [ -L "$_rlf" ]; then
@@ -973,7 +973,7 @@ _unsloth_uninstall_main() {
                             if (Get-ChildItem -LiteralPath $d -Filter "Unsloth Studio*.lnk" -ErrorAction SilentlyContinue) { $iconInUse = $true; break }
                         }
                         # Guard LOCALAPPDATA: empty on a service/SYSTEM account makes
-                        # Join-Path throw, aborting the icon cleanup (mirror uninstall.ps1).
+                        # Join-Path throw, aborting the icon cleanup.
                         if (-not [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) {
                             $iconDir = Join-Path $env:LOCALAPPDATA "Unsloth Studio";
                             $ico = Join-Path $iconDir "unsloth.ico";
@@ -982,7 +982,7 @@ _unsloth_uninstall_main() {
                         }' >/dev/null 2>&1 || true
                 fi
                 # Keep the shared icon while any shortcut uses it.
-                # Reciprocal of uninstall.ps1's _RemoveDataDirKeepingWslIcon.
+                # Reciprocal of the legacy Windows data-directory cleanup.
                 _drop_shared_icon_if_unused() {
                     _du="$1"
                     _icodir="$_du/AppData/Local/Unsloth Studio"

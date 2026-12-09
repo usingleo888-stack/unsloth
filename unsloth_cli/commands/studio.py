@@ -50,7 +50,7 @@ def _enable_verbose_access_logs() -> None:
 
 
 # Root order: UNSLOTH_STUDIO_HOME, STUDIO_HOME, UNSLOTH_HOME/studio, sys.prefix, legacy
-# ~/.unsloth/studio; keep aligned with storage_roots.studio_root(). Markers mirror install.ps1.
+# ~/.unsloth/studio; keep aligned with storage_roots.studio_root(). Markers mirror the installer.
 _CMD_SHIM_MARKERS = (b"unsloth-studio-managed-launcher", b"from unsloth_cli import app")
 _CMD_SHIM_MAX_BYTES = 8192
 
@@ -276,7 +276,7 @@ def _windows_hidden_subprocess_kwargs() -> dict[str, object]:
     return kwargs
 
 
-# Application Control denies the unsigned unsloth.exe, so managed invocations go through the interpreter (#8490). Byte-identical to process.rs and install.ps1.
+# Application Control denies the unsigned unsloth.exe, so managed invocations go through the interpreter (#8490). Byte-identical to process.rs and the installer.
 _WINDOWS_CLI_ENTRYPOINT = (
     "import sys, os; sys.path[:1] = [x for x in sys.path[:1] if getattr(sys.flags, 'safe_path', False) or x not in ('', os.getcwd())]; "
     "sys.argv[0] = 'unsloth'; from unsloth_cli import app; sys.exit(app())"
@@ -739,10 +739,7 @@ def _find_setup_script(repo_root: Optional[Path] = None) -> Optional[Path]:
     s = _PACKAGE_ROOT / "studio" / name
     if s.is_file():
         return s
-    for pattern in (
-        f"lib/python*/site-packages/studio/{name}",
-        f"Lib/site-packages/studio/{name}",
-    ):
+    for pattern in (f"lib/python*/site-packages/studio/{name}",):
         for match in (STUDIO_HOME / "unsloth_studio").glob(pattern):
             return match
     return None
@@ -3428,32 +3425,6 @@ def stop():
         raise typer.Exit(1)
 
 
-def _wait_for_windows_setup_process(process) -> int:
-    try:
-        return process.wait()
-    except BaseException:
-        if process.poll() is not None:
-            raise
-        try:
-            subprocess.run(
-                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                stdin = subprocess.DEVNULL,
-                stdout = subprocess.DEVNULL,
-                stderr = subprocess.DEVNULL,
-                check = False,
-                **_windows_hidden_subprocess_kwargs(),
-            )
-        except BaseException:
-            # taskkill interrupted or unavailable: hold the gate until setup exits naturally.
-            pass
-        while process.poll() is None:
-            try:
-                process.wait()
-            except KeyboardInterrupt:
-                continue
-        raise
-
-
 # -NoProfile drops $PSDefaultParameterValues, which may hold the only proxy out of a corporate host; a standalone update has no installer to hand it over.
 _PROXY_PROBE_BEGIN = "<<UNSLOTH_PROXY_DEFAULTS>>"
 _PROXY_PROBE_END = "<</UNSLOTH_PROXY_DEFAULTS>>"
@@ -3713,7 +3684,7 @@ _UV_CACHE_METADATA_SUFFIXES = (".lock", ".msgpack", ".http", ".rev")
 def _uv_is_bucket_name(name: str) -> bool:
     """A name uv itself creates: <kind>-v<N>, whole suffix numeric, kind from the LAST `-v`.
     Same shape rule as _uv_is_bucket_name in install.sh and Test-StudioUvBucketName in
-    install.ps1, over the narrower kind list: this one only answers whether a bucket holds
+    the installer, over the narrower kind list: this one only answers whether a bucket holds
     package BYTES, where the installers also probe the kinds uv merely writes."""
     kind, marker, version = name.rpartition("-v")
     # isascii too: isdigit() accepts non-ASCII digits, which the sh and PowerShell checks reject.
@@ -4002,7 +3973,7 @@ def _with_studio_uv(env: Optional[dict]) -> Optional[dict]:
     out = {**(env if env is not None else os.environ)}
     if not (out.get("UV_PYTHON_INSTALL_DIR") or "").strip():
         out["UV_PYTHON_INSTALL_DIR"] = str(STUDIO_HOME / "python")
-    # astral's unmanaged mode: that directory, no profile or user PATH edit (setup.sh, setup.ps1).
+    # astral's unmanaged mode: that directory, no profile or user PATH edit (setup.sh, the setup script).
     if not any(
         (out.get(k) or "").strip()
         for k in ("UV_INSTALL_DIR", "UV_UNMANAGED_INSTALL", "XDG_BIN_HOME")
@@ -4049,224 +4020,6 @@ def _run_setup_script(*, verbose: bool = False, repo_root: Optional[Path] = None
 
 
 # Fetched rather than shipped, so a launcher fix reaches users without waiting for a release.
-_INSTALLER_URL_BASH = "https://unsloth.ai/install.sh"
-_INSTALLER_URL_PWSH = "https://unsloth.ai/install.ps1"
-_INSTALLER_FETCH_HOSTS = frozenset({"unsloth.ai", "raw.githubusercontent.com"})
-_INSTALLER_FETCH_TIMEOUT = 30
-_INSTALLER_MAX_BYTES = 8 * 1024 * 1024
-# The flag this code passes: internal names would be tighter but can be renamed, and a false negative skips every refresh.
-_INSTALLER_MARKERS = {
-    "install.sh": (b"--shortcuts-only",),
-    "install.ps1": (b"--shortcuts-only",),
-}
-
-
-def _is_allowed_installer_url(url: str) -> bool:
-    split = urllib.parse.urlsplit(url)
-    return split.scheme == "https" and split.hostname in _INSTALLER_FETCH_HOSTS
-
-
-class _InstallerRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not _is_allowed_installer_url(newurl):
-            raise urllib.error.URLError(f"refused installer redirect to {newurl}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def _build_installer_opener() -> urllib.request.OpenerDirector:
-    """Private opener for redirect checks; reusing the installed one repoints handler.parent."""
-    return urllib.request.build_opener(_InstallerRedirectHandler)
-
-
-def _looks_like_installer(body: Optional[bytes], installer_name: str) -> bool:
-    """Cheap shape check (not trust) so captive-portal or error pages are not piped into bash."""
-    if not body or len(body) < 512:
-        return False
-    head = body.lstrip()[:256].lower()
-    # `<#` opens PowerShell comment-based help, an ordinary start for install.ps1.
-    if not head.startswith(b"<#") and (
-        head.startswith((b"<!doctype", b"<html", b"<head", b"<?xml", b"<body"))
-        or b"<html" in head
-        or b"<!doctype" in head
-    ):
-        return False
-    return all(marker in body for marker in _INSTALLER_MARKERS[installer_name])
-
-
-def _fetch_installer(installer_name: str, *, verbose: bool = False) -> Optional[bytes]:
-    """Fetch install.sh / install.ps1, or None if nothing usable came back."""
-    url = _INSTALLER_URL_PWSH if installer_name == "install.ps1" else _INSTALLER_URL_BASH
-    if not _is_allowed_installer_url(url):
-        typer.echo(f"  refresh-launcher  refusing to fetch {installer_name} from {url}")
-        return None
-    try:
-        opener = _build_installer_opener()
-        request = urllib.request.Request(url, headers = {"User-Agent": "unsloth-studio-update"})
-        with opener.open(request, timeout = _INSTALLER_FETCH_TIMEOUT) as response:
-            body = response.read(_INSTALLER_MAX_BYTES + 1)
-            # read(amt) does not check Content-Length; only a further read() raises IncompleteRead on a truncated transfer.
-            if len(body) <= _INSTALLER_MAX_BYTES:
-                body += response.read()
-    except (
-        urllib.error.URLError,
-        # Raised at the HTTP framing layer, which is neither URLError nor OSError.
-        http.client.HTTPException,
-        TimeoutError,
-        OSError,
-        ValueError,
-    ) as exc:
-        typer.echo(f"  refresh-launcher  skipped: could not fetch {url} ({exc})")
-        return None
-
-    if len(body) > _INSTALLER_MAX_BYTES:
-        typer.echo(f"  refresh-launcher  skipped: oversized {installer_name} response")
-        return None
-    if not _looks_like_installer(body, installer_name):
-        typer.echo(f"  refresh-launcher  skipped: response is not {installer_name}")
-        return None
-    if verbose:
-        typer.echo(f"  refresh-launcher  fetched {url} ({len(body)} bytes)")
-    return body
-
-
-def _installer_script_candidates(installer_name: str) -> List[Path]:
-    """Source-tree installers, which outrank the network because `update --local` is testing
-    its own installer."""
-    candidates: List[Path] = []
-    local_repo = (os.environ.get("STUDIO_LOCAL_REPO") or "").strip()
-    if local_repo:
-        candidates.append(Path(local_repo).expanduser() / installer_name)
-    # Clone or editable install: _PACKAGE_ROOT is the repo root.
-    root = _PACKAGE_ROOT / installer_name
-    if root not in candidates:
-        candidates.append(root)
-    return candidates
-
-
-def _installers_on_disk(candidates: Sequence[Path]) -> List[Path]:
-    """All existing candidates, so an unlaunchable one still leaves the next before any fetch."""
-    found: List[Path] = []
-    for candidate in candidates:
-        try:
-            if candidate.is_file():
-                found.append(candidate)
-        except OSError:
-            continue
-    return found
-
-
-def _refresh_desktop_shortcuts(*, verbose: bool = False) -> None:
-    """Re-run installer with --shortcuts-only to refresh launchers post-update."""
-    env = {**os.environ}
-    if verbose:
-        env["UNSLOTH_VERBOSE"] = "1"
-
-    is_windows = platform.system() == "Windows"
-    installer_name = "install.ps1" if is_windows else "install.sh"
-
-    args = ["--shortcuts-only"]
-    if verbose:
-        args.append("--verbose")
-
-    checkouts = _installers_on_disk(_installer_script_candidates(installer_name))
-
-    if is_windows:
-        ps_argv: List[str] = [_studio_runtime_gate.resolve_windows_powershell()]
-        # -NoProfile unconditionally, as in _run_setup_script: the visible console path loads a profile.
-        ps_argv.append("-NoProfile")
-        if _should_hide_windows_subprocesses():
-            # Avoid the Hidden/Bypass detection pair, as in setup above.
-            ps_argv.extend(["-NoLogo", "-NonInteractive"])
-
-        # Stops at the first candidate that launched; only an unlaunchable one moves on.
-        if any(_run_installer_ps1(script, args, ps_argv, env) for script in checkouts):
-            return
-        fetched = _fetch_installer(installer_name, verbose = verbose)
-        if fetched is not None:
-            _run_fetched_installer_ps1(fetched, args, ps_argv, env)
-        return
-
-    if any(_run_installer_bash(script, args, env) for script in checkouts):
-        return
-    fetched = _fetch_installer(installer_name, verbose = verbose)
-    if fetched is not None:
-        _run_fetched_installer_bash(fetched, args, env)
-
-
-def _run_installer_bash(script: Path, args: Sequence[str], env: dict) -> bool:
-    """False when the interpreter could not be launched, so the caller can fall back to the
-    next candidate and then the network instead of ending the refresh early."""
-    try:
-        result = subprocess.run(["bash", str(script), *args], env = env, check = False)
-    except OSError:
-        return False
-    if result.returncode != 0:
-        typer.echo(f"  refresh-launcher  {script.name} exited {result.returncode}")
-    return True
-
-
-def _run_fetched_installer_bash(installer: bytes, args: Sequence[str], env: dict) -> None:
-    try:
-        result = subprocess.run(["bash", "-s", "--", *args], input = installer, env = env, check = False)
-    except OSError as exc:
-        typer.echo(f"  refresh-launcher  skipped: bash exec failed ({exc})")
-        return
-    if result.returncode != 0:
-        typer.echo(f"  refresh-launcher  fetched install.sh exited {result.returncode}")
-
-
-def _run_installer_ps1(
-    script: Path, args: Sequence[str], ps_argv: Sequence[str], env: dict
-) -> bool:
-    """False when powershell.exe could not be launched. See _run_installer_bash."""
-    quoted = str(script).replace("'", "''")
-    argv = list(ps_argv)
-    argv.extend(["-ExecutionPolicy", "Bypass", "-Command", f"& '{quoted}' {' '.join(args)} *>&1"])
-    try:
-        result = subprocess.run(argv, env = env, check = False, **_windows_hidden_subprocess_kwargs())
-    except OSError:
-        return False
-    if result.returncode != 0:
-        typer.echo(f"  refresh-launcher  {script.name} exited {result.returncode}")
-    return True
-
-
-def _run_fetched_installer_ps1(
-    installer: bytes, args: Sequence[str], ps_argv: Sequence[str], env: dict
-) -> None:
-    """Run a fetched install.ps1 from a tempfile. -File rather than `-Command -`: stdin decoding
-    mangles install.ps1's box-drawing chars, and args go after the path so `Install-UnslothStudio
-    @args` receives them. A tempfile that cannot be written is reported and skipped."""
-    try:
-        ps1_fd, ps1_path = tempfile.mkstemp(prefix = "unsloth-studio-refresh-", suffix = ".ps1")
-    except OSError as exc:
-        typer.echo(f"  refresh-launcher  skipped: could not create a temp script ({exc})")
-        return
-    try:
-        try:
-            with os.fdopen(ps1_fd, "wb") as fh:
-                fh.write(b"\xef\xbb\xbf" + installer)
-        except OSError as exc:
-            typer.echo(f"  refresh-launcher  skipped: could not write the temp script ({exc})")
-            return
-        argv = list(ps_argv)
-        argv.extend(["-ExecutionPolicy", "Bypass", "-File", ps1_path, *args])
-        try:
-            result = subprocess.run(
-                argv, env = env, check = False, **_windows_hidden_subprocess_kwargs()
-            )
-        except OSError as exc:
-            typer.echo(f"  refresh-launcher  skipped: powershell exec failed ({exc})")
-            return
-        if result.returncode != 0:
-            typer.echo(f"  refresh-launcher  fetched install.ps1 exited {result.returncode}")
-    finally:
-        try:
-            os.unlink(ps1_path)
-        except OSError:
-            pass
-
-
 @studio_app.command(hidden = True)
 def setup(
     verbose: bool = typer.Option(
@@ -4276,14 +4029,11 @@ def setup(
         help = "Full pip/build output during setup for troubleshooting.",
     ),
 ):
-    """Run Unsloth setup (called by install.ps1 / install.sh)."""
+    """Run Unsloth setup (called by install.sh)."""
     runtime_gate_handoff = _studio_runtime_gate.consume_runtime_gate_handoff()
     with _studio_runtime_launch_guard(inherited = runtime_gate_handoff):
         _studio_runtime_gate.ensure_managed_environment_is_idle(STUDIO_HOME)
-        # Duplicate-metadata repair can reinstall unsloth even under SKIP_STUDIO_BASE, so free the running Windows launcher.
-        with _WindowsLauncherUpdateTransaction() as launcher_update:
-            _run_setup_script(verbose = verbose)
-            launcher_update.validate_launcher()
+        _run_setup_script(verbose = verbose)
 
 
 def _fail_if_install_damaged(package_name: str = "unsloth") -> None:
@@ -4345,37 +4095,23 @@ def _fail_if_install_damaged(package_name: str = "unsloth") -> None:
         )
     except Exception:
         no_torch = False
-    if platform.system() == "Windows":
-        prefix = ""
-        if _STUDIO_HOME_IS_CUSTOM:
-            prefix = "$env:UNSLOTH_STUDIO_HOME = '{}'; ".format(str(STUDIO_HOME).replace("'", "''"))
-        if no_torch:
-            prefix += "$env:UNSLOTH_NO_TORCH = '1'; "
-        elif rocm_requested:
-            prefix += "$env:UNSLOTH_FORCE_ROCM_TORCH = '1'; "
-        typer.echo(f"  {prefix}irm https://unsloth.ai/install.ps1 | iex", err = True)
-    else:
-        # The assignments go before `sh`, not before `curl`: that is the form install.sh documents.
-        env = ""
-        if _STUDIO_HOME_IS_CUSTOM:
-            env = f"UNSLOTH_STUDIO_HOME={shlex.quote(str(STUDIO_HOME))} "
-        if no_torch:
-            env += "UNSLOTH_NO_TORCH=1 "
-        elif rocm_requested:
-            env += "UNSLOTH_FORCE_ROCM_TORCH=1 "
-        typer.echo(f"  curl -fsSL https://unsloth.ai/install.sh | {env}sh", err = True)
+    # The assignments go before `sh`, not before `curl`: that is the form install.sh documents.
+    env = ""
+    if _STUDIO_HOME_IS_CUSTOM:
+        env = f"UNSLOTH_STUDIO_HOME={shlex.quote(str(STUDIO_HOME))} "
+    if no_torch:
+        env += "UNSLOTH_NO_TORCH=1 "
+    elif rocm_requested:
+        env += "UNSLOTH_FORCE_ROCM_TORCH=1 "
+    typer.echo(f"  curl -fsSL https://unsloth.ai/install.sh | {env}sh", err = True)
     typer.echo("", err = True)
     # The installer installs only the current requirement sets, so a leftover package is not repaired by the command above.
     typer.echo("If a package above is still listed after that, the installer does not", err = True)
     typer.echo("manage it. Repair it directly, or remove it if nothing needs it:", err = True)
     # --no-deps, or --force-reinstall could swap the installed CUDA/ROCm torch build; <package>==<version>, or it upgrades the orphan its consumers pinned.
     _spec = "<package>==<installed version>"
-    if platform.system() == "Windows":
-        _py = str(Path(sys.executable)).replace("'", "''")
-        typer.echo(f"  & '{_py}' -m pip install --force-reinstall --no-deps {_spec}", err = True)
-    else:
-        _py = shlex.quote(str(Path(sys.executable)))
-        typer.echo(f"  {_py} -m pip install --force-reinstall --no-deps {_spec}", err = True)
+    _py = shlex.quote(str(Path(sys.executable)))
+    typer.echo(f"  {_py} -m pip install --force-reinstall --no-deps {_spec}", err = True)
     typer.echo("", err = True)
     typer.echo("To update anyway without this check: unsloth studio update --no-verify", err = True)
     raise typer.Exit(code = 1)
@@ -4413,7 +4149,7 @@ def update(
         _refuse_staged_update()
         return
     staging = _studio_stage.is_staging()
-    # Do not inherit SKIP_STUDIO_BASE from a parent install.ps1 session.
+    # Do not inherit SKIP_STUDIO_BASE from a parent the installer session.
     os.environ.pop("SKIP_STUDIO_BASE", None)
     os.environ["STUDIO_PACKAGE_NAME"] = package
     repo_root: Optional[Path] = None
@@ -4432,18 +4168,10 @@ def update(
             typer.echo("  This CLI is running from an installed copy, not a source tree.", err = True)
             typer.echo("", err = True)
             typer.echo("  Point at a checkout:", err = True)
-            if platform.system() == "Windows":
-                # PowerShell has no `VAR=value command` prefix form, and this guard fires on the Windows path.
-                typer.echo(
-                    "    $env:STUDIO_LOCAL_REPO='C:\\path\\to\\unsloth'; "
-                    "unsloth studio update --local",
-                    err = True,
-                )
-            else:
-                typer.echo(
-                    "    STUDIO_LOCAL_REPO=/path/to/unsloth unsloth studio update --local",
-                    err = True,
-                )
+            typer.echo(
+                "    STUDIO_LOCAL_REPO=/path/to/unsloth unsloth studio update --local",
+                err = True,
+            )
             typer.echo("  Or update from PyPI:", err = True)
             typer.echo("    unsloth studio update", err = True)
             raise typer.Exit(2)
@@ -4451,27 +4179,13 @@ def update(
     else:
         os.environ["STUDIO_LOCAL_INSTALL"] = "0"
         os.environ.pop("STUDIO_LOCAL_REPO", None)
-    # The gate keeps a second Unsloth process off the venv; the transaction keeps the launcher recoverable across setup.
     runtime_gate_handoff = _studio_runtime_gate.consume_runtime_gate_handoff()
     with _studio_runtime_launch_guard(inherited = runtime_gate_handoff or staging):
         if not staging:
             _studio_runtime_gate.ensure_managed_environment_is_idle(STUDIO_HOME)
-        # Constructed after the idle scan (pinned by test_studio_runtime_gate).
-        launcher_transaction = _WindowsLauncherUpdateTransaction()
-        if staging:
-            launcher_transaction.enabled = False
-        with launcher_transaction as launcher_update:
-            _run_setup_script(verbose = verbose, repo_root = repo_root)
-            # Runs even with --no-verify: a successful update must leave its own launcher usable.
-            launcher_update.validate_launcher()
-            if verify:
-                _fail_if_install_damaged(package)
-    # Tauri desktop owns its own bundle entries; refreshing here would duplicate shortcuts.
-    if staging or os.environ.get("UNSLOTH_TAURI_UPDATE") == "1":
-        if verbose:
-            typer.echo("  refresh-launcher  skipped (Tauri update)")
-        return
-    _refresh_desktop_shortcuts(verbose = verbose)
+        _run_setup_script(verbose = verbose, repo_root = repo_root)
+        if verify:
+            _fail_if_install_damaged(package)
 
 
 def _discard_orphaned_stage() -> None:
@@ -4522,382 +4236,6 @@ def _refuse_staged_update() -> None:
     # stdout, not stderr: update.rs promotes a [TAURI:ERROR] line off the child's stdout.
     typer.echo("[TAURI:ERROR] background staging is no longer supported; run the standard update")
     raise typer.Exit(1)
-
-
-class _WindowsLauncherUpdateTransaction:
-    """Keep the managed Windows launcher recoverable during a Python update."""
-
-    _VERSION_TIMEOUT_SECONDS = 10
-    # Sentinel rather than a message: _launcher_health_error matches on identity, and it never reaches a user.
-    _POLICY_BLOCKED = "an Application Control policy blocked the launcher"
-    # Absence is not corruption: quarantine leaves a healthy environment, so keep it apart from the PE-shape failure.
-    _LAUNCHER_ABSENT = "the updated launcher is not on disk"
-    _RESTORE_ATTEMPTS = 3
-
-    def __init__(self) -> None:
-        self.enabled = platform.system() == "Windows"
-        self.launcher: Optional[Path] = None
-        self.backup: Optional[Path] = None
-        self.legacy_backup: Optional[Path] = None
-        self.stale: Optional[Path] = None
-        self.shim: Optional[Path] = None
-        self.lock_path: Optional[Path] = None
-        self._lock_file = None
-        self._validated = False
-
-    @staticmethod
-    def _is_valid_pe(path: Path) -> bool:
-        try:
-            if not path.is_file() or path.stat().st_size < 2:
-                return False
-            with path.open("rb") as handle:
-                return handle.read(2) == b"MZ"
-        except OSError:
-            return False
-
-    @staticmethod
-    def _atomic_copy(source: Path, destination: Path) -> None:
-        """Publish a sibling copy without exposing a partial destination."""
-        fd, temporary_name = tempfile.mkstemp(
-            prefix = f".{destination.name}.",
-            suffix = ".tmp",
-            dir = str(destination.parent),
-        )
-        temporary = Path(temporary_name)
-        try:
-            with source.open("rb") as source_handle, os.fdopen(fd, "wb") as target_handle:
-                fd = -1
-                while True:
-                    chunk = source_handle.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    target_handle.write(chunk)
-                target_handle.flush()
-                os.fsync(target_handle.fileno())
-            os.replace(temporary, destination)
-        finally:
-            if fd >= 0:
-                os.close(fd)
-            try:
-                temporary.unlink(missing_ok = True)
-            except OSError:
-                pass
-
-    def _acquire_lock(self) -> None:
-        import msvcrt
-
-        assert self.lock_path is not None
-        try:
-            self.lock_path.parent.mkdir(parents = True, exist_ok = True)
-        except OSError:
-            pass
-        lock_file = self.lock_path.open("a+b")
-        try:
-            lock_file.seek(0, os.SEEK_END)
-            if lock_file.tell() == 0:
-                lock_file.write(b"\0")
-                lock_file.flush()
-            lock_file.seek(0)
-            msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            lock_file.close()
-            typer.echo(
-                "Error: another Unsloth Studio update is already running for this environment.",
-                err = True,
-            )
-            raise typer.Exit(1)
-        self._lock_file = lock_file
-
-    def _release_lock(self) -> None:
-        if self._lock_file is None:
-            return
-        try:
-            import msvcrt
-            self._lock_file.seek(0)
-            msvcrt.locking(self._lock_file.fileno(), msvcrt.LK_UNLCK, 1)
-        except OSError:
-            pass
-        finally:
-            self._lock_file.close()
-            self._lock_file = None
-
-    def _recover_missing_launcher(self) -> None:
-        assert self.launcher is not None
-        # Validity, not existence: a truncated or quarantined launcher is just as unusable.
-        if self._is_valid_pe(self.launcher):
-            return
-        last_error: Optional[Tuple[Path, OSError]] = None
-        for recovery in (self.backup, self.stale, self.legacy_backup, self.shim):
-            if recovery is not None and self._is_valid_pe(recovery):
-                try:
-                    self._atomic_copy(recovery, self.launcher)
-                except OSError as exc:
-                    # Try the next copy: the header check and the copy open the file separately, so one candidate lost to antivirus must not fail the install.
-                    last_error = (recovery, exc)
-                    continue
-                return
-        if last_error is not None:
-            recovery, exc = last_error
-            typer.echo(
-                f"Error: could not recover {self.launcher} from {recovery}: {exc}",
-                err = True,
-            )
-            typer.echo(f"Manual recovery copy retained at: {recovery}", err = True)
-            raise typer.Exit(1)
-
-    @staticmethod
-    def _files_match(left: Path, right: Path) -> bool:
-        try:
-            if left.stat().st_size != right.stat().st_size:
-                return False
-            with left.open("rb") as left_handle, right.open("rb") as right_handle:
-                while True:
-                    left_chunk = left_handle.read(1024 * 1024)
-                    if left_chunk != right_handle.read(1024 * 1024):
-                        return False
-                    if not left_chunk:
-                        return True
-        except OSError:
-            return False
-
-    def _move_launcher_aside(self) -> None:
-        """Frees launcher path: uv deletes third-party scripts, hard-errors in use; non-fatal."""
-        assert self.launcher is not None and self.stale is not None
-        if not self._is_valid_pe(self.launcher):
-            return
-        try:
-            os.replace(self.launcher, self.stale)
-        except OSError as exc:
-            # Not fatal, but say what it costs: the pip fallback drops --upgrade-package, leaving unsloth at its old version.
-            typer.echo(f"Warning: could not move the Unsloth launcher aside: {exc}", err = True)
-            typer.echo(
-                "  unsloth itself may not be upgraded. Close anything holding "
-                f"{self.launcher} and re-run the update.",
-                err = True,
-            )
-
-    def _retained_backup(self) -> Optional[Path]:
-        """The backup, when it exists and is usable. Nothing to point users at otherwise."""
-        if self.backup is not None and self._is_valid_pe(self.backup):
-            return self.backup
-        return None
-
-    def _recovery_candidates(self) -> List[Path]:
-        """Stand-in copies, best first; passing the header check does not make one runnable."""
-        seen: List[Path] = []
-        for path in (self.backup, self.stale, self.legacy_backup, self.shim):
-            if path is None or not self._is_valid_pe(path):
-                continue
-            if not any(os.path.normcase(str(path)) == os.path.normcase(str(p)) for p in seen):
-                seen.append(path)
-        return seen
-
-    def _restore_from(self, source: Path) -> bool:
-        assert self.launcher is not None
-        # The common setup-failure case leaves the original in place; do not replace a running Windows file with a byte-identical source.
-        if self._is_valid_pe(self.launcher) and self._files_match(self.launcher, source):
-            return True
-        last_error: Optional[OSError] = None
-        for attempt in range(self._RESTORE_ATTEMPTS):
-            try:
-                self._atomic_copy(source, self.launcher)
-                return self._is_valid_pe(self.launcher)
-            except OSError as exc:
-                last_error = exc
-                if attempt + 1 < self._RESTORE_ATTEMPTS:
-                    time.sleep(0.1)
-        if last_error is not None:
-            typer.echo(f"Error: could not restore the Unsloth launcher: {last_error}", err = True)
-        return False
-
-    def _restore_runnable(self) -> bool:
-        return self._restore_failure_reason() is None
-
-    def _restore_failure_reason(self) -> Optional[str]:
-        """Restore the first runnable copy, or return why the CLI still cannot run; under
-        Application Control --version dies in CreateProcess, so only shape is checked."""
-        if self._launcher_health_error() is None:
-            return None
-        candidates = self._recovery_candidates()
-        for source in candidates:
-            if self._restore_from(source) and self._launcher_health_error() is None:
-                return None
-        # Nothing ran; leave the best candidate rather than whichever was tried last.
-        if candidates:
-            self._restore_from(candidates[0])
-        # Gone, or denied by policy, is still not a broken CLI. Asked only after every candidate.
-        return self._recovered_cli_health_error()
-
-    def _launcher_runs_error(self) -> Optional[str]:
-        """This file alone answers --version; the only check catching a PE-shaped corrupt stub."""
-        assert self.launcher is not None
-        if not self.launcher.exists():
-            return self._LAUNCHER_ABSENT
-        if not self._is_valid_pe(self.launcher):
-            return "the updated launcher is not a non-empty PE file"
-        try:
-            result = subprocess.run(
-                [str(self.launcher), "--version"],
-                check = False,
-                capture_output = True,
-                timeout = self._VERSION_TIMEOUT_SECONDS,
-                **_windows_hidden_subprocess_kwargs(),
-            )
-        except subprocess.TimeoutExpired:
-            return f"the updated launcher timed out after {self._VERSION_TIMEOUT_SECONDS} seconds"
-        except OSError as exc:
-            if _is_application_control_block(exc):
-                return self._POLICY_BLOCKED
-            return f"the updated launcher could not run --version ({exc})"
-        if result.returncode != 0:
-            return f"the updated launcher returned {result.returncode} for --version"
-        return None
-
-    def _launcher_health_error(self) -> Optional[str]:
-        """Signed interpreter on App Control denial; else good installs roll back (issue 8490)."""
-        error = self._launcher_runs_error()
-        if error is self._POLICY_BLOCKED:
-            return self._interpreter_health_error(error)
-        return error
-
-    def _recovered_cli_health_error(self) -> Optional[str]:
-        """_launcher_health_error, once recovery has been ruled out: a missing launcher IS worth
-        restoring, but once every candidate failed, quarantine says as little as a denial (#8490)."""
-        error = self._launcher_runs_error()
-        if error is self._POLICY_BLOCKED or error is self._LAUNCHER_ABSENT:
-            return self._interpreter_health_error(error)
-        return error
-
-    def _interpreter_health_error(self, reason: str) -> Optional[str]:
-        """Health of the managed CLI when the launcher cannot be started. Isolated alone among this
-        module's managed invocations, mirroring build_update_command's Isolation::Isolated."""
-        assert self.launcher is not None
-        python = self.launcher.parent / "python.exe"
-        if not python.is_file():
-            blocked = reason is self._POLICY_BLOCKED
-            state = "is blocked by an Application Control policy" if blocked else "is missing"
-            return (
-                f"the updated launcher {state} and there is no managed interpreter "
-                f"at {python} to ask instead"
-            )
-        try:
-            result = subprocess.run(
-                _managed_cli_argv(python, "--version", isolated = True),
-                check = False,
-                capture_output = True,
-                # The import probe's ceiling, not the launcher's: this is an interpreter start plus the whole CLI import.
-                timeout = _MANAGED_CLI_IMPORT_PROBE_TIMEOUT,
-                **_windows_hidden_subprocess_kwargs(),
-            )
-        except subprocess.TimeoutExpired:
-            return (
-                f"the managed Python CLI timed out after "
-                f"{_MANAGED_CLI_IMPORT_PROBE_TIMEOUT} seconds"
-            )
-        except OSError as exc:
-            return f"the managed Python CLI could not run --version ({exc})"
-        if result.returncode != 0:
-            return f"the managed Python CLI returned {result.returncode} for --version"
-        return None
-
-    @staticmethod
-    def _managed_scripts_dir() -> Path:
-        """Scripts dir of the venv setup actually updates: STUDIO_HOME/unsloth_studio, which is not
-        this interpreter when a pip-installed or checkout CLI drives the update."""
-        managed = STUDIO_HOME / "unsloth_studio"
-        if (managed / "pyvenv.cfg").is_file():
-            try:
-                foreign = managed.resolve() != Path(sys.prefix).resolve()
-            except OSError:
-                foreign = True
-            if foreign:
-                return managed / "Scripts"
-        return Path(sys.executable).resolve().parent
-
-    def __enter__(self):
-        if not self.enabled:
-            return self
-        try:
-            scripts = self._managed_scripts_dir()
-        except (OSError, RuntimeError) as exc:
-            typer.echo(f"Error: could not resolve the managed Python environment: {exc}", err = True)
-            raise typer.Exit(1)
-        self.launcher = scripts / "unsloth.exe"
-        self.backup = scripts / "unsloth.exe.update-backup"
-        self.legacy_backup = scripts / "unsloth.exe.deleteme"
-        # Under the Unsloth home, not the venv: setup.ps1 removes the whole $VenvDir, which Windows refuses while a handle inside is open.
-        self.lock_path = STUDIO_HOME / "unsloth.exe.update-lock"
-        # install.ps1 hardlinks this to the launcher, so it survives the old updater and is a valid recovery source.
-        self.shim = STUDIO_HOME / "bin" / "unsloth.exe"
-        self.stale = scripts / "unsloth.exe.update-stale"
-        self._acquire_lock()
-        try:
-            self._recover_missing_launcher()
-            if not self._is_valid_pe(self.launcher):
-                # Warn, do not exit: the previous updater could leave no launcher and no .deleteme, and refusing would strand those users.
-                typer.echo(
-                    f"Warning: the managed Unsloth launcher is missing or invalid: {self.launcher}",
-                    err = True,
-                )
-                typer.echo("Continuing; setup may reinstall it.", err = True)
-                if self._retained_backup() is None:
-                    self.backup = None
-            elif self._retained_backup() is None:
-                # Only when there is no usable backup: a surviving one holds the last launcher known to run.
-                try:
-                    self._atomic_copy(self.launcher, self.backup)
-                except OSError as exc:
-                    # A backup is a safety net, not a precondition.
-                    typer.echo(f"Warning: could not back up the Unsloth launcher: {exc}", err = True)
-                    self.backup = None
-            self._move_launcher_aside()
-        except BaseException:
-            self._release_lock()
-            raise
-        return self
-
-    def validate_launcher(self) -> None:
-        if not self.enabled:
-            return
-        # Sampled before any restore, since whether setup published anything decides how a bad result reads.
-        published = self.launcher.exists()
-        error = self._launcher_health_error()
-        if error is not None:
-            reason = self._restore_failure_reason()
-            restored = reason is None
-            # Setup publishing nothing is the case this exists for, so restoring is success; a launcher setup DID write that cannot run is a failure.
-            if published or not restored:
-                # Absence names no cause (#9804); any other error is the published launcher's own and must win over the restored copy's.
-                cause = reason if error is self._LAUNCHER_ABSENT else None
-                typer.echo(
-                    f"Error: Unsloth Studio update failed because {cause or error}.",
-                    err = True,
-                )
-                if restored:
-                    typer.echo("The previous launcher was restored.", err = True)
-                elif self._retained_backup() is not None:
-                    typer.echo(f"Manual recovery copy retained at: {self.backup}", err = True)
-                raise typer.Exit(1)
-        self._validated = True
-        # Only once the launcher is back: a quarantined stub can be judged healthy while every restore failed, and the copies are the only recovery material.
-        if not self._is_valid_pe(self.launcher):
-            return
-        for orphan in (self.stale, self.backup, self.legacy_backup):
-            if orphan is None:
-                continue
-            try:
-                orphan.unlink(missing_ok = True)
-            except OSError:
-                pass
-
-    def __exit__(self, exc_type, exc_value, traceback) -> bool:
-        try:
-            if self.enabled and exc_type is not None and not self._validated:
-                if not self._restore_runnable() and self._retained_backup() is not None:
-                    typer.echo(f"Manual recovery copy retained at: {self.backup}", err = True)
-        finally:
-            self._release_lock()
-        return False
 
 
 def _managed_llama_runtime_is_the_active_one() -> bool:
@@ -4960,7 +4298,7 @@ def _llama_runtime_to_grade() -> Optional[Path]:
             expanded_user_path(override), _managed_llama_dir_ignoring_the_override()
         )
     if override and not managed_override:
-        # Only a folder holding a server stops discovery. Not graded: setup.sh / setup.ps1 never read
+        # Only a folder holding a server stops discovery. Not graded: setup.sh / the setup script never read
         # UNSLOTH_LLAMA_CPP_PATH, so a repair would loop. expanded_user_path: expanduser can raise.
         if _layout_stops_discovery(llama_server_candidates(expanded_user_path(override))):
             return None
@@ -5110,7 +4448,7 @@ def verify_install(
 ):
     """Check that the Unsloth Studio dependency install completed.
 
-    Exits 0 when complete, 1 otherwise. setup.sh / setup.ps1 use the exit code
+    Exits 0 when complete, 1 otherwise. setup.sh / the setup script use the exit code
     to decide whether the "already up to date" fast path may be taken.
 
     Scans the installed files too, unlike `desktop-capabilities`: nothing times

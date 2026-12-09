@@ -240,9 +240,7 @@ cli._studio_runtime_gate.ensure_managed_environment_is_idle = lambda root: None
 class Transaction(contextlib.nullcontext):
     def __enter__(self): return self
     def validate_launcher(self): pass
-cli._WindowsLauncherUpdateTransaction = Transaction
 cli._run_setup_script = capture
-cli._refresh_desktop_shortcuts = capture
 cli.update(local=False, package='unsloth', verbose=False, verify=False, stage=False)
 print(json.dumps(calls))
 """

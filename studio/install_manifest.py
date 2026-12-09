@@ -3,7 +3,7 @@
 
 """Install-completeness marker: install_python_stack.py drops it before the dependency pass and
 writes it after the last step, so presence means the install finished. Read by verify-install,
-desktop-capabilities and setup.sh/setup.ps1; stdlib only, packaging optional."""
+desktop-capabilities and setup.sh; stdlib only, packaging optional."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ PASS_LOCK_NAME = "unsloth_install_pass.lock"
 LOCK_WAIT_SECONDS = 10.0
 MANIFEST_SCHEMA = 1
 
-# Canonical truthy set for UNSLOTH_NO_TORCH, matching install.ps1 / install.sh.
+# Canonical truthy set for UNSLOTH_NO_TORCH, matching install.sh.
 NO_TORCH_TRUTHY: Tuple[str, ...] = ("1", "true", "yes", "on")
 
 # Outlives the manifest (dropped before every pass), so an interrupted GGUF-only install is not stale.
@@ -561,7 +561,7 @@ def remove_manifest(root: Optional[Path] = None) -> bool:
     True when no manifest remains. A surviving marker still names this version and these
     digests, so a pass killed afterwards would verify as complete.
 
-    Parked under PREVIOUS_MANIFEST_NAME rather than deleted: setup.ps1 calls this before pip,
+    Parked under PREVIOUS_MANIFEST_NAME rather than deleted: setup.sh calls this before pip,
     torch and triton are replaced, so without the parked copy every Windows update re-ran the
     whole pass. It is evidence only (see read_previous_manifest) and the next write_manifest
     drops it. Deleting it stays the fallback when the rename is refused.
@@ -600,7 +600,7 @@ def _remove_manifest_locked(root: Optional[Path], path: Path, parked: Path) -> b
         consume_previous_manifest(root)
         return not manifest_is_present(parked)
     except OSError:
-        # Clear the reserved name and retry before unlinking: setup.ps1 reads True as permission to mutate.
+        # Clear the reserved name and retry before unlinking: setup.sh reads True as permission to mutate.
         consume_previous_manifest(root)
         if manifest_is_present(parked):
             return False
@@ -701,7 +701,7 @@ def write_manifest(
     # The FLAVOR, never the index URL: a pinned index can carry a token.
     if expected_torch_tag:
         payload["expected_torch_tag"] = str(expected_torch_tag).strip().lower()
-    # setup.ps1 picks /cpu automatically on GPU-less hosts; only a named flavor is deliberate.
+    # setup.sh picks /cpu automatically on GPU-less hosts; only a named flavor is deliberate.
     if expected_torch_tag_pinned is not None:
         payload["expected_torch_tag_pinned"] = bool(expected_torch_tag_pinned)
     # Windows on ARM has no CUDA wheels on download.pytorch.org. Only NVIDIA's channels are persisted.

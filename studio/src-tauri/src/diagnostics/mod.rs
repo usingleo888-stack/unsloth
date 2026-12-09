@@ -53,7 +53,7 @@ pub(crate) fn new_id(prefix: &str) -> String {
     format!("{}-{}-{}", sanitize_component(prefix), now_ms(), n)
 }
 
-/// A chosen root only once it exists: creating it here would stop install.ps1 claiming it.
+/// A chosen root only once it exists: creating it here would stop the installer claiming it.
 pub fn studio_dir() -> PathBuf {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
     crate::studio_home::chosen_root_for_home(&home)

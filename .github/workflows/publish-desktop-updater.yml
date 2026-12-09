@@ -60,7 +60,7 @@ jobs:
           # Older releases carry the version in each filename; only a mixture of schemes is partial.
           # The repair source check below must use the same rule.
           version="$(printf '%s' "${RELEASE_TAG#v}" | sed 's/[^0-9A-Za-z][^0-9A-Za-z]*/_/g; s/^_//; s/_$//')"
-          suffixes=(MacOS.dmg Linux.AppImage Ubuntu.deb Windows.exe)
+          suffixes=(MacOS.dmg Linux.AppImage Ubuntu.deb)
           stable_count=0
           versioned_count=0
           for suffix in "${suffixes[@]}"; do
@@ -108,7 +108,7 @@ jobs:
 
           semver = re.compile(r'^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$')
           releases = json.loads(pathlib.Path(sys.argv[1]).read_text())
-          SUFFIXES = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb', 'Windows.exe')
+          SUFFIXES = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb')
 
           def asset_prefixes(tag):
               version = re.sub(r'[^0-9A-Za-z]+', '_', tag.removeprefix('v')).strip('_')
@@ -345,7 +345,7 @@ jobs:
           release_assets = {asset.get('name') for asset in source.get('assets', [])}
           # Same rule as the gate: this tag's own naming scheme, whichever it is.
           asset_version = re.sub(r'[^0-9A-Za-z]+', '_', match.group(1)).strip('_')
-          suffixes = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb', 'Windows.exe')
+          suffixes = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb')
           download_sets = {
               prefix: {f'{prefix}-{suffix}' for suffix in suffixes}
               for prefix in ('Unsloth-Desktop', f'Unsloth-Desktop-{asset_version}')
@@ -366,7 +366,7 @@ jobs:
           platforms = data.get('platforms')
           if not isinstance(platforms, dict) or not platforms:
               sys.exit('latest.json missing platforms')
-          required = {'darwin-aarch64': False, 'linux-x86_64': False, 'windows-x86_64': False}
+          required = {'darwin-aarch64': False, 'linux-x86_64': False}
           expected_prefix = f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/{release_tag}/'
           forbidden = ('/releases/latest/', '/releases/download/desktop-latest/')
           for platform, entry in platforms.items():
@@ -494,7 +494,7 @@ jobs:
           tag = os.environ['RELEASE_TAG']
           # The same either-scheme rule the gate applied to let this release through.
           version = re.sub(r'[^0-9A-Za-z]+', '_', tag.removeprefix('v')).strip('_')
-          suffixes = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb', 'Windows.exe')
+          suffixes = ('MacOS.dmg', 'Linux.AppImage', 'Ubuntu.deb')
           if 'latest.json' not in names:
               sys.exit(f'{tag} is GitHub latest but serves no latest.json')
           if not any(

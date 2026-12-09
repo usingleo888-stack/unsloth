@@ -16,9 +16,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'install.sh'
-      - 'install.ps1'
       - 'studio/setup.sh'
-      - 'studio/setup.ps1'
       - 'studio/install_python_stack.py'
       - 'unsloth_cli/commands/studio.py'
       # install_state() decides ready vs stale for every probe (commands/studio.py:501).
@@ -28,7 +26,6 @@ on:
       - 'studio/backend/requirements/**'
       # `interrupt*-install*` would miss the underscored probe, so list all three.
       - '.github/scripts/interrupt-install.sh'
-      - '.github/scripts/interrupt-install.ps1'
       - '.github/scripts/interrupted_install_probe.py'
       - '.github/scripts/select_install_matrix.py'
       - '.github/ci/interrupted-install-matrix.yml'
@@ -41,9 +38,7 @@ on:
     branches: [main]
     paths:
       - 'install.sh'
-      - 'install.ps1'
       - 'studio/setup.sh'
-      - 'studio/setup.ps1'
       - 'studio/install_python_stack.py'
       - 'unsloth_cli/commands/studio.py'
       # install_state() decides ready vs stale for every probe (commands/studio.py:501).
@@ -51,7 +46,6 @@ on:
       - 'studio/install_manifest.py'
       - 'studio/backend/requirements/**'
       - '.github/scripts/interrupt-install.sh'
-      - '.github/scripts/interrupt-install.ps1'
       - '.github/scripts/interrupted_install_probe.py'
       - '.github/scripts/select_install_matrix.py'
       - '.github/ci/interrupted-install-matrix.yml'
@@ -87,9 +81,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       interrupt: ${{ steps.pick.outputs.interrupt }}
-      interrupt_windows: ${{ steps.pick.outputs.interrupt_windows }}
-      # An empty matrix is a workflow error, so the Windows job gates on this count.
-      interrupt_windows_count: ${{ steps.pick.outputs.interrupt_windows_count }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -245,139 +236,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: interrupted-${{ matrix.os }}-${{ matrix.label }}
-          path: |
-            logs/
-            probe/
-            probe-after/
-          retention-days: 7
-          if-no-files-found: warn
-
-  # ── Windows: no process groups, so the kill path differs ──────────────────
-  interrupt-windows:
-    name: windows kill@${{ matrix.label }}
-    # No UNSLOTH_STUDIO_HOME: the app scrubs it and install.ps1 rejects a custom root under --tauri,
-    # which would force the shell-install path. The runner is ephemeral, so the default root is safe.
-    needs: select
-    if: (needs.select.outputs.interrupt_windows_count != '0') && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    runs-on: windows-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.select.outputs.interrupt_windows) }}
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install, interrupted at "${{ matrix.label }}"
-        shell: pwsh
-        run: |
-          pwsh -NoProfile -File .github/scripts/interrupt-install.ps1 `
-            -Marker '${{ matrix.marker }}' -LogPath logs/install.log `
-            -InstallArgs '${{ matrix.installArgs }}' -KillAtSeconds 1500
-
-      - name: The kill must have landed where it was aimed
-        shell: pwsh
-        run: |
-          $vals = @{}
-          foreach ($line in (Get-Content logs/interrupt.env)) {
-            $kv = $line -split '=', 2
-            if ($kv.Count -eq 2) { $vals[$kv[0]] = $kv[1] }
-          }
-          Write-Host "reason=$($vals['interrupt_reason']) killed=$($vals['interrupt_killed']) root_killed=$($vals['interrupt_root_killed']) exit=$($vals['installer_exit'])"
-          if ($vals['interrupt_reason'] -ne 'marker-hit') {
-            Write-Host "::error::installer never reached '${{ matrix.marker }}' (reason=$($vals['interrupt_reason']))."
-            Write-Host '::error::This leg proves nothing: without this check it passes via the'
-            Write-Host '::error::probe NO_CLI safe path, exactly as the POSIX legs once did.'
-            Get-Content logs/install.log -Tail 30 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          # Exit 0 or 'running' is not an interrupt; only a real non-zero exit code counts.
-          if ($vals['installer_exit'] -eq '0' -or $vals['installer_exit'] -notmatch '^-?\d+$') {
-            Write-Host "::error::installer exit=$($vals['installer_exit']) -- it completed or never"
-            Write-Host '::error::died inside the kill window, so this leg asserts nothing.'
-            Get-Content logs/install.log -Tail 30 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          # install.ps1 can exit non-zero alone; require that the driver delivered the kill.
-          if ($vals['interrupt_root_killed'] -ne 'true') {
-            Write-Host '::error::the driver never terminated the installer -- it was already'
-            Write-Host '::error::gone when Stop-Tree reached it, so it failed on its own and'
-            Write-Host '::error::this leg interrupted nothing.'
-            Get-Content logs/install.log -Tail 30 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          # A kill that hit a later phase duplicates another leg.
-          if ($vals['interrupt_phase_mismatch'] -eq 'true') {
-            Write-Host "::error::the kill landed in a LATER phase than '${{ matrix.marker }}', so this"
-            Write-Host '::error::leg duplicates whichever leg owns that phase and its label lies.'
-            ((Get-Content logs/install.log -Raw) -replace "`r", "`n") -split "`n" |
-              Where-Object { $_ -match '^\[TAURI:STEP\]' -or $_ -match '\[[=-]+\]\s*\d+/\d+\s' }
-            exit 1
-          }
-
-      - name: What state is the install in?
-        id: probe
-        shell: pwsh
-        run: |
-          # --tauri refuses a custom root, so this is where install.ps1:254-262 puts it.
-          $bin = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\unsloth.exe'
-          if (-not (Test-Path $bin)) {
-            "verdict=NO_CLI" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            Write-Host '[probe] no unsloth CLI -> preflight reports NotInstalled (safe)'
-            exit 0
-          }
-          # Same probe as the other platforms.
-          python .github/scripts/interrupted_install_probe.py $bin --out probe
-          $rc = $LASTEXITCODE
-          $v = (Get-Content probe/verdict.json -Raw | ConvertFrom-Json).verdict
-          "verdict=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          exit $rc
-
-      - name: A re-run must repair, not short-circuit
-        # Re-run even on NO_CLI, to prove install.ps1's version fast path does not skip the repair.
-        if: always() && steps.probe.outputs.verdict != 'HEALTHY'
-        shell: pwsh
-        run: |
-          # Windows PowerShell 5.1 with install.rs's flags: the desktop repairs under 5.1, not pwsh 7.
-          powershell.exe -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden `
-            -ExecutionPolicy Bypass -File install.ps1 ${{ matrix.installArgs }} *>&1 |
-            Tee-Object -FilePath logs/repair.log
-          # Tee-Object is a cmdlet, so $LASTEXITCODE still holds powershell.exe's code.
-          $rc = $LASTEXITCODE
-          Write-Host "repair exit: $rc"
-          if ($rc -ne 0) {
-            Write-Host "::error::the repair installer exited $rc, so the re-run did NOT repair"
-            Write-Host '::error::the install however healthy the venv looks afterwards.'
-            Get-Content logs/repair.log -Tail 30 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          $bin = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\unsloth.exe'
-          if (-not (Test-Path $bin)) {
-            Write-Host "::error::after a full re-run there is still no unsloth CLI at $bin"
-            Get-Content logs/repair.log -Tail 30 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          python .github/scripts/interrupted_install_probe.py $bin --out probe-after
-          $v = (Get-Content probe-after/verdict.json -Raw | ConvertFrom-Json).verdict
-          # A booting backend IS the repair; judging by log text gave false failures.
-          if ($v -eq 'HEALTHY') {
-            Write-Host 're-run repaired the install (verdict=HEALTHY)'
-            exit 0
-          }
-          Write-Host "::error::after a full re-run the backend still does not boot (verdict=$v)"
-          $log = Get-Content logs/repair.log -Raw -ErrorAction SilentlyContinue
-          if ($log -match '(?i)(venv|dependenc|python stack)[^|]*(up to date|already current)') {
-            Write-Host '::error::and the re-run treated the venv as current instead of repairing it'
-          }
-          exit 1
-
-      - name: Upload logs
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: interrupted-windows-${{ matrix.label }}
           path: |
             logs/
             probe/

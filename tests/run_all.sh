@@ -19,7 +19,6 @@ done
 echo ""
 echo "=== Python tests ==="
 python -m pytest "$TESTS_DIR/python/test_install_python_stack.py" -v
-python -m pytest "$TESTS_DIR/python/test_cross_platform_parity.py" -v
 python -m pytest "$TESTS_DIR/python/test_no_torch_filtering.py" -v
 python -m pytest "$TESTS_DIR/python/test_studio_import_no_torch.py" -v
 python -m pytest "$TESTS_DIR/python/test_tokenizers_and_torch_constraint.py" -v -k "not e2e"
