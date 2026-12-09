@@ -40,20 +40,16 @@ def _activate_mlx_transformers(model_name: str, hf_token: Optional[str]) -> None
 
 
 def _create_cli_trainer(model_name: str, hf_token: Optional[str]):
-    if _should_use_mlx_backend_for_cli():
-        _activate_mlx_transformers(model_name, hf_token)
-        # MLX is torch-free: use the lightweight adapter, not trainer.py (imports torch/unsloth/trl at load).
-        ensure_studio_backend_path()
-        with studio_backend_imports("unsloth train"):
-            from studio.backend.core.training.training import create_mlx_trainer_adapter
+    if not _should_use_mlx_backend_for_cli():
+        typer.echo("Error: MLX training requires macOS arm64 (Apple Silicon).", err = True)
+        raise typer.Exit(code = 1)
 
-        return create_mlx_trainer_adapter()
-
+    _activate_mlx_transformers(model_name, hf_token)
     ensure_studio_backend_path()
     with studio_backend_imports("unsloth train"):
-        from studio.backend.core.training.trainer import UnslothTrainer
+        from studio.backend.core.training.training import create_mlx_trainer_adapter
 
-    return UnslothTrainer()
+    return create_mlx_trainer_adapter()
 
 
 def _optimizer_for_host(requested: Optional[str] = None) -> str:
