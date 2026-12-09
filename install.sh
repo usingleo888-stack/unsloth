@@ -25,7 +25,19 @@ else
 fi
 
 python_request=${UNSLOTH_PYTHON:-3.12}
-venv_dir=${UNSLOTH_VENV:-"$script_dir/.venv"}
+studio_home=$(printf '%s' "${UNSLOTH_STUDIO_HOME:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+if [ -z "$studio_home" ]; then
+    studio_home=$(printf '%s' "${STUDIO_HOME:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+fi
+if [ -z "$studio_home" ]; then
+    unsloth_home=$(printf '%s' "${UNSLOTH_HOME:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    if [ -n "$unsloth_home" ]; then
+        studio_home="$unsloth_home/studio"
+    else
+        studio_home="$HOME/.unsloth/studio"
+    fi
+fi
+venv_dir=${UNSLOTH_VENV:-"$studio_home/unsloth_studio"}
 if [ -x "$venv_dir/bin/python" ]; then
     "$uv_bin" venv --clear --python "$python_request" "$venv_dir"
 else
