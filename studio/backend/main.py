@@ -17,49 +17,14 @@ os.environ["PYTHONWARNINGS"] = "ignore"
 # PCI_BUS_ID before any CUDA context so torch indices match nvidia-smi; setdefault lets override win.
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
 
-# Same ROCm AOTriton opt-in as unsloth/__init__.py, for a backend that defers importing torch;
-# spawned workers inherit it. `setdefault` preserves an explicit override, including "0".
-os.environ.setdefault("TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL", "1")
-
-# Desktop GUI env drops AMD HSA_OVERRIDE_GFX_VERSION and USE_CK, which HSA reads at first GPU use.
+# Backend dir on sys.path for startup imports.
 _backend_dir = str(_Path(__file__).parent)
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
-try:
-    from utils.desktop_shell_env import import_rocm_env_from_login_shell as _import_rocm_env
-    _import_rocm_env()
-except Exception:
-    pass
-
 # Must run before torch is imported (Inductor reads the env var on import).
 try:
     from utils.inductor_pool_env import default_quiesce_env as _default_quiesce_env
     _default_quiesce_env()
-except Exception:
-    pass
-
-# Triton-only flash-attn (RDNA3/4) imports only with its backend switch; set before any flash_attn import.
-try:
-    from utils.rocm_flash_attn import default_triton_amd_env as _default_triton_amd_env
-    _default_triton_amd_env()
-except Exception:
-    pass
-
-# Windows ROCm: PAL_DISABLE_SDMA=1 before HIP initialises (rocm-systems#12571 stale copy after an event record).
-try:
-    from utils.rocm_pal_env import (
-        apply_windows_rocm_pal_defaults as _apply_windows_rocm_pal_defaults,
-    )
-    _apply_windows_rocm_pal_defaults()
-except Exception:
-    pass
-
-# Windows ROCm: AMD_SERIALIZE_COPY=3 before HIP initialises (one seed rendered different images call to call).
-try:
-    from utils.rocm_pal_env import (
-        apply_windows_rocm_copy_serialize_default as _apply_windows_rocm_copy_serialize_default,
-    )
-    _apply_windows_rocm_copy_serialize_default()
 except Exception:
     pass
 
@@ -230,122 +195,6 @@ def _process_tree_rss_mb(process: Any) -> int:
             continue
     return round(total / 1024**2)
 
-
-# Python 3.8+ ignores PATH for DLLs; add ROCm bin dirs via os.add_dll_directory() before torch.
-if sys.platform == "win32":
-    # Module scope: the handle removes the search-path entry when garbage collected.
-    _ROCM_DLL_HANDLES: list = []
-
-    def _add_rocm_dll_dirs() -> None:
-        candidates = []
-        for _var in ("HIP_PATH", "ROCM_PATH"):
-            _val = os.environ.get(_var)
-            if _val:
-                candidates.append(os.path.join(_val, "bin"))
-        # 2. AMD installer: C:\Program Files\AMD\ROCm\<ver>\bin, newest first.
-        _default_root = os.path.join(
-            os.environ.get("ProgramFiles", r"C:\Program Files"), "AMD", "ROCm"
-        )
-
-        def _ver_key(name: str) -> tuple:
-            # Numeric tuple key so "10.0" sorts after "7.0"; non-numeric chunks fall back to string
-            parts = []
-            for chunk in name.split("."):
-                try:
-                    parts.append((0, int(chunk)))
-                except ValueError:
-                    parts.append((1, chunk))
-            return tuple(parts)
-
-        try:
-            if os.path.isdir(_default_root):
-                for _ver in sorted(os.listdir(_default_root), key = _ver_key, reverse = True):
-                    _bin = os.path.join(_default_root, _ver, "bin")
-                    if os.path.isdir(_bin):
-                        candidates.append(_bin)
-        except OSError:
-            pass
-        for _d in candidates:
-            if os.path.isdir(_d):
-                try:
-                    _ROCM_DLL_HANDLES.append(os.add_dll_directory(_d))
-                except (OSError, AttributeError):
-                    pass
-
-    _add_rocm_dll_dirs()
-    del _add_rocm_dll_dirs
-
-    # bnb never reads its hipinfo.exe arch; the venv copy is unsigned (Smart App Control blocks it).
-    import logging as _logging
-
-    _logging.getLogger("bitsandbytes.cuda_specs").addFilter(
-        lambda _r: _r.funcName != "get_rocm_gpu_arch"
-    )
-
-    # bitsandbytes derives the DLL name from torch.version.hip but the wheel ships rocm72.dll.
-    if (
-        "BNB_ROCM_VERSION" not in os.environ
-        or os.environ.get("UNSLOTH_BNB_ROCM_VERSION_SOURCE") == "sitecustomize"
-    ):
-        import glob as _glob
-        import logging as _logging
-
-        _bnb_rocm_ver = None
-        _found_rocm_bnb = False
-        try:
-            import importlib.util as _ilu
-            _bnb_spec = _ilu.find_spec("bitsandbytes")
-            # submodule_search_locations (not spec.origin) handles editable installs
-            if _bnb_spec and _bnb_spec.submodule_search_locations:
-                import re as _re_bnb
-
-                _all_vers_main: list[str] = []
-                for _pkg_dir in _bnb_spec.submodule_search_locations:
-                    for _dll in _glob.glob(os.path.join(_pkg_dir, "libbitsandbytes_rocm*.dll")):
-                        _found_rocm_bnb = True
-                        _km = _re_bnb.search(
-                            r"libbitsandbytes_rocm(\d+)\.dll", os.path.basename(_dll)
-                        )
-                        if _km:
-                            _all_vers_main.append(_km.group(1))
-                if _all_vers_main:
-                    _bnb_rocm_ver = max(_all_vers_main, key = lambda v: int(v))
-        except Exception as _e:
-            _logging.getLogger(__name__).warning(
-                "Windows ROCm: BNB DLL detection failed (%s); leaving BNB_ROCM_VERSION as is",
-                _e,
-            )
-        # Only when a ROCm bnb DLL exists: a HIP SDK on CUDA/CPU must not force ROCm.
-        if _found_rocm_bnb:
-            _bnb_rocm_ver_final = _bnb_rocm_ver or os.environ.get("BNB_ROCM_VERSION") or "72"
-            os.environ["BNB_ROCM_VERSION"] = _bnb_rocm_ver_final
-            os.environ["UNSLOTH_BNB_ROCM_VERSION_SOURCE"] = "detected"
-            _logging.getLogger(__name__).info(
-                "Windows ROCm: set BNB_ROCM_VERSION=%s (from installed BNB wheel)",
-                _bnb_rocm_ver_final,
-            )
-
-    # Setting BNB_ROCM_VERSION makes bitsandbytes log a benign override notice; drop that record only.
-    if os.environ.get("BNB_ROCM_VERSION"):
-        import logging as _logging
-        _logging.getLogger("bitsandbytes.cextension").addFilter(
-            lambda _r: "environment variable detected" not in _r.getMessage()
-        )
-
-# WSL gfx1151 needs HSA_ENABLE_DXG_DETECTION=1 before torch touches the GPU.
-elif sys.platform.startswith("linux") and "HSA_ENABLE_DXG_DETECTION" not in os.environ:
-    try:
-        if os.path.exists("/dev/dxg") and any(
-            os.path.exists(os.path.join(_p, "librocdxg.so"))
-            for _p in ("/opt/rocm/lib", "/opt/rocm/lib64")
-        ):
-            os.environ["HSA_ENABLE_DXG_DETECTION"] = "1"
-            import logging as _logging
-            _logging.getLogger(__name__).info(
-                "WSL ROCm: set HSA_ENABLE_DXG_DETECTION=1 (librocdxg bridge present)"
-            )
-    except Exception:
-        pass
 
 # Backend dir on sys.path so _platform_compat imports under `uvicorn main:app`.
 _backend_dir = str(_Path(__file__).parent)
