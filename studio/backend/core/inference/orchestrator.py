@@ -2330,14 +2330,27 @@ class InferenceOrchestrator:
         from utils.hf_xet_fallback import DownloadStallError
 
         model_name = config.identifier
-        self.loading_models.add(model_name)
         if load_cancel_event is not None and load_cancel_event.is_set():
             self.loading_models.discard(model_name)
             logger.info("Load cancelled before worker start: %s", model_name)
             return False
+
+        audio_cpp_model = getattr(config, "audio_cpp", None) is not None
+        native_audio_model = audio_cpp_model or is_native_audio_model(model_name)
+        device_backend = get_device().value
+        if not native_audio_model:
+            if device_backend != "mlx":
+                raise RuntimeError(
+                    "MLX inference is required for language and vision-language models; "
+                    f"detected backend: {device_backend}."
+                )
+            if gpu_ids:
+                raise ValueError("gpu_ids is not supported by MLX inference.")
+
+        self.loading_models.add(model_name)
         # The audio.cpp update sets this before it scans loading_models, so a load registering after
         # the scan is refused here rather than started from the tree being replaced.
-        if getattr(config, "audio_cpp", None) is not None:
+        if audio_cpp_model:
             from core.inference.audio_cpp_server import UPDATE_IN_PROGRESS
             if UPDATE_IN_PROGRESS.is_set():
                 self.loading_models.discard(model_name)
@@ -2383,7 +2396,6 @@ class InferenceOrchestrator:
                 sub_config["anonymous_hf_access"] = True
             if audio_codec_path is not None:
                 sub_config["audio_codec_path"] = audio_codec_path
-            audio_cpp_model = getattr(config, "audio_cpp", None) is not None
             if audio_cpp_model:
                 # The worker picks its backend from this: a Hub id alone does not say audio.cpp.
                 sub_config["audio_cpp"] = True
@@ -2393,9 +2405,9 @@ class InferenceOrchestrator:
                     # CPU-only runtimes run Auto on the CPU too; set cpu so no card is chosen.
                     audio_device = "cpu"
                     sub_config["audio_device"] = audio_device
-            if audio_device_forces_cpu(audio_device) and (
-                audio_cpp_model or is_native_audio_model(model_name)
-            ):
+            if not native_audio_model:
+                resolved_gpu_ids, gpu_selection = None, {"selection_mode": "non_accelerator"}
+            elif audio_device_forces_cpu(audio_device):
                 # No card for CPU audio: multiple GPUs are rejected and the settle wait raises on a busy card.
                 resolved_gpu_ids, gpu_selection = None, {"selection_mode": "cpu_audio"}
             else:
@@ -2408,7 +2420,7 @@ class InferenceOrchestrator:
             sub_config["resolved_gpu_ids"] = resolved_gpu_ids
             sub_config["gpu_selection"] = gpu_selection
             # Parent-detected backend for the worker's apply_gpu_ids().
-            sub_config["device_backend"] = get_device().value
+            sub_config["device_backend"] = device_backend
             if sub_config["device_backend"] == "cuda":
                 import utils.hardware.hardware as _hardware
 

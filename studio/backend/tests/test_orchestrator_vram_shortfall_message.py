@@ -137,6 +137,8 @@ def test_load_uses_shortfall_message_only_after_failed_settle(
 
     monkeypatch.setattr(hardware, "get_visible_gpu_utilization", telemetry)
     monkeypatch.setattr(gpu_query, "fresh_reads", nullcontext)
+    # The legacy VRAM handoff remains relevant to the native audio path.
+    monkeypatch.setattr(module, "is_native_audio_model", lambda _: True)
     monkeypatch.setattr(module, "get_device", lambda: SimpleNamespace(value = "cpu"))
     monkeypatch.setattr(module, "prepare_gpu_selection", lambda *a, **k: ([0], {}))
     monkeypatch.setattr(transformers_version, "needs_transformers_5", lambda _: False)

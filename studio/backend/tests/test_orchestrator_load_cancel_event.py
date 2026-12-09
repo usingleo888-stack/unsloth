@@ -18,8 +18,11 @@ def test_safetensors_load_event_interrupts_worker_wait(monkeypatch):
     cancel_event = threading.Event()
     shutdowns = []
     spawned = {"value": False}
-    monkeypatch.setattr(orch_mod, "prepare_gpu_selection", lambda *_a, **_k: ([], "auto"))
-    monkeypatch.setattr(orch_mod, "get_device", lambda: SimpleNamespace(value = "cpu"))
+    def unexpected_gpu_selection(*_a, **_k):
+        raise AssertionError("MLX model must not use legacy GPU selection")
+
+    monkeypatch.setattr(orch_mod, "prepare_gpu_selection", unexpected_gpu_selection)
+    monkeypatch.setattr(orch_mod, "get_device", lambda: SimpleNamespace(value = "mlx"))
     monkeypatch.setattr("utils.transformers_version.needs_transformers_5", lambda _model: False)
     monkeypatch.setattr("utils.transformers_version.sidecar_swap_kind", lambda: None)
     monkeypatch.setattr(orchestrator, "_ensure_subprocess_alive", lambda: spawned["value"])
