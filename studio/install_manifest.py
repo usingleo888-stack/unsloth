@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-"""Install-completeness marker: install_python_stack.py drops it before the dependency pass and
-writes it after the last step, so presence means the install finished. Read by verify-install,
-desktop-capabilities and setup.sh; stdlib only, packaging optional."""
+"""Install-completeness marker for the macOS arm64 local installation."""
 
 from __future__ import annotations
 
@@ -33,35 +31,18 @@ PASS_LOCK_NAME = "unsloth_install_pass.lock"
 LOCK_WAIT_SECONDS = 10.0
 MANIFEST_SCHEMA = 1
 
-# Canonical truthy set for UNSLOTH_NO_TORCH, matching install.sh.
-NO_TORCH_TRUTHY: Tuple[str, ...] = ("1", "true", "yes", "on")
-
-# Outlives the manifest (dropped before every pass), so an interrupted GGUF-only install is not stale.
-NO_TORCH_MARKER = ".unsloth-no-torch"
-# UNSLOTH_FORCE_ROCM_TORCH=1 remembered until =0; outside the manifest, which every pass drops.
-ROCM_TORCH_MARKER = ".unsloth-rocm-torch-requested"
-
 # Fingerprinted into the manifest, relative to studio/backend/requirements/.
 TRACKED_REQUIREMENT_FILES: Tuple[str, ...] = (
-    "studio.txt",
-    "base.txt",
-    "extras.txt",
-    "extras-no-deps.txt",
-    "no-torch-runtime.txt",
     "single-env/data-designer-deps.txt",
     "single-env/data-designer.txt",
 )
 
-BOOT_REQUIREMENT_FILE = "studio.txt"
+BOOT_REQUIREMENT_FILE = "single-env/data-designer.txt"
 
 # NOT in TRACKED_REQUIREMENT_FILES: verify_install compares that dict, so a new name would
 # mark every install changed.
 PASS_INPUT_FILES: Tuple[str, ...] = TRACKED_REQUIREMENT_FILES + (
-    "diffusers-pin.txt",
-    "triton-kernels.txt",
-    "overrides.txt",
     "single-env/constraints.txt",
-    "single-env/overrides-darwin-arm64.txt",
 )
 
 # Absent means not ours to delete, so not current either.
@@ -101,14 +82,8 @@ def installed_requirements_root(root: Optional[Path] = None) -> Optional[Path]:
     imported out of the venv, so `requirements_root()` resolves there, and
     unsloth_cli/_studio_deps.py looks in the same place for a foreign venv.
 
-    The installer is a different tree. A desktop bundle carries its own
-    `studio/install_python_stack.py`, and its requirements are whatever they were
-    when that bundle was cut -- so recording the installer's digests makes every
-    install stale the moment a tracked requirement file changes upstream. That is
-    not hypothetical: v0.1.800-beta (2026-08-14) installed unsloth 2026.8.18,
-    #9148 had pinned openai in extras.txt in between, and every fresh Linux and
-    macOS desktop install came up `studio_install_requirements_changed` and paid
-    an immediate repair pass before it would run.
+    The local macOS arm64 installer owns the current dependency set. Requirement
+    digests describe the installed package copy used for verification.
     """
     prefix = root or venv_root()
     for pattern in ("lib/python*/site-packages", "Lib/site-packages"):
@@ -561,10 +536,8 @@ def remove_manifest(root: Optional[Path] = None) -> bool:
     True when no manifest remains. A surviving marker still names this version and these
     digests, so a pass killed afterwards would verify as complete.
 
-    Parked under PREVIOUS_MANIFEST_NAME rather than deleted: setup.sh calls this before pip,
-    torch and triton are replaced, so without the parked copy every Windows update re-ran the
-    whole pass. It is evidence only (see read_previous_manifest) and the next write_manifest
-    drops it. Deleting it stays the fallback when the rename is refused.
+    Parked under PREVIOUS_MANIFEST_NAME rather than deleted: it is evidence only
+    (see read_previous_manifest), and the next write_manifest drops it.
     """
     path = manifest_path(root)
     parked = previous_manifest_path(root)
@@ -600,7 +573,7 @@ def _remove_manifest_locked(root: Optional[Path], path: Path, parked: Path) -> b
         consume_previous_manifest(root)
         return not manifest_is_present(parked)
     except OSError:
-        # Clear the reserved name and retry before unlinking: setup.sh reads True as permission to mutate.
+        # Clear the reserved name and retry before unlinking.
         consume_previous_manifest(root)
         if manifest_is_present(parked):
             return False
@@ -663,10 +636,6 @@ PROTECTED_MANIFEST_KEYS: Tuple[str, ...] = (
     "prefix",
     "steps_total",
     "requirement_files",
-    "no_torch",
-    "expected_torch_tag",
-    "expected_torch_tag_pinned",
-    "woa_torch_index",
 )
 
 
@@ -675,10 +644,6 @@ def write_manifest(
     req_root: Optional[Path] = None,
     steps_total: int = 0,
     package_name: str = "unsloth",
-    no_torch: Optional[bool] = None,
-    expected_torch_tag: Optional[str] = None,
-    expected_torch_tag_pinned: Optional[bool] = None,
-    woa_torch_index: Optional[str] = None,
     extra: Optional[Dict[str, object]] = None,
 ) -> Optional[Path]:
     """Record a completed install; never raises, and a missing manifest reads as incomplete."""
@@ -694,34 +659,6 @@ def write_manifest(
         # verify_install reads the installed package's requirements, so record the venv's copy.
         "requirement_files": requirement_digests(installed_requirements_root(root) or req_root),
     }
-    # Absent means "unknown", NOT False. Recorded because UNSLOTH_NO_TORCH is exported for one run only,
-    # so a later update would reinstall torch into a GGUF-only venv.
-    if no_torch is not None:
-        payload["no_torch"] = bool(no_torch)
-    # The FLAVOR, never the index URL: a pinned index can carry a token.
-    if expected_torch_tag:
-        payload["expected_torch_tag"] = str(expected_torch_tag).strip().lower()
-    # setup.sh picks /cpu automatically on GPU-less hosts; only a named flavor is deliberate.
-    if expected_torch_tag_pinned is not None:
-        payload["expected_torch_tag_pinned"] = bool(expected_torch_tag_pinned)
-    # Windows on ARM has no CUDA wheels on download.pytorch.org. Only NVIDIA's channels are persisted.
-    if woa_torch_index:
-        candidate = str(woa_torch_index).strip()
-        # urlsplit raises on a malformed authority, breaking the never-raises contract.
-        try:
-            parsed = urlsplit(candidate)
-            _woa_ok = (
-                parsed.scheme.lower() == "https"
-                and parsed.hostname == "pypi.nvidia.com"
-                and parsed.netloc.lower() == parsed.hostname
-                and not parsed.query
-                and not parsed.fragment
-            )
-        except ValueError:
-            _woa_ok = False
-        # netloc, not hostname: hostname strips ":443", so a value with a port is refused.
-        if _woa_ok:
-            payload["woa_torch_index"] = "https://pypi.nvidia.com" + parsed.path.rstrip("/")
     for key, value in (extra or {}).items():
         if value is None or key in payload or key in PROTECTED_MANIFEST_KEYS:
             continue
@@ -787,82 +724,6 @@ def read_manifest(root: Optional[Path] = None) -> Optional[dict]:
     except ValueError:
         return None
     return data if isinstance(data, dict) else None
-
-
-def no_torch_marker_path(root: Optional[Path] = None) -> Path:
-    return (root or venv_root()) / NO_TORCH_MARKER
-
-
-def set_no_torch_marker(no_torch: bool, root: Optional[Path] = None) -> None:
-    """Records no-torch mode outside the completion manifest before the dependency pass so an
-    interrupted install keeps it; removed when torch is wanted. Never raises."""
-    path = no_torch_marker_path(root)
-    try:
-        if no_torch:
-            path.write_text("", encoding = "utf-8")
-        else:
-            path.unlink(missing_ok = True)
-    except OSError:
-        pass
-
-
-def recorded_no_torch(root: Optional[Path] = None) -> Optional[bool]:
-    """Recorded no-torch mode, None if unknown; never read None as False (old installs flip)."""
-    manifest = read_manifest(root)
-    if manifest is not None:
-        value = manifest.get("no_torch")
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            return value.strip().lower() in NO_TORCH_TRUTHY
-    try:
-        if no_torch_marker_path(root).exists():
-            return True
-    except OSError:
-        pass
-    return None
-
-
-def set_rocm_torch_marker(requested: bool, root: Optional[Path] = None) -> None:
-    """Never raises."""
-    path = (root or venv_root()) / ROCM_TORCH_MARKER
-    try:
-        if requested:
-            path.write_text("", encoding = "utf-8")
-        else:
-            path.unlink(missing_ok = True)
-    except OSError:
-        pass
-
-
-def recorded_rocm_torch_requested(root: Optional[Path] = None) -> bool:
-    try:
-        return ((root or venv_root()) / ROCM_TORCH_MARKER).is_file()
-    except OSError:
-        return False
-
-
-def recorded_torch_flavor(root: Optional[Path] = None) -> Optional[str]:
-    """Torch flavor, or None when unknown: never read None as cpu, or repairs clobber deliberate
-    builds; no marker, as the manifest drops each pass; setup-exported runs never reach this."""
-    manifest = read_manifest(root)
-    if manifest is None:
-        return None
-    value = manifest.get("expected_torch_tag")
-    if not isinstance(value, str):
-        return None
-    value = value.strip().lower()
-    return value or None
-
-
-def recorded_torch_flavor_was_pinned(root: Optional[Path] = None) -> bool:
-    """Whether the recorded flavor was named rather than auto-selected; False when unrecorded, since
-    an unproven CPU record would look deliberate and block GPU repair."""
-    manifest = read_manifest(root)
-    if manifest is None:
-        return False
-    # An ACTUAL boolean: bool("false") is True.
-    return manifest.get("expected_torch_tag_pinned") is True
 
 
 def _parse_requirement_line(line: str) -> Optional[Tuple[str, str, str]]:

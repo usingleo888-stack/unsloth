@@ -554,8 +554,7 @@ def _managed_cli_package_present(python: Path) -> bool:
 
 
 def _hsa_override_gfx_arch(value: Optional[str]) -> Optional[str]:
-    """gfx arch named by an HSA_OVERRIDE_GFX_VERSION value, or None if unreadable. Kept in sync
-    with _hsa_override_gfx_arch in studio/install_python_stack.py and install.sh."""
+    """gfx arch named by an HSA_OVERRIDE_GFX_VERSION value, or None if unreadable."""
     if not value:
         return None
     # [0-9] rather than str.isdigit()/\d, both of which accept non-ASCII digits.
@@ -729,20 +728,10 @@ def _load_run_module():
 
 
 def _find_setup_script(repo_root: Optional[Path] = None) -> Optional[Path]:
-    """Find studio/setup.sh from any CWD. *repo_root* is the --local checkout
-    and its script must win, since the editable install removes the tree the installed one builds into."""
-    name = "setup.sh"
-    # No fallback: reaching for the installed copy's script is what this branch prevents.
-    if repo_root is not None:
-        s = repo_root / "studio" / name
-        return s if s.is_file() else None
-    s = _PACKAGE_ROOT / "studio" / name
-    if s.is_file():
-        return s
-    for pattern in (f"lib/python*/site-packages/studio/{name}",):
-        for match in (STUDIO_HOME / "unsloth_studio").glob(pattern):
-            return match
-    return None
+    """Locate the repository's only local installation entry."""
+    root = repo_root or _PACKAGE_ROOT
+    script = root / "install.sh"
+    return script if script.is_file() else None
 
 
 # Mirrored in studio/backend/run.py argparse and the backend denylist test; bump both.
@@ -3666,7 +3655,7 @@ _PS_PROXY_DEFAULTS_PRELUDE = (
 
 
 _UV_CACHE_BUCKETS = ("archive", "builds", "built-wheels", "wheels", "sdists")
-# Only the stores `uv pip install` creates (setup.sh runs nothing else); probing others discards
+# Only the stores `uv pip install` creates (install.sh runs nothing else); probing others discards
 # warm caches. Re-measure on a uv pin bump.
 _UV_PIP_STORES = (
     "archive",
@@ -3695,7 +3684,7 @@ def _uv_bucket_entry_name(cache_dir: Path, entry: Path) -> Optional[str]:
     """The name uv opens this entry as, or None if uv does not own it.
 
     On APFS or NTFS `Archive-V0` IS the directory uv writes at `archive-v0`, so a case-sensitive
-    match called a full cache cold while studio/setup.sh, which folds, called it warm, and the
+    match called a full cache cold while install.sh, which folds, called it warm, and the
     two then chose different caches. samefile rather than a write probe: only existing entries
     matter here, so the filesystem can be asked without creating anything."""
     if _uv_is_bucket_name(entry.name):
@@ -3776,7 +3765,7 @@ def _uv_default_cache_dir(cwd: Optional[Path] = None) -> Optional[Path]:
     except Exception:
         return _uv_platform_cache_dir()
     if result.returncode != 0:
-        # A malformed uv.toml beside the CALLER fails this, though setup.sh runs uv elsewhere.
+        # A malformed uv.toml beside the CALLER fails this, though install.sh runs uv elsewhere.
         return _uv_platform_cache_dir()
     lines = [line for line in (result.stdout or "").splitlines() if line.strip()]
     if not lines:
@@ -3941,14 +3930,14 @@ def _with_studio_uv_cache(env: Optional[dict], cwd: Optional[Path] = None) -> Op
         and _uv_cache_is_writable(default_cache)
     ):
         return {**(env or os.environ), "UV_CACHE_DIR": str(default_cache)}
-    # setup.sh skips its probe for inherited UV_CACHE_DIR, so probe here; never create the root, or setup's fail-fast on a typo is defeated.
+    # install.sh skips its probe for inherited UV_CACHE_DIR, so probe here; never create the root, or setup's fail-fast on a typo is defeated.
     if STUDIO_HOME.is_dir():
         try:
             studio_cache.mkdir(parents = True, exist_ok = True)
         except OSError:
             pass
         if not _uv_cache_is_writable(studio_cache):
-            # Explicitly absent: setup.sh's own probe wants the variable gone.
+            # Explicitly absent: install.sh's own probe wants the variable gone.
             unset = {**(env or os.environ)}
             unset.pop("UV_CACHE_DIR", None)
             return unset
@@ -3973,7 +3962,7 @@ def _with_studio_uv(env: Optional[dict]) -> Optional[dict]:
     out = {**(env if env is not None else os.environ)}
     if not (out.get("UV_PYTHON_INSTALL_DIR") or "").strip():
         out["UV_PYTHON_INSTALL_DIR"] = str(STUDIO_HOME / "python")
-    # astral's unmanaged mode: that directory, no profile or user PATH edit (setup.sh, the setup script).
+    # astral's unmanaged mode: that directory, no profile or user PATH edit (install.sh).
     if not any(
         (out.get(k) or "").strip()
         for k in ("UV_INSTALL_DIR", "UV_UNMANAGED_INSTALL", "XDG_BIN_HOME")
@@ -3987,25 +3976,12 @@ def _run_setup_script(*, verbose: bool = False, repo_root: Optional[Path] = None
         typer.echo("Error: Unsloth Studio install and repair require macOS arm64.", err = True)
         raise typer.Exit(1)
 
-    if repo_root is None and os.environ.get("STUDIO_PACKAGE_NAME", "unsloth") == "unsloth":
-        checkout = Path(__file__).resolve().parents[2]
-        if (
-            (checkout / "pyproject.toml").is_file()
-            and (checkout / "studio" / "setup.sh").is_file()
-            and (checkout / "studio" / "install_python_stack.py").is_file()
-        ):
-            repo_root = checkout
-            os.environ["STUDIO_LOCAL_INSTALL"] = "1"
-            os.environ["STUDIO_LOCAL_REPO"] = str(checkout)
-
     script = _find_setup_script(repo_root)
     if not script:
         if repo_root is not None:
-            typer.echo(f"Error: {repo_root} has no studio/setup.sh.", err = True)
-            typer.echo("  --local needs a complete checkout: the setup script builds", err = True)
-            typer.echo("  the frontend into the tree that is installed editable.", err = True)
+            typer.echo(f"Error: {repo_root} has no install.sh.", err = True)
         else:
-            typer.echo("Error: Could not find studio/setup.sh.")
+            typer.echo("Error: Could not find the local install.sh.")
         raise typer.Exit(1)
 
     env = {**os.environ, "UNSLOTH_VERBOSE": "1"} if verbose else None
@@ -4036,206 +4012,20 @@ def setup(
         _run_setup_script(verbose = verbose)
 
 
-def _fail_if_install_damaged(package_name: str = "unsloth") -> None:
-    """Fail on damage: pip sees intact metadata as satisfied, so it exits 0 yet fails at boot."""
-    managed_venv = _studio_stage.runtime_root(STUDIO_HOME) / "unsloth_studio"
-    if _studio_deps.running_outside_managed_venv((managed_venv,)):
-        # This CLI is not in the venv the update wrote, so its file list describes the wrong tree.
-        return
-    managed_names = (package_name, "unsloth-zoo")
-    managed_conflicts = _studio_deps.installed_metadata_conflicts(names = managed_names)
-    if managed_conflicts:
-        typer.echo("", err = True)
-        typer.echo("Update finished, but Unsloth package metadata is inconsistent:", err = True)
-        for entry in managed_conflicts:
-            typer.echo(f"  {entry}", err = True)
-        typer.echo("", err = True)
-        typer.echo("The file check cannot safely choose between these records.", err = True)
-        typer.echo("The installer could not repair its managed package metadata.", err = True)
-        typer.echo(
-            "Recreate the managed environment before running the Unsloth installer again.", err = True
-        )
-        typer.echo("", err = True)
-        typer.echo(
-            "To update anyway without this check: unsloth studio update --no-verify", err = True
-        )
-        raise typer.Exit(code = 1)
-    other_conflicts = _studio_deps.installed_metadata_conflicts(exclude_names = managed_names)
-    if other_conflicts:
-        typer.echo("", err = True)
-        typer.echo("Warning: some other packages have duplicate metadata:", err = True)
-        for entry in other_conflicts:
-            typer.echo(f"  {entry}", err = True)
-        typer.echo("", err = True)
-        typer.echo("Unsloth skipped file verification for these packages.", err = True)
-        typer.echo(
-            "Reinstall the intended version from its original package source, or use a clean environment.",
-            err = True,
-        )
-    damaged = _studio_deps.damaged_installed_files()
-    if not damaged:
-        return
-    typer.echo("", err = True)
-    typer.echo("Update finished, but some installed files are damaged:", err = True)
-    for entry in damaged:
-        typer.echo(f"  {entry}", err = True)
-    typer.echo("", err = True)
-    typer.echo("An update cannot repair these. pip sees intact package metadata and", err = True)
-    typer.echo("reinstalls nothing, so Unsloth will keep failing to start. Reinstall", err = True)
-    typer.echo("over the top:", err = True)
-    # Carry the custom root and the recorded install mode, or the reinstall builds a fresh ~/.unsloth/studio and pulls the whole PyTorch stack. No root argument: recorded_no_torch reads the VENV.
-    no_torch = False
-    rocm_requested = False
-    try:
-        _manifest = _studio_deps.load_install_manifest_module()
-        no_torch = _manifest is not None and _manifest.recorded_no_torch() is True
-        rocm_requested = (
-            _manifest is not None
-            and getattr(_manifest, "recorded_rocm_torch_requested", lambda: False)() is True
-        )
-    except Exception:
-        no_torch = False
-    # The assignments go before `sh`, not before `curl`: that is the form install.sh documents.
-    env = ""
-    if _STUDIO_HOME_IS_CUSTOM:
-        env = f"UNSLOTH_STUDIO_HOME={shlex.quote(str(STUDIO_HOME))} "
-    if no_torch:
-        env += "UNSLOTH_NO_TORCH=1 "
-    elif rocm_requested:
-        env += "UNSLOTH_FORCE_ROCM_TORCH=1 "
-    typer.echo(f"  curl -fsSL https://unsloth.ai/install.sh | {env}sh", err = True)
-    typer.echo("", err = True)
-    # The installer installs only the current requirement sets, so a leftover package is not repaired by the command above.
-    typer.echo("If a package above is still listed after that, the installer does not", err = True)
-    typer.echo("manage it. Repair it directly, or remove it if nothing needs it:", err = True)
-    # --no-deps, or --force-reinstall could swap the installed CUDA/ROCm torch build; <package>==<version>, or it upgrades the orphan its consumers pinned.
-    _spec = "<package>==<installed version>"
-    _py = shlex.quote(str(Path(sys.executable)))
-    typer.echo(f"  {_py} -m pip install --force-reinstall --no-deps {_spec}", err = True)
-    typer.echo("", err = True)
-    typer.echo("To update anyway without this check: unsloth studio update --no-verify", err = True)
-    raise typer.Exit(code = 1)
-
-
 @studio_app.command()
 def update(
-    local: bool = typer.Option(False, "--local", help = "Force an install from the local repo"),
-    package: str = typer.Option(
-        "unsloth", "--package", help = "Package name to install/update (for testing)"
-    ),
     verbose: bool = typer.Option(
         False,
         "--verbose",
         "-v",
         help = "Full pip/build output during update for troubleshooting.",
     ),
-    verify: bool = typer.Option(
-        True,
-        "--verify/--no-verify",
-        help = "After updating, scan installed files for damage an update cannot repair.",
-    ),
-    stage: bool = typer.Option(
-        False,
-        "--stage",
-        hidden = True,
-        help = "Accepted for 805-807 desktop shells, which get a refusal. Background staging is gone.",
-    ),
 ):
     """Update Unsloth Studio dependencies and rebuild."""
-    # Re-export UNSLOTH_STUDIO_HOME so the refresh subprocess resolves the same install root.
-    _ensure_studio_env_exported()
-    # `is True`, not truthiness: an in-process caller that omits it gets a truthy OptionInfo sentinel.
-    if stage is True:
-        _refuse_staged_update()
-        return
-    staging = _studio_stage.is_staging()
-    # Do not inherit SKIP_STUDIO_BASE from a parent the installer session.
-    os.environ.pop("SKIP_STUDIO_BASE", None)
-    os.environ["STUDIO_PACKAGE_NAME"] = package
-    repo_root: Optional[Path] = None
-    if local:
-        os.environ["STUDIO_LOCAL_INSTALL"] = "1"
-        # Explicit repo root: __file__ holds only from a checkout, and once unsloth is installed non-editably parents[2] IS site-packages, which uv rejects.
-        _explicit = (os.environ.get("STUDIO_LOCAL_REPO") or "").strip()
-        repo_root = (
-            Path(_explicit).expanduser().resolve()
-            if _explicit
-            else Path(__file__).resolve().parents[2]
-        )
-        if not (repo_root / "pyproject.toml").is_file():
-            typer.echo("Error: --local needs an Unsloth checkout to install from.", err = True)
-            typer.echo(f"  no pyproject.toml under: {repo_root}", err = True)
-            typer.echo("  This CLI is running from an installed copy, not a source tree.", err = True)
-            typer.echo("", err = True)
-            typer.echo("  Point at a checkout:", err = True)
-            typer.echo(
-                "    STUDIO_LOCAL_REPO=/path/to/unsloth unsloth studio update --local",
-                err = True,
-            )
-            typer.echo("  Or update from PyPI:", err = True)
-            typer.echo("    unsloth studio update", err = True)
-            raise typer.Exit(2)
-        os.environ["STUDIO_LOCAL_REPO"] = str(repo_root)
-    else:
-        os.environ["STUDIO_LOCAL_INSTALL"] = "0"
-        os.environ.pop("STUDIO_LOCAL_REPO", None)
     runtime_gate_handoff = _studio_runtime_gate.consume_runtime_gate_handoff()
-    with _studio_runtime_launch_guard(inherited = runtime_gate_handoff or staging):
-        if not staging:
-            _studio_runtime_gate.ensure_managed_environment_is_idle(STUDIO_HOME)
-        _run_setup_script(verbose = verbose, repo_root = repo_root)
-        if verify:
-            _fail_if_install_damaged(package)
-
-
-def _discard_orphaned_stage() -> None:
-    """Take a leftover `.update-stage` out of an 805-807 shell's way: they map any stage directory
-    to `stage` and re-spawn `--stage` forever. Renamed before deleting."""
-    stage = STUDIO_HOME / _studio_stage.STAGE_DIR_NAME
-    if not os.path.lexists(stage):
-        return
-    aside = STUDIO_HOME / f".update-rollback-stage-{os.getpid()}"
-    try:
-        os.replace(stage, aside)
-    except OSError:
-        shutil.rmtree(stage, ignore_errors = True)
-    else:
-        shutil.rmtree(aside, ignore_errors = True)
-
-
-def _refuse_staged_update() -> None:
-    """Fail fast for a 805-807 desktop shell asking this wheel to stage.
-
-    The `.update-failed.json` marker is what makes their reconciler skip the same version.
-    backend_version is a plain String there, so a failed lookup is spelled out rather than null;
-    shell_version is an Option<String> and stays null. Nothing here touches the environment.
-    """
-    from importlib.metadata import version as package_version
-
-    try:
-        backend_version = package_version("unsloth")
-    except Exception:
-        backend_version = "unknown"
-    if not isinstance(backend_version, str) or not backend_version:
-        backend_version = "unknown"
-    shell_version = (os.environ.get(_studio_stage.SHELL_VERSION_ENV) or "").strip() or None
-    _discard_orphaned_stage()
-    marker = STUDIO_HOME / ".update-failed.json"
-    payload = (
-        json.dumps({"backend_version": backend_version, "shell_version": shell_version}, indent = 2)
-        + "\n"
-    )
-    try:
-        marker.parent.mkdir(parents = True, exist_ok = True)
-        temporary = marker.with_name(marker.name + f".{os.getpid()}.tmp")
-        temporary.write_text(payload, encoding = "utf-8")
-        os.replace(temporary, marker)
-    except OSError:
-        # A refusal the desktop can act on matters more than the marker.
-        pass
-    # stdout, not stderr: update.rs promotes a [TAURI:ERROR] line off the child's stdout.
-    typer.echo("[TAURI:ERROR] background staging is no longer supported; run the standard update")
-    raise typer.Exit(1)
+    with _studio_runtime_launch_guard(inherited = runtime_gate_handoff):
+        _studio_runtime_gate.ensure_managed_environment_is_idle(STUDIO_HOME)
+        _run_setup_script(verbose = verbose)
 
 
 def _managed_llama_runtime_is_the_active_one() -> bool:
@@ -4298,7 +4088,7 @@ def _llama_runtime_to_grade() -> Optional[Path]:
             expanded_user_path(override), _managed_llama_dir_ignoring_the_override()
         )
     if override and not managed_override:
-        # Only a folder holding a server stops discovery. Not graded: setup.sh / the setup script never read
+        # Only a folder holding a server stops discovery. install.sh does not manage llama.cpp runtimes.
         # UNSLOTH_LLAMA_CPP_PATH, so a repair would loop. expanded_user_path: expanduser can raise.
         if _layout_stops_discovery(llama_server_candidates(expanded_user_path(override))):
             return None
@@ -4448,8 +4238,7 @@ def verify_install(
 ):
     """Check that the Unsloth Studio dependency install completed.
 
-    Exits 0 when complete, 1 otherwise. setup.sh / the setup script use the exit code
-    to decide whether the "already up to date" fast path may be taken.
+    Exits 0 when complete, 1 otherwise.
 
     Scans the installed files too, unlike `desktop-capabilities`: nothing times
     this one out.
