@@ -52,15 +52,12 @@ Download from [Unsloth](https://unsloth.ai/download) or [GitHub Releases](https:
 
 Or if you prefer to install manually:
 
-#### macOS, Linux, WSL:
+#### macOS (Apple Silicon):
 ```bash
 curl -fsSL https://unsloth.ai/install.sh | sh
 ```
 
-#### Windows:
-```powershell
-irm https://unsloth.ai/install.ps1 | iex
-```
+The Studio installer requires macOS arm64. Windows, Linux and WSL are not supported by this installer.
 #### Docker:
 
 The [Unsloth Docker image](https://hub.docker.com/r/unsloth/unsloth) `unsloth/unsloth` is available on Docker. [Read guide.](https://unsloth.ai/docs/get-started/install/docker)
@@ -302,7 +299,7 @@ Read our [guide](https://unsloth.ai/docs/get-started/fine-tuning-llms-guide). Ad
 ## 📥 Advanced Installation
 The below advanced instructions are for Unsloth Studio. For Unsloth Core advanced installation, [view our docs](https://unsloth.ai/docs/get-started/install/pip-install#advanced-pip-installation).
 
-#### Developer / Nightly / Experimental installs: macOS, Linux, WSL:
+#### Developer / Nightly / Experimental installs: macOS Apple Silicon:
 The developer install builds from the `main` branch, which is the latest (nightly) source.
 ```bash
 git clone https://github.com/unslothai/unsloth
@@ -322,67 +319,14 @@ cd unsloth && git pull
 unsloth studio -p 8888
 ```
 
-#### Developer / Nightly / Experimental installs: Windows PowerShell:
-The developer install builds from the `main` branch, which is the latest (nightly) source.
-```powershell
-git clone https://github.com/unslothai/unsloth.git
-cd unsloth
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\install.ps1 --local
-unsloth studio -p 8888
-```
-To install into an isolated location, set `UNSLOTH_STUDIO_HOME`:
-```powershell
-$env:UNSLOTH_STUDIO_HOME="$PWD\.studio"; .\install.ps1 --local
-$env:UNSLOTH_STUDIO_HOME="$PWD\.studio"; unsloth studio -p 8888
-```
-Then to update:
-```powershell
-cd unsloth; git pull
-.\install.ps1 --local
-unsloth studio -p 8888
-```
-
 #### Advanced launch options
-
-Installer options are environment variables. Set them in front of the install command, for example to skip PyTorch:
-```bash
-curl -fsSL https://unsloth.ai/install.sh | UNSLOTH_NO_TORCH=1 sh
-```
-```powershell
-$env:UNSLOTH_NO_TORCH=1; irm https://unsloth.ai/install.ps1 | iex
-```
-In PowerShell, quote text values, e.g. `$env:UNSLOTH_STUDIO_HOME='C:\path'`.
 
 | Variable | Effect |
 | --- | --- |
-| `UNSLOTH_NO_TORCH=1` | Skip PyTorch. Chat only mode: GGUF models, plus MLX models on Apple Silicon. |
-| `UNSLOTH_LLAMA_CPP_BACKEND=vulkan` | Pick the `llama.cpp` build for GGUF chat: `vulkan`, `cpu`, `cuda`, `rocm` or `auto`. PyTorch is chosen separately. |
-| `UNSLOTH_RDNA4_VULKAN=0` | Keep the ROCm `llama.cpp` build on a Linux AMD RDNA 4 GPU with 24 GB or more (Radeon AI PRO R9700), which otherwise gets the faster decoding Vulkan build. `=1` also moves 16 GB RDNA 4 cards to Vulkan. |
 | `UNSLOTH_PYTHON=3.12` | Pin the Python version. |
-| `UNSLOTH_STUDIO_HOME=/abs/path` | Install to a custom location (`C:\path` on Windows). |
-| `UNSLOTH_SKIP_AUTOSTART=1` | Skip the post-install prompt that starts Unsloth, for automated installs: `curl -fsSL https://unsloth.ai/install.sh \| UNSLOTH_SKIP_AUTOSTART=1 sh` or `$env:UNSLOTH_SKIP_AUTOSTART=1; irm https://unsloth.ai/install.ps1 \| iex`. |
+| `UNSLOTH_STUDIO_HOME=/abs/path` | Install to a custom location. |
 
 Cap Unsloth's native CPU thread pools on high-core hosts at launch: `UNSLOTH_CPU_THREADS=8 unsloth studio -p 8888`.
-
-<details>
-<summary>More installer options: PyTorch index, uv cache, rollback, npm mirror, audio.cpp</summary>
-
-| Variable | Local flag | Effect |
-| --- | --- | --- |
-| `UNSLOTH_TORCH_INDEX_FAMILY=cpu` | | Set the PyTorch index family, e.g. `cpu` or `rocm7.2`. |
-| `UNSLOTH_ISOLATE_UV_CACHE=1` | `--isolated-uv-cache` | Keep the package cache under the Studio directory instead of reusing an existing uv cache. Slower first download; an explicit `UV_CACHE_DIR` still wins. |
-| `UNSLOTH_INSTALL_NO_ROLLBACK=1` | `--no-rollback` | Discard the previous environment immediately on reinstall. Needs disk room for one environment instead of two, but a failed install cannot be undone. |
-| `UNSLOTH_NPM_REGISTRY=https://...` | | Point the frontend build at a corporate npm mirror or proxy (`./install.sh --local`). |
-
-Local flags go after `--local`, e.g. `./install.sh --local --no-rollback` or `.\install.ps1 --local --no-rollback`.
-
-Setup also installs [audio.cpp](https://github.com/0xShug0/audio.cpp) (prebuilt by [unslothai/audio.cpp](https://github.com/unslothai/audio.cpp)) for the speech, music and speech-to-text models on the Audio page, in Voice settings and behind `/v1/audio/*`. It is optional and never blocks setup:
-- `UNSLOTH_SKIP_AUDIO_CPP_INSTALL=1` skips it.
-- `UNSLOTH_AUDIO_CPP_ACCELERATOR=cpu` (or `cuda`, `vulkan`, `metal`) picks the bundle instead of auto-detecting.
-- `AUDIOCPP_SERVER_PATH=/path/to/audiocpp_server` uses your own build.
-
-</details>
 
 #### Uninstall
 

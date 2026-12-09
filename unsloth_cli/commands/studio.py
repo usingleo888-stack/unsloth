@@ -729,9 +729,9 @@ def _load_run_module():
 
 
 def _find_setup_script(repo_root: Optional[Path] = None) -> Optional[Path]:
-    """Find studio/setup.sh or studio/setup.ps1, from any CWD. *repo_root* is the --local checkout
+    """Find studio/setup.sh from any CWD. *repo_root* is the --local checkout
     and its script must win, since the editable install removes the tree the installed one builds into."""
-    name = "setup.ps1" if platform.system() == "Windows" else "setup.sh"
+    name = "setup.sh"
     # No fallback: reaching for the installed copy's script is what this branch prevents.
     if repo_root is not None:
         s = repo_root / "studio" / name
@@ -4012,65 +4012,25 @@ def _with_studio_uv(env: Optional[dict]) -> Optional[dict]:
 
 
 def _run_setup_script(*, verbose: bool = False, repo_root: Optional[Path] = None) -> None:
+    if platform.system() != "Darwin" or platform.machine() != "arm64":
+        typer.echo("Error: Unsloth Studio install and repair require macOS arm64.", err = True)
+        raise typer.Exit(1)
+
     script = _find_setup_script(repo_root)
     if not script:
         if repo_root is not None:
-            name = "setup.ps1" if platform.system() == "Windows" else "setup.sh"
-            typer.echo(f"Error: {repo_root} has no studio/{name}.", err = True)
+            typer.echo(f"Error: {repo_root} has no studio/setup.sh.", err = True)
             typer.echo("  --local needs a complete checkout: the setup script builds", err = True)
             typer.echo("  the frontend into the tree that is installed editable.", err = True)
         else:
-            typer.echo("Error: Could not find setup script (setup.sh / setup.ps1).")
+            typer.echo("Error: Could not find studio/setup.sh.")
         raise typer.Exit(1)
 
     env = {**os.environ, "UNSLOTH_VERBOSE": "1"} if verbose else None
-    # Where setup runs uv from: setup.sh cds into its own directory, setup.ps1 keeps this cwd.
-    setup_cwd = None if platform.system() == "Windows" else script.parent
-    env = _with_studio_uv_cache(env, cwd = setup_cwd)
+    env = _with_studio_uv_cache(env, cwd = script.parent)
     env = _with_studio_uv(env)
-    # Saves setup.ps1 the process walk. A HINT, not a promise: only the desktop spawn guarantees
-    # the managed venv's python, while a pip install, a checkout or a staged run puts an
-    # interpreter here that is nowhere near $VenvDir. Get-SetupHostInterpreterInVenv tests
-    # containment itself, so presence of this name is never proof setup runs from the venv.
-    env = {**(env or os.environ), "UNSLOTH_SETUP_HOST_PYTHON": sys.executable}
-
-    if platform.system() == "Windows":
-        # Resolved, not bare: PATH is not trusted here (#9440) and the Popen below has no OSError handler.
-        powershell = _studio_runtime_gate.resolve_windows_powershell()
-        powershell_args = [powershell]
-        # PRESENCE, not truthiness: install.ps1 sets this to "{}" when it found no proxy, and reloading the profiles it discarded would undo that.
-        if os.environ.get("_UNSLOTH_PS_PROXY_DEFAULTS") is None:
-            probed = _probe_profile_proxy_defaults(_profile_probe_hosts() or [powershell])
-            if probed:
-                env = {**(env or os.environ), "_UNSLOTH_PS_PROXY_DEFAULTS": probed}
-        # -NoProfile unconditionally: install.ps1 hands off from a tty console, and a profile aliasing uv or python would break setup.ps1.
-        powershell_args.append("-NoProfile")
-        if _should_hide_windows_subprocesses():
-            # Match install.rs: avoid the Hidden/Bypass detection pair; CREATE_NO_WINDOW below already hides the console.
-            powershell_args.extend(["-NoLogo", "-NonInteractive"])
-        # -Command + `*>&1` (not -File) so setup.ps1's Write-Host output merges into stdout; -File drops it when stdout is a pipe. Single quotes are doubled for paths with apostrophes.
-        script_pwsh_literal = str(script).replace("'", "''")
-        powershell_args.extend(
-            [
-                "-ExecutionPolicy",
-                "Bypass",
-                "-Command",
-                f"{_PS_PROXY_DEFAULTS_PRELUDE}& '{script_pwsh_literal}' *>&1",
-            ]
-        )
-        # Popen defaults to close_fds=True on Windows, so with CREATE_NO_WINDOW the child has no console and Write-Host writes to nothing.
-        process = subprocess.Popen(
-            powershell_args,
-            env = env,
-            stdin = _stream_for_subprocess(sys.stdin),
-            stdout = _stream_for_subprocess(sys.stdout),
-            stderr = _stream_for_subprocess(sys.stderr),
-            **_windows_hidden_subprocess_kwargs(),
-        )
-        returncode = _wait_for_windows_setup_process(process)
-    else:
-        result = subprocess.run(["bash", str(script)], env = env)
-        returncode = result.returncode
+    result = subprocess.run(["bash", str(script)], env = env)
+    returncode = result.returncode
 
     if returncode != 0:
         raise typer.Exit(returncode)
