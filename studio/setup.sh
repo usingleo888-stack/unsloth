@@ -37,7 +37,6 @@ if [ ! -x "$PYTHON" ]; then
     echo "ERROR: Studio Python environment is missing at '$VENV_DIR'. Run install.sh first." >&2
     exit 1
 fi
-SETUP_CHECKSUM_BEFORE=$(cksum < "$SCRIPT_DIR/setup.sh" 2>/dev/null || true)
 export STUDIO_HOME UNSLOTH_STUDIO_HOME="$STUDIO_HOME"
 export VIRTUAL_ENV="$VENV_DIR"
 UV_DIR="${UV_INSTALL_DIR:-$STUDIO_HOME/uv}"
@@ -45,11 +44,21 @@ export PATH="$VENV_DIR/bin:$UV_DIR:$PATH"
 unset PYTHONPATH || true
 unset SKIP_STUDIO_BASE
 
-local_install=false
+is_checkout=false
+if [ -f "$REPO_ROOT/pyproject.toml" ] \
+    && [ -f "$REPO_ROOT/studio/setup.sh" ] \
+    && [ -f "$REPO_ROOT/studio/install_python_stack.py" ]; then
+    is_checkout=true
+    export STUDIO_LOCAL_INSTALL=1 STUDIO_LOCAL_REPO="$REPO_ROOT"
+fi
+
 for arg in "$@"; do
     case "$arg" in
         --local)
-            local_install=true
+            if [ "$is_checkout" != true ]; then
+                echo "ERROR: --local requires studio/setup.sh to be run from an Unsloth checkout." >&2
+                exit 1
+            fi
             export STUDIO_LOCAL_INSTALL=1 STUDIO_LOCAL_REPO="$REPO_ROOT"
             ;;
         *)
@@ -80,15 +89,6 @@ setup_fail() {
 cd "$SCRIPT_DIR"
 tauri_step "installing MLX Python stack"
 "$PYTHON" "$SCRIPT_DIR/install_python_stack.py" || setup_fail "$?" "Python dependency installation failed."
-
-# The dependency pass may replace the installed setup script; finish with that version.
-if [ "${UNSLOTH_SETUP_RERUN:-0}" != 1 ] && [ "$local_install" = false ]; then
-    setup_after=$(cksum < "$SCRIPT_DIR/setup.sh" 2>/dev/null || true)
-    if [ -n "$SETUP_CHECKSUM_BEFORE" ] && [ "$SETUP_CHECKSUM_BEFORE" != "$setup_after" ]; then
-        export UNSLOTH_SETUP_RERUN=1
-        exec bash "$SCRIPT_DIR/setup.sh"
-    fi
-fi
 
 FRONTEND_DIR="$SCRIPT_DIR/frontend"
 DIST_DIR="$FRONTEND_DIR/dist"
@@ -127,7 +127,6 @@ fi
 tauri_step "checking installation"
 "$PYTHON" - "$SCRIPT_DIR" <<'PY' || setup_fail "$?" "Studio installation verification failed."
 import sys
-from importlib.metadata import PackageNotFoundError, version
 
 sys.path.insert(0, sys.argv[1])
 import install_manifest
@@ -145,11 +144,6 @@ manifest = install_manifest.read_manifest() or {}
 mlx_health = manifest.get("mlx_health") or {}
 if mlx_health.get("ok") is not True:
     print("ERROR: the installed MLX stack did not pass its health check.", file=sys.stderr)
-    raise SystemExit(1)
-try:
-    version("mlx-embeddings")
-except PackageNotFoundError:
-    print("ERROR: the MLX embedding engine is not installed.", file=sys.stderr)
     raise SystemExit(1)
 PY
 

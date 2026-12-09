@@ -61,13 +61,17 @@ _unsloth_main() {
     STUDIO_HOME=$(CDPATH= cd -P "$override" && pwd -P)
     export STUDIO_HOME UNSLOTH_STUDIO_HOME="$STUDIO_HOME"
 
-    script_dir=""
+    script_dir=$(CDPATH= cd -P "$(dirname "$0")" 2>/dev/null && pwd -P) || script_dir=""
+    if [ -n "$script_dir" ] \
+        && [ -f "$script_dir/pyproject.toml" ] \
+        && [ -f "$script_dir/studio/setup.sh" ] \
+        && [ -f "$script_dir/studio/install_python_stack.py" ]; then
+        local_install=true
+    elif [ "$local_install" = true ]; then
+        echo "ERROR: --local requires install.sh to be run from an Unsloth checkout." >&2
+        exit 1
+    fi
     if [ "$local_install" = true ]; then
-        script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd -P)
-        if [ ! -f "$script_dir/pyproject.toml" ] || [ ! -f "$script_dir/studio/setup.sh" ]; then
-            echo "ERROR: --local requires install.sh to be run from an Unsloth checkout." >&2
-            exit 1
-        fi
         export STUDIO_LOCAL_INSTALL=1 STUDIO_LOCAL_REPO="$script_dir"
     else
         export STUDIO_LOCAL_INSTALL=0

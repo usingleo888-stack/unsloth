@@ -301,21 +301,22 @@ The below advanced instructions are for Unsloth Studio. For Unsloth Core advance
 
 #### Developer / Nightly / Experimental installs: macOS Apple Silicon:
 The developer install builds from the `main` branch, which is the latest (nightly) source.
+When run from a checkout, `install.sh` uses that checkout directly.
 ```bash
 git clone https://github.com/unslothai/unsloth
 cd unsloth
-./install.sh --local
+./install.sh
 unsloth studio -p 8888
 ```
 To install into an isolated location, set `UNSLOTH_STUDIO_HOME`:
 ```bash
-UNSLOTH_STUDIO_HOME="$PWD/.studio" ./install.sh --local
+UNSLOTH_STUDIO_HOME="$PWD/.studio" ./install.sh
 UNSLOTH_STUDIO_HOME="$PWD/.studio" unsloth studio -p 8888
 ```
 Then to update:
 ```bash
 cd unsloth && git pull
-./install.sh --local
+./install.sh
 unsloth studio -p 8888
 ```
 

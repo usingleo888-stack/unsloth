@@ -4016,6 +4016,17 @@ def _run_setup_script(*, verbose: bool = False, repo_root: Optional[Path] = None
         typer.echo("Error: Unsloth Studio install and repair require macOS arm64.", err = True)
         raise typer.Exit(1)
 
+    if repo_root is None and os.environ.get("STUDIO_PACKAGE_NAME", "unsloth") == "unsloth":
+        checkout = Path(__file__).resolve().parents[2]
+        if (
+            (checkout / "pyproject.toml").is_file()
+            and (checkout / "studio" / "setup.sh").is_file()
+            and (checkout / "studio" / "install_python_stack.py").is_file()
+        ):
+            repo_root = checkout
+            os.environ["STUDIO_LOCAL_INSTALL"] = "1"
+            os.environ["STUDIO_LOCAL_REPO"] = str(checkout)
+
     script = _find_setup_script(repo_root)
     if not script:
         if repo_root is not None:
@@ -4372,7 +4383,7 @@ def _fail_if_install_damaged(package_name: str = "unsloth") -> None:
 
 @studio_app.command()
 def update(
-    local: bool = typer.Option(False, "--local", help = "Install from local repo instead of PyPI"),
+    local: bool = typer.Option(False, "--local", help = "Force an install from the local repo"),
     package: str = typer.Option(
         "unsloth", "--package", help = "Package name to install/update (for testing)"
     ),
