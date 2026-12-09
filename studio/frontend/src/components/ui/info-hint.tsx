@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/tooltip";
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useT } from "@/i18n";
 
 // WebKit re-checks a :has() style over the whole document per keystroke, so the hint marks itself.
 const FIELD_ROW = ":is(.diffusion-surface, .hint-on-hover) *";
@@ -49,6 +50,7 @@ export function InfoHint({
   /** Hover only, so a click cannot leave it open; pair it with sr-only text. */
   hoverOnly?: boolean;
 }) {
+  const t = useT();
   const [hovered, setHovered] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   useNearFocus(button);
@@ -63,7 +65,7 @@ export function InfoHint({
           onPointerLeave={hoverOnly ? () => setHovered(false) : undefined}
           type="button"
           data-slot="info-hint"
-          aria-label="More info"
+          aria-label={t("common.moreInfoLabel")}
           className="inline-flex size-3 shrink-0 cursor-help items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:text-[#383835] dark:hover:text-[#e8e8e8] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <HugeiconsIcon

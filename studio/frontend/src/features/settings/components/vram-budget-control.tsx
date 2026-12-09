@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InfoHint } from "@/components/ui/info-hint";
 import { usePlatformStore } from "@/config/env";
+import { translate, useT } from "@/i18n";
 // eslint-disable-next-line no-restricted-imports -- leaf import; the UI barrels would cycle.
 import { AdvancedGpuSlider } from "@/features/model-picker/components/advanced-gpu-slider";
 // eslint-disable-next-line no-restricted-imports -- Pure conversions; avoid the model-picker UI barrel.
@@ -29,6 +30,7 @@ export function VramBudgetControl({
   modelLoading = false,
   image = false,
 }: { modelLoading?: boolean; image?: boolean }) {
+  const t = useT();
   // macOS sizes Metal from _APPLE_UNIFIED_MEMORY_FRACTION and ignores this budget.
   const isMac = usePlatformStore((s) => s.deviceType === "mac");
   const [settings, setSettings] = useState<VramBudgetSettings | null>(null);
@@ -102,7 +104,9 @@ export function VramBudgetControl({
       }
       flushVramBudgetSave()?.catch((error: unknown) => {
         toast.error(
-          error instanceof Error ? error.message : "Failed to save VRAM budget",
+          error instanceof Error
+            ? error.message
+            : translate("chatRunSettings.modelConfig.saveVramBudgetFailed"),
         );
       });
     },
@@ -133,7 +137,7 @@ export function VramBudgetControl({
         toast.error(
           error instanceof Error
             ? error.message
-            : "Failed to reset VRAM budget",
+            : t("chatRunSettings.modelConfig.vramResetFailed"),
         );
       });
   };
@@ -154,7 +158,7 @@ export function VramBudgetControl({
           toast.error(
             error instanceof Error
               ? error.message
-              : "Failed to save VRAM budget",
+              : t("chatRunSettings.modelConfig.saveVramBudgetFailed"),
           );
         });
     }, 400);
@@ -163,7 +167,7 @@ export function VramBudgetControl({
   return (
     <div className="space-y-1">
       <AdvancedGpuSlider
-        label="VRAM Budget"
+        label={t("chatRunSettings.modelConfig.sidebarVramBudget")}
         value={percent}
         min={vramFractionToPercent(settings.minFraction)}
         max={vramFractionToPercent(settings.maxFraction)}
@@ -175,21 +179,19 @@ export function VramBudgetControl({
         info={
           <div className="flex flex-col gap-1.5">
             <div>
-              Shared across models. Changes apply on the next model load.
-              Default {defaultPercent}%.
+              {t("chatRunSettings.modelConfig.vramBudgetSharedHint", {
+                percent: defaultPercent,
+              })}
             </div>
             <div>
-              Sets how much GPU memory Unsloth may use. Each engine also
-              reserves memory for running the model, so 100% does not guarantee
-              full GPU residency.
+              {t("chatRunSettings.modelConfig.vramBudgetMeaningHint")}
             </div>
           </div>
         }
       />
       {image && (
         <p className="text-ui-11 text-muted-foreground">
-          Shared across models. Applies on the next load or Reapply. Image
-          models keep additional memory headroom.
+          {t("chatRunSettings.modelConfig.vramBudgetImageHint")}
         </p>
       )}
       {shownPercent !== defaultPercent && (
@@ -198,12 +200,12 @@ export function VramBudgetControl({
           className="flex items-center gap-1 text-ui-11 text-muted-foreground"
         >
           {shownPercent > defaultPercent
-            ? "Above default: may run out of memory."
-            : "Below default: may run slower."}
+            ? t("chatRunSettings.modelConfig.vramAboveDefault")
+            : t("chatRunSettings.modelConfig.vramBelowDefault")}
           <InfoHint>
             {shownPercent > defaultPercent
-              ? "Above the default leaves less headroom and may cause an out-of-memory error."
-              : "Below the default leaves more memory free, but may offload more of the model to CPU and slow generation."}
+              ? t("chatRunSettings.modelConfig.vramAboveDefaultHint")
+              : t("chatRunSettings.modelConfig.vramBelowDefaultHint")}
           </InfoHint>
         </p>
       )}
@@ -214,13 +216,12 @@ export function VramBudgetControl({
           onClick={resetBudget}
           className="text-ui-11 text-muted-foreground underline underline-offset-2 hover:text-foreground"
         >
-          Reset to the server default
+          {t("chatRunSettings.modelConfig.vramReset")}
         </button>
       )}
       {settings.reloadRequired && (
         <p className="text-ui-11 text-muted-foreground">
-          The loaded model was sized with a different budget. Reload it to apply
-          this one.
+          {t("chatRunSettings.modelConfig.vramReloadRequired")}
         </p>
       )}
     </div>

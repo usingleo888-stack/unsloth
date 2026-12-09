@@ -29,6 +29,7 @@ import {
   classifyMediaGgufFit,
   type curatedArtifactFit,
 } from "./model-catalog.ts";
+import type { InterpolationValues, TranslationKey } from "@/i18n";
 
 export {
   cachedRepoIsMlx,
@@ -568,6 +569,10 @@ export function curatedBudgetText(
   est: number,
   gpuGb: number,
   budget: CuratedBudget,
+  t?: (
+    key: TranslationKey,
+    values?: InterpolationValues,
+  ) => string,
 ): string {
   const shownBudget = Number(budget.allowanceGb.toFixed(1));
   const wholeReadsOver = est > shownBudget;
@@ -577,13 +582,25 @@ export function curatedBudgetText(
   const budgetGb = wholeReadsOver
     ? shownBudget.toFixed(1)
     : (Math.floor(budget.allowanceGb * 10 + 1e-9) / 10).toFixed(1);
-  const of =
-    budget.device === "GPU + RAM"
-      ? `${Number(budget.deviceGb.toFixed(2))}GB combined GPU and available RAM`
+  const deviceSize = Number(budget.deviceGb.toFixed(2));
+  const of = t
+    ? budget.device === "GPU + RAM"
+      ? t("chatPicker.curatedGpuAndRam", { size: deviceSize })
       : budget.device === "RAM"
-      ? `${Number(budget.deviceGb.toFixed(2))}GB available RAM`
-      : `a ${gpuGb}GB GPU`;
-  return `Needs ~${needGb}GB for weights (budget: ~${budgetGb}GB, 70% of ${of})`;
+        ? t("chatPicker.curatedAvailableRam", { size: deviceSize })
+        : t("chatPicker.curatedGpu", { size: gpuGb })
+    : budget.device === "GPU + RAM"
+      ? `${deviceSize}GB combined GPU and available RAM`
+      : budget.device === "RAM"
+        ? `${deviceSize}GB available RAM`
+        : `a ${gpuGb}GB GPU`;
+  return t
+    ? t("chatPicker.curatedMemoryBudget", {
+        required: needGb,
+        budget: budgetGb,
+        device: of,
+      })
+    : `Needs ~${needGb}GB for weights (budget: ~${budgetGb}GB, 70% of ${of})`;
 }
 
 export function recommendedEmptyState({

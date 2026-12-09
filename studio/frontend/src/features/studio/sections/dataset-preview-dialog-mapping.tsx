@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { useT } from "@/i18n";
+import { type TranslationKey, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
   Alert02Icon,
@@ -20,20 +20,25 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-const ROLE_LABELS: Record<string, string> = {
-  system: "System",
-  user: "User",
-  assistant: "Assistant",
-  human: "Human",
-  gpt: "GPT",
-  instruction: "Instruction",
-  input: "Input",
-  output: "Output",
-  image: "Image",
-  text: "Text",
-  audio: "Audio",
-  speaker_id: "Speaker ID",
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  system: "studio.dataset.roles.system",
+  user: "studio.dataset.roles.user",
+  assistant: "studio.dataset.roles.assistant",
+  human: "studio.dataset.roles.human",
+  gpt: "studio.dataset.roles.gpt",
+  instruction: "studio.dataset.roles.instruction",
+  input: "studio.dataset.roles.input",
+  output: "studio.dataset.roles.output",
+  image: "studio.dataset.roles.image",
+  text: "studio.dataset.roles.text",
+  audio: "studio.dataset.roles.audio",
+  speaker_id: "studio.dataset.roles.speakerId",
 };
+
+function roleLabel(role: string, t: ReturnType<typeof useT>): string {
+  const key = ROLE_LABEL_KEYS[role];
+  return key ? t(key) : role;
+}
 
 export function HeaderRolePicker({
   currentRole,
@@ -44,21 +49,22 @@ export function HeaderRolePicker({
   onRoleChange: (role: string | undefined) => void;
   availableRoles: readonly string[];
 }) {
+  const t = useT();
   return (
     <Select
       value={currentRole ?? "_none"}
       onValueChange={(v) => onRoleChange(v === "_none" ? undefined : v)}
     >
       <SelectTrigger className="h-6 w-[calc(90px*var(--ui-space-scale,1))] max-md:h-8 max-md:w-[calc(104px*var(--ui-space-scale,1))] text-ui-10 px-2 py-0 border-dashed cursor-pointer">
-        <SelectValue placeholder="Role..." />
+        <SelectValue placeholder={t("studio.dataset.rolePickerPlaceholder")} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="_none" className="text-ui-11">
-          None
+          {t("common.none")}
         </SelectItem>
         {availableRoles.map((role) => (
           <SelectItem key={role} value={role} className="text-ui-11">
-            {ROLE_LABELS[role] ?? role}
+            {roleLabel(role, t)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -163,14 +169,14 @@ export function DatasetMappingCard({
                 >
                   <span className="font-mono">{col}</span>
                   <span className="mx-1 text-muted-foreground/60">&rarr;</span>
-                  <span>{ROLE_LABELS[role] ?? role}</span>
+                  <span>{roleLabel(role, t)}</span>
                 </Badge>
               ))}
             </div>
           )}
           {!mappingOk && entries.length === 0 && (
             <p className="mt-2 text-xs text-amber-800/80 dark:text-amber-200/80">
-              Use the dropdowns in the column headers to assign roles.
+              {t("studio.dataset.unmappedRolesHint")}
             </p>
           )}
           {onAiAssist && (

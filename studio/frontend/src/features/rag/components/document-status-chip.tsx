@@ -7,17 +7,19 @@ import { cn } from "@/lib/utils";
 import { FileEmpty02Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Folder02Icon } from "@/lib/folder-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useT } from "@/i18n";
 import type { ReactElement, ReactNode } from "react";
 import type { DocumentStatus } from "../types/rag";
 import { runningPercent } from "./source-folder-copy";
+import type { TranslationKey } from "@/i18n";
 
-export const STAGE_LABELS: Record<string, string> = {
-  parsing: "Reading document",
-  ocr: "Reading scanned pages",
-  captioning: "Reading charts and figures",
-  chunking: "Preparing text",
-  embedding: "Indexing text",
-  storing: "Saving document",
+export const STAGE_LABELS: Record<string, TranslationKey> = {
+  parsing: "ragUi.filesPanel.readingDocument",
+  ocr: "ragUi.filesPanel.readingScannedPages",
+  captioning: "ragUi.filesPanel.readingCharts",
+  chunking: "ragUi.filesPanel.preparingText",
+  embedding: "ragUi.filesPanel.indexingText",
+  storing: "ragUi.filesPanel.savingDocument",
 };
 
 export function DocumentStatusChip({
@@ -50,13 +52,15 @@ export function DocumentStatusChip({
    * glyph for a folder so the two scopes are told apart at a glance. */
   shared?: boolean;
 }) {
+  const t = useT();
   const processing = status === "pending" || status === "running";
   const openable = status === "completed" && (onOpen || openTrigger);
+  const stageLabel = stage ? STAGE_LABELS[stage] : undefined;
   const nameButton = openable ? (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Preview ${filename}`}
+      aria-label={t("ragUi.filesPanel.previewFile", { name: filename })}
       className="truncate rounded-sm text-left underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none"
     >
       {filename}
@@ -69,10 +73,10 @@ export function DocumentStatusChip({
       title={
         error ??
         title ??
-        (processing && stage && STAGE_LABELS[stage]
-          ? `${filename} — ${STAGE_LABELS[stage]}`
+        (processing && stageLabel
+          ? `${filename} — ${t(stageLabel)}`
           : shared
-            ? `${filename} — shared with every chat in this project`
+            ? t("ragUi.filesPanel.sharedProjectFile", { name: filename })
             : filename)
       }
       className={cn(
@@ -98,10 +102,10 @@ export function DocumentStatusChip({
         <button
           type="button"
           onClick={onRetry}
-          aria-label={`Retry ${filename}`}
+          aria-label={t("ragUi.filesPanel.retryFile", { name: filename })}
           className="shrink-0 text-ui-10 font-medium underline-offset-2 hover:underline"
         >
-          Retry
+          {t("ragUi.filesPanel.retry")}
         </button>
       ) : null}
       {/* spinner while indexing, else close button */}
@@ -116,7 +120,7 @@ export function DocumentStatusChip({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Remove ${filename}`}
+          aria-label={t("ragUi.filesPanel.removeFile", { name: filename })}
           className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
         >
           <HugeiconsIcon icon={Cancel01Icon} className="size-3" />

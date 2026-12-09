@@ -4,6 +4,7 @@
 import { Button } from "@/components/ui/button";
 import type { Checkbox } from "@/components/ui/checkbox";
 import { authFetch } from "@/features/auth";
+import { useT } from "@/i18n";
 import { readFastApiError } from "@/lib/format-fastapi-error";
 import type { toast } from "@/lib/toast";
 import { useEffect, useId, useState } from "react";
@@ -36,13 +37,14 @@ const DEFAULTS_URL = "/api/settings/model-sampling-defaults";
 async function readSavedSampling(
   modelId: string,
   signal: AbortSignal,
+  fallbackError: string,
 ): Promise<SavedSampling | null> {
   const query = new URLSearchParams();
   query.set("model_id", modelId);
   const res = await authFetch(`${DEFAULTS_URL}?${query}`, { signal });
   if (!res.ok) {
     throw new Error(
-      await readFastApiError(res, "Failed to read saved sampling"),
+      await readFastApiError(res, fallbackError),
     );
   }
   const body = (await res.json()) as {
@@ -55,6 +57,7 @@ async function writeSavedSampling(
   modelId: string,
   /** null forgets the model. */
   sampling: SavedSampling | null,
+  fallbackError: string,
 ): Promise<void> {
   const res = await authFetch(DEFAULTS_URL, {
     method: "PUT",
@@ -67,7 +70,7 @@ async function writeSavedSampling(
   });
   if (!res.ok) {
     throw new Error(
-      await readFastApiError(res, "Failed to save sampling for this model"),
+      await readFastApiError(res, fallbackError),
     );
   }
 }
@@ -79,6 +82,7 @@ export default function SamplingFooter({
   defaults,
   qwenThinking,
 }: Deps) {
+  const t = useT();
   const params = store((state) => state.params);
   const modelId = params.checkpoint;
   const current = samplingPayload(params);
@@ -95,7 +99,11 @@ export default function SamplingFooter({
     setSaved(null);
     setRemember(false);
     setLoaded(false);
-    readSavedSampling(modelId, controller.signal)
+    readSavedSampling(
+      modelId,
+      controller.signal,
+      t("chatRunSettings.samplingReadError"),
+    )
       .then((value) => {
         if (controller.signal.aborted) return;
         setSaved(value);
@@ -108,7 +116,7 @@ export default function SamplingFooter({
         }
       });
     return () => controller.abort();
-  }, [modelId]);
+  }, [modelId, t]);
 
   const run = (action: () => Promise<void>) => {
     setBusy(true);
@@ -126,7 +134,11 @@ export default function SamplingFooter({
     run(async () => {
       const snapshot = store.getState().params;
       const sampling = samplingPayload(snapshot);
-      await writeSavedSampling(modelId, sampling);
+      await writeSavedSampling(
+        modelId,
+        sampling,
+        t("chatRunSettings.samplingSaveError"),
+      );
       if (stillOn()) {
         setSaved(sampling);
       }
@@ -147,7 +159,7 @@ export default function SamplingFooter({
       ) {
         store.getState().setRememberedParamsForModel(modelId, remembered);
       }
-      notify.success("Sampling saved for this model.");
+      notify.success(t("chatRunSettings.samplingSavedToast"));
     });
 
   const readRecommended = async () => {
@@ -162,7 +174,7 @@ export default function SamplingFooter({
       throw new Error(
         await readFastApiError(
           res,
-          "Failed to read the model's recommended sampling",
+          t("chatRunSettings.samplingRecommendedReadError"),
         ),
       );
     }
@@ -191,14 +203,18 @@ export default function SamplingFooter({
     run(async () => {
       const forgotten = saved;
       store.getState().beginForgetRememberedSampling(modelId);
-      await writeSavedSampling(modelId, null);
+      await writeSavedSampling(
+        modelId,
+        null,
+        t("chatRunSettings.samplingSaveError"),
+      );
       if (stillOn()) {
         setSaved(null);
       }
       // The moved-value check needs this account's model memory loaded.
       await store.getState().hydratePersistedSettings().catch(() => undefined);
       store.getState().forgetRememberedSamplingForModel(modelId, forgotten);
-      notify.success("Saved sampling forgotten for this model.");
+      notify.success(t("chatRunSettings.samplingForgottenToast"));
       const read = forgotten && stillOn() ? await readRecommended() : null;
       // Mid-switch the status still describes the outgoing model.
       if (
@@ -227,6 +243,14 @@ export default function SamplingFooter({
     });
 
   const status = samplingSaveStatus(remember, saved, current);
+  const statusMessage =
+    status === "Saved for this model"
+      ? t("chatRunSettings.samplingSavedStatus")
+      : status === "Unsaved changes"
+        ? t("chatRunSettings.samplingUnsavedStatus")
+        : status === "Saved settings will be forgotten"
+          ? t("chatRunSettings.samplingForgetStatus")
+          : "";
   const unchanged = saved !== null && sameSampling(saved, current);
 
   return (
@@ -245,7 +269,7 @@ export default function SamplingFooter({
             htmlFor={rememberId}
             className="cursor-pointer select-none truncate text-ui-13 text-foreground"
           >
-            Remember for this model
+            {t("chatRunSettings.samplingRememberForModel")}
           </label>
         </div>
         <p
@@ -254,7 +278,7 @@ export default function SamplingFooter({
           data-state={status === "Unsaved changes" ? "dirty" : undefined}
           className="pt-1 pl-6 text-ui-11 leading-snug text-muted-foreground empty:pt-0 data-[state=dirty]:text-amber-600 dark:data-[state=dirty]:text-amber-400"
         >
-          {status}
+          {statusMessage}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -266,7 +290,9 @@ export default function SamplingFooter({
             disabled={!loaded || busy}
             onClick={remember ? save : forget}
           >
-            {remember ? "Save settings" : "Forget settings"}
+            {remember
+              ? t("chatRunSettings.samplingSaveSettings")
+              : t("chatRunSettings.samplingForgetSettings")}
           </Button>
         )}
         <Button
@@ -277,7 +303,7 @@ export default function SamplingFooter({
           disabled={busy}
           onClick={reset}
         >
-          Reset
+          {t("chatRunSettings.samplingResetSettings")}
         </Button>
       </div>
     </div>

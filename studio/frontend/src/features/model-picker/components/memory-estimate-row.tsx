@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
+import { useT } from "@/i18n";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -166,6 +167,7 @@ function gpuPlacementRow(
   estimate: GpuMemoryEstimate,
   device: SystemGpuDevice | undefined,
   residentGpuIds: readonly number[] | null | undefined,
+  t: ReturnType<typeof useT>,
 ) {
   const { gpuId, weightsBytes, cacheBytes, layerCount, outputLayer } = estimate;
   const subtotal = weightsBytes + (cacheBytes ?? 0);
@@ -180,22 +182,52 @@ function gpuPlacementRow(
   // Free VRAM on a resident GPU includes no credit for memory released by reload.
   const mayReleaseMemory = residentGpuIds === null || residentGpuIds?.includes(gpuId);
   const exceedsFree = !mayReleaseMemory && free !== null && subtotal > free;
-  const name = `GPU ${gpuId}`;
+  const name = t("chatRunSettings.modelConfig.memoryGpuName", {
+    index: gpuId,
+  });
   const details = [
-    `${layerCount} repeating ${layerCount === 1 ? "layer" : "layers"}`,
-    outputLayer ? "output layer" : null,
-    `${formatMemoryGb(weightsBytes)} weights`,
-    cacheBytes === null ? "cache unknown" : `${formatMemoryGb(cacheBytes)} cache`,
-    free !== null ? `${formatMemoryGb(free)} free` : null,
-    total !== null ? `${formatMemoryGb(total)} total` : null,
+    t("chatRunSettings.modelConfig.memoryRepeatingLayers", {
+      count: layerCount,
+      label: t(
+        layerCount === 1
+          ? "chatRunSettings.modelConfig.memoryLayer"
+          : "chatRunSettings.modelConfig.memoryLayers",
+      ),
+    }),
+    outputLayer ? t("chatRunSettings.modelConfig.memoryOutputLayer") : null,
+    t("chatRunSettings.modelConfig.memoryWeightsDetail", {
+      value: formatMemoryGb(weightsBytes),
+    }),
+    cacheBytes === null
+      ? t("chatRunSettings.modelConfig.memoryCacheUnknown")
+      : t("chatRunSettings.modelConfig.memoryCacheDetail", {
+          value: formatMemoryGb(cacheBytes),
+        }),
+    free !== null
+      ? t("chatRunSettings.modelConfig.memoryFreeDetail", {
+          value: formatMemoryGb(free),
+        })
+      : null,
+    total !== null
+      ? t("chatRunSettings.modelConfig.memoryTotalDetail", {
+          value: formatMemoryGb(total),
+        })
+      : null,
   ];
   return {
     gpuId,
     warning: exceedsTotal
       ? cacheBytes !== null && subtotal - total >= gib / 100
-        ? `${name} is ${formatMemoryGb(subtotal - total)} over capacity.`
-        : `${name} exceeds capacity.`
-      : exceedsFree ? `${name} exceeds free VRAM.` : null,
+        ? t("chatRunSettings.modelConfig.memoryGpuCapacityExceeded", {
+            gpu: name,
+            amount: formatMemoryGb(subtotal - total),
+          })
+        : t("chatRunSettings.modelConfig.memoryGpuExceedsCapacity", {
+            gpu: name,
+          })
+      : exceedsFree
+        ? t("chatRunSettings.modelConfig.memoryGpuExceedsFree", { gpu: name })
+        : null,
     deviceLabel: device?.name && device.name !== name ? `${name} · ${device.name}` : name,
     value: cacheBytes === null ? memoryFigureCandidates(subtotal, true)[0] : formatMemoryGb(subtotal),
     note: details.filter(Boolean).join(NOTE_SEPARATOR),
@@ -204,16 +236,30 @@ function gpuPlacementRow(
   };
 }
 
-function gpuLayersNote(estimate: MemoryEstimate): string | null {
+function gpuLayersNote(
+  estimate: MemoryEstimate,
+  t: ReturnType<typeof useT>,
+): string | null {
   if (estimate.perGpu.length > 0) {
     // layerCount can include unused draft slots: count placed blocks.
     const layers = estimate.perGpu.reduce((sum, gpu) => sum + gpu.layerCount, 0);
     const output = estimate.perGpu.some((gpu) => gpu.outputLayer);
-    return `${layers} repeating ${layers === 1 ? "layer" : "layers"}${output ? " and the output layer" : ""} on GPU`;
+    return t("chatRunSettings.modelConfig.memoryRepeatingLayersOnGpu", {
+      count: layers,
+      label: t(
+        layers === 1
+          ? "chatRunSettings.modelConfig.memoryLayer"
+          : "chatRunSettings.modelConfig.memoryLayers",
+      ),
+      output: output ? t("chatRunSettings.modelConfig.memoryOutputLayer") : "",
+    });
   }
   if (estimate.gpuLayers === null || estimate.gpuLayers < 0 || estimate.layerCount === null) return null;
   const slots = estimate.layerCount + 1;
-  return `${Math.min(estimate.gpuLayers, slots)} of ${slots} layers on GPU`;
+  return t("chatRunSettings.modelConfig.memoryLayersOnGpu", {
+    placed: Math.min(estimate.gpuLayers, slots),
+    total: slots,
+  });
 }
 
 function MemoryEstimateHeader({
@@ -225,21 +271,28 @@ function MemoryEstimateHeader({
   contentId: string;
   onExpandedChange: (next: boolean) => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={() => onExpandedChange(!expanded)}
       aria-expanded={expanded}
       aria-controls={contentId}
-      aria-label={`Estimated Memory Usage: ${expanded ? "Hide" : "Show"} breakdown`}
+      aria-label={t("chatRunSettings.modelConfig.memoryBreakdownAria", {
+        action: t(
+          expanded
+            ? "chatRunSettings.modelConfig.memoryFigureHide"
+            : "chatRunSettings.modelConfig.memoryFigureShow",
+        ),
+      })}
       className="group flex min-h-8 w-full items-center justify-between gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <span className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-foreground">
-          Estimated Memory Usage
+          {t("chatRunSettings.modelConfig.estimatedMemoryUsage")}
         </span>
         <span className="shrink-0 rounded-md bg-[rgb(0_0_0_/_calc(0.04*var(--contrast-wash-gain,1)))] px-1.5 py-0.5 text-ui-10 font-medium uppercase tracking-wide text-muted-foreground dark:bg-muted">
-          Beta
+          {t("chatRunSettings.modelConfig.beta")}
         </span>
       </span>
       <HugeiconsIcon
@@ -250,8 +303,6 @@ function MemoryEstimateHeader({
     </button>
   );
 }
-
-const PLACEHOLDER_LINES = ["Weights", "KV cache", "Compute buffers"];
 
 export function MemoryEstimateRow({
   estimate,
@@ -304,6 +355,7 @@ export function MemoryEstimateRow({
   onExpandedChange: (next: boolean) => void;
   loaded?: boolean;
 }) {
+  const t = useT();
   const contentId = useId();
   if (!estimate?.available) {
     if (!loading) return null;
@@ -317,10 +369,19 @@ export function MemoryEstimateRow({
         />
         <div aria-busy="true" className="space-y-3">
           {(singleMemoryPool
-            ? [isUnifiedMemory ? "Unified" : "Shared"]
+            ? [
+                t(
+                  isUnifiedMemory
+                    ? "chatRunSettings.modelConfig.memoryUnified"
+                    : "chatRunSettings.modelConfig.memoryShared",
+                ),
+              ]
             : gpuCapacityGb > 0
-              ? ["GPU", "GPU+RAM"]
-              : ["RAM"]
+              ? [
+                  t("chatRunSettings.modelConfig.memoryGpu"),
+                  t("chatRunSettings.modelConfig.memoryGpuAndRam"),
+                ]
+              : [t("chatRunSettings.modelConfig.memoryRam")]
           ).map((label) => (
             <div
               key={label}
@@ -337,13 +398,21 @@ export function MemoryEstimateRow({
           ))}
         </div>
         <div id={contentId} hidden={!expanded} className="mt-3 space-y-3">
-          {PLACEHOLDER_LINES.map((label) => (
+          {[
+            t("chatRunSettings.modelConfig.memoryWeights"),
+            t("chatRunSettings.modelConfig.memoryKvCache"),
+            t("chatRunSettings.modelConfig.memoryComputeBuffers"),
+          ].map((label) => (
             <MemoryBreakdownLine key={label} label={label} value="…" muted />
           ))}
         </div>
       </div>
     );
   }
+  const localizeMemoryFit = (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => t(key as Parameters<typeof t>[0], values);
   const { gpuFit, totalFit, cpuOnly, bounded, advisory } = resolveMemoryFit(
     estimate,
     {
@@ -360,20 +429,34 @@ export function MemoryEstimateRow({
       reclaimableTotalBytes,
       reclaimableGpuBytes,
     },
+    localizeMemoryFit,
   );
   const gpuRows = stale
     ? []
     : estimate.perGpu.map((gpu) =>
-        gpuPlacementRow(gpu, gpuDevices?.find((device) => device.index === gpu.gpuId), residentGpuIds),
+        gpuPlacementRow(
+          gpu,
+          gpuDevices?.find((device) => device.index === gpu.gpuId),
+          residentGpuIds,
+          t,
+        ),
       );
   const overCapacity = gpuRows.find((row) => row.exceedsTotal);
   const pressured = overCapacity ?? gpuRows.find((row) => row.exceedsFree);
-  const kvNote = resolveKvNote(estimate);
+  const kvNote = resolveKvNote(estimate, localizeMemoryFit);
   const weightsNote = [
-    gpuLayersNote(estimate),
-    estimate.mlxPleOffload ? `PLE ${mlxOffloadPercent(estimate.mlxPleOffload)} on disk` : null,
+    gpuLayersNote(estimate, t),
+    estimate.mlxPleOffload
+      ? t("chatRunSettings.modelConfig.memoryOffloadOnDisk", {
+          name: "PLE",
+          value: mlxOffloadPercent(estimate.mlxPleOffload),
+        })
+      : null,
     estimate.mlxExpertOffload
-      ? `experts ${mlxOffloadPercent(estimate.mlxExpertOffload)} on disk`
+      ? t("chatRunSettings.modelConfig.memoryOffloadOnDisk", {
+          name: t("chatRunSettings.modelConfig.memoryExperts"),
+          value: mlxOffloadPercent(estimate.mlxExpertOffload),
+        })
       : null,
   ]
     .filter(Boolean)
@@ -381,6 +464,7 @@ export function MemoryEstimateRow({
   const draftCacheNote = resolveDraftCacheNote(
     estimate.drafterRuntimeGpuBytes,
     estimate.drafterRuntimeBytes,
+    localizeMemoryFit,
   );
   return (
     <div data-memory-estimate="" className="flex flex-col border-b border-border pb-5">
@@ -396,12 +480,12 @@ export function MemoryEstimateRow({
         <MemoryFigure
           label={
             cpuOnly
-              ? "RAM"
+              ? t("chatRunSettings.modelConfig.memoryRam")
               : singleMemoryPool
                 ? isUnifiedMemory
-                  ? "Unified"
-                  : "Shared"
-                : "GPU"
+                  ? t("chatRunSettings.modelConfig.memoryUnified")
+                  : t("chatRunSettings.modelConfig.memoryShared")
+                : t("chatRunSettings.modelConfig.memoryGpu")
           }
           bytes={
             singleMemoryPool || cpuOnly
@@ -418,7 +502,7 @@ export function MemoryEstimateRow({
         />
         {singleMemoryPool || cpuOnly ? null : (
           <MemoryFigure
-            label="GPU+RAM"
+            label={t("chatRunSettings.modelConfig.memoryGpuAndRam")}
             bytes={estimate.totalBytes}
             bounded={bounded}
             tone={MEMORY_VALUE_TONE[totalFit]}
@@ -427,34 +511,34 @@ export function MemoryEstimateRow({
       </div>
       <div id={contentId} hidden={!expanded} className="mt-3 space-y-3">
         <MemoryBreakdownLine
-          label="Weights"
+          label={t("chatRunSettings.modelConfig.memoryWeights")}
           value={formatMemoryGb(estimate.weightsBytes)}
           note={weightsNote || undefined}
         />
         <MemoryBreakdownLine
-          label="KV cache"
+          label={t("chatRunSettings.modelConfig.memoryKvCache")}
           value={
             estimate.kvEstimable
               ? formatMemoryGb(estimate.kvBytes - estimate.kvCheckpointBytes)
-              : "unknown"
+              : t("chatRunSettings.modelConfig.memoryUnknown")
           }
           note={estimate.kvEstimable ? kvNote : undefined}
           muted={!estimate.kvEstimable}
         />
         {estimate.kvEstimable && estimate.kvCheckpointBytes > 0 && (
           <MemoryBreakdownLine
-            label="Context checkpoints"
+            label={t("chatRunSettings.modelConfig.memoryContextCheckpoints")}
             value={formatMemoryGb(estimate.kvCheckpointBytes)}
-            note="host RAM, filled as conversations grow"
+            note={t("chatRunSettings.modelConfig.memoryHostRamGrowth")}
           />
         )}
         <MemoryBreakdownLine
-          label="Compute buffers"
+          label={t("chatRunSettings.modelConfig.memoryComputeBuffers")}
           value={formatMemoryGb(estimate.computeBytes)}
         />
         {estimate.projectorRuntimeBytes > 0 && (
           <MemoryBreakdownLine
-            label="Vision encoder"
+            label={t("chatRunSettings.modelConfig.memoryVisionEncoder")}
             value={formatMemoryGb(estimate.projectorRuntimeBytes)}
           />
         )}
@@ -462,14 +546,18 @@ export function MemoryEstimateRow({
             already inside Weights, so the note says so rather than adding it twice. */}
         {(estimate.lookupTableBytes ?? 0) > 0 && (
           <MemoryBreakdownLine
-            label="Lookup tables"
+            label={t("chatRunSettings.modelConfig.memoryLookupTables")}
             value={formatMemoryGb(estimate.lookupTableBytes ?? 0)}
-            note={estimate.lookupTableOnDisk ? "on disk" : "in RAM, part of Weights"}
+            note={
+              estimate.lookupTableOnDisk
+                ? t("chatRunSettings.modelConfig.memoryOnDisk")
+                : t("chatRunSettings.modelConfig.memoryInRamPartOfWeights")
+            }
           />
         )}
         {estimate.drafterRuntimeBytes > 0 && (
           <MemoryBreakdownLine
-            label="Draft cache"
+          label={t("chatRunSettings.modelConfig.memoryDraftCache")}
             value={formatMemoryGb(estimate.drafterRuntimeBytes)}
             note={draftCacheNote}
           />
@@ -477,7 +565,7 @@ export function MemoryEstimateRow({
         {gpuRows.length > 0 ? (
           <details className="group/placement text-ui-11 leading-relaxed text-muted-foreground">
             <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 rounded-md text-ui-12 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden">
-              <span>Weights + cache per GPU</span>
+              <span>{t("chatRunSettings.modelConfig.memoryWeightsCachePerGpu")}</span>
               <HugeiconsIcon
                 icon={ChevronDownStandardIcon}
                 aria-hidden="true"
@@ -495,16 +583,17 @@ export function MemoryEstimateRow({
                 />
               ))}
               <p>
-                Compute buffers and other runtime allocations need additional memory.
-                {estimate.perGpuBasis === "free_memory" && " The split uses currently free VRAM and can change when a model unloads."}
+                {t("chatRunSettings.modelConfig.memoryRuntimeAllocations")}
+                {estimate.perGpuBasis === "free_memory" &&
+                  t("chatRunSettings.modelConfig.memoryFreeVramSplit")}
               </p>
             </div>
           </details>
         ) : placementMode && !stale && !cpuOnly ? (
           <p className="text-ui-12 text-muted-foreground">
             {placementMode === "auto"
-              ? "Per-GPU placement is determined at load time."
-              : "Per-GPU placement is unavailable for these settings."}
+              ? t("chatRunSettings.modelConfig.memoryPlacementAtLoad")
+              : t("chatRunSettings.modelConfig.memoryPlacementUnavailable")}
           </p>
         ) : null}
       </div>

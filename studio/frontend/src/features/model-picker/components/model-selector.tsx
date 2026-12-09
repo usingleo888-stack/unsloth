@@ -23,7 +23,7 @@ import {
   useNpuStatus,
 } from "@/features/npu";
 import { isMobileViewport, useIsMobile } from "@/hooks/use-mobile";
-import { useT } from "@/i18n";
+import { type TranslationKey, useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { getHubWebEndpoint } from "@/lib/hf-endpoint";
 import { openLink } from "@/lib/open-link";
@@ -158,7 +158,7 @@ function ModelSelectorTrigger({
   dataTour,
   onEject,
   // Task pages name what they pick ("Select image model"), so the choice reads as separate from the chat model.
-  placeholder = "Select model",
+  placeholder,
   onPointerDown,
 }: {
   currentModel?: ModelOption;
@@ -170,7 +170,8 @@ function ModelSelectorTrigger({
   placeholder?: string;
   onPointerDown?: (event: PointerEvent<HTMLButtonElement>) => void;
 }) {
-  const triggerTitle = currentModel?.name ?? placeholder;
+  const t = useT();
+  const triggerTitle = currentModel?.name ?? placeholder ?? t("chatPicker.selectModel");
   const subtitle = currentModel?.description;
   return (
     <PopoverTrigger asChild={true}>
@@ -197,7 +198,7 @@ function ModelSelectorTrigger({
             // A span keeps it out of the button's content model; pointer-events-none on touch.
             <span
               aria-hidden={true}
-              title="Eject model"
+              title={t("chatPicker.ejectModel")}
               data-eject-hit={true}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
@@ -295,15 +296,15 @@ function defaultHubSection(hasAdditionalOnDeviceModels = false): HubSection {
   );
 }
 
-const HUB_SECTION_TABS: { value: string; label: string; icon?: ReactNode }[] = [
+const HUB_SECTION_TABS: { value: string; labelKey: TranslationKey; icon?: ReactNode }[] = [
   {
     value: "recommended",
-    label: "Recommended",
+    labelKey: "chatPicker.recommended",
     icon: <HugeiconsIcon icon={SparklesIcon} className="size-3.5 shrink-0" />,
   },
   {
     value: "downloaded",
-    label: "On Device",
+    labelKey: "chatPicker.onDeviceTitle",
     icon: <HugeiconsIcon icon={Download01Icon} className="size-3.5 shrink-0" />,
   },
 ];
@@ -367,23 +368,22 @@ function ModelSelectorContent({
     !task && npuStatus?.supported === true
       ? { status: npuStatus, onStatusChange: setNpuStatus }
       : undefined;
-  const hubSectionTabs = useMemo(
-    () =>
-      hasExternal
-        ? [
-            ...HUB_SECTION_TABS,
-            {
-              value: "connected",
-              label: "Connected",
-              icon: (
-                <HugeiconsIcon icon={CloudIcon} className="size-3.5 shrink-0" />
-              ),
-            },
-          ]
-        : HUB_SECTION_TABS,
-    [hasExternal],
-
-  );
+  const hubSectionTabs = useMemo(() => {
+    const tabs = HUB_SECTION_TABS.map(({ labelKey, ...tab }) => ({
+      ...tab,
+      label: t(labelKey),
+    }));
+    return hasExternal
+      ? [
+          ...tabs,
+          {
+            value: "connected",
+            label: t("chatPicker.connected"),
+            icon: <HugeiconsIcon icon={CloudIcon} className="size-3.5 shrink-0" />,
+          },
+        ]
+      : tabs;
+  }, [hasExternal, t]);
   const wantsConnectedDefault = Boolean(
     value && externalModels.some((model) => model.id === value),
   );

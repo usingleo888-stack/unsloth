@@ -5,6 +5,7 @@ import { readGenerationProgress } from "./lib/generation-progress";
 import { NewChatNonceContext } from "./query-draft";
 import { useAppShellReadySignal } from "@/components/app-readiness";
 import { authFetch, getAuthSessionEpoch } from "@/features/auth";
+import { translate } from "@/i18n";
 import { isMcpToolOnly, mcpImageMappingsEnabled, projectMcpServers } from "./api/mcp-image";
 import { listMcpServers } from "./api/mcp-servers-api";
 import {
@@ -3844,9 +3845,8 @@ function ThreadScopedSettingsSync({
       if (retriesLeft <= 0) {
         applyThreadScopedSettings(null, null);
         releaseHeldThreadScopedEdits();
-        toast.error("Could not load this chat's settings", {
-          description:
-            "It is using the default settings. Reopen the chat to try again.",
+        toast.error(translate("chatWorkspace.settingsLoadFailed"), {
+          description: translate("chatWorkspace.settingsLoadFailedDescription"),
         });
         return;
       }

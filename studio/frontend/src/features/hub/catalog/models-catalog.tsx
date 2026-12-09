@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { usePlatformStore } from "@/config/env";
+import { useT } from "@/i18n";
 import type { HubFailure } from "@/features/hub/lib/network";
 import { cn } from "@/lib/utils";
 import {
@@ -115,6 +116,7 @@ export const ModelsCatalog = memo(function ModelsCatalog({
   discoverView: AllModelsView;
   inventorySort: InventorySort;
 }) {
+  const t = useT();
   const {
     tab,
     discoverRows,
@@ -510,7 +512,11 @@ export const ModelsCatalog = memo(function ModelsCatalog({
       </div>
       <output
         aria-live="polite"
-        aria-label={showDiscoverLoading ? "Loading models" : undefined}
+        aria-label={
+          showDiscoverLoading
+            ? t("hubCatalogUi.discover.loadingModels")
+            : undefined
+        }
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[3px] transition-opacity duration-150",
           showDiscoverLoading ? "opacity-100" : "opacity-0",

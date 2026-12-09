@@ -219,26 +219,24 @@ export function TrainingMemoryParams(): ReactElement {
     <TabsContent value="memory" className="mt-3 flex flex-col gap-3">
       {showVisionImageSize && (
         <ParamsRow
-          label="Image Size"
+          label={t("studio.params.imageSize")}
           tooltip={
             <>
-              Resize images by maximum side length. Default uses the model image
-              size. Larger images use up more context. Does not upscale or
-              change aspect ratio.{" "}
+              {t("studio.params.imageSizeHint")} {" "}
               <a
                 href="https://unsloth.ai/docs/basics/vision-fine-tuning"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary underline"
               >
-                Read more
+                {t("studio.params.readMore")}
               </a>
             </>
           }
         >
           <Select
             value={
-              store.visionImageSize == null
+              store.visionImageSize === null
                 ? "default"
                 : String(store.visionImageSize)
             }
@@ -252,7 +250,7 @@ export function TrainingMemoryParams(): ReactElement {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="default">Default</SelectItem>
+              <SelectItem value="default">{t("common.default")}</SelectItem>
               {store.visionImageSize != null &&
                 !VISION_IMAGE_SIZE_PRESETS.includes(store.visionImageSize) && (
                   <SelectItem value={String(store.visionImageSize)}>

@@ -19,6 +19,7 @@ import {
 import { browserAccountKey } from "@/lib/account-transition";
 import { CursorInWindowIcon } from "@/lib/browser-use-icon";
 import { FileSearchIcon } from "@/lib/hugeicons-derived";
+import { useT } from "@/i18n";
 import {
   Attachment01Icon,
   Cancel01Icon,
@@ -39,12 +40,12 @@ import {
 const SHOW_DELAY_MS = 600;
 
 const FEATURES = [
-  { icon: Attachment01Icon, label: "Add files" },
-  { icon: FileSearchIcon, label: "Chat with files" },
-  { icon: Scroll01Icon, label: "Skills" },
-  { icon: Telescope02Icon, label: "Deep research" },
-  { icon: CursorInWindowIcon, label: "Browser use" },
-  { icon: Cursor02Icon, label: "Computer use" },
+  { icon: Attachment01Icon, key: "assistantUi.plusMenu.features.addFiles" },
+  { icon: FileSearchIcon, key: "assistantUi.plusMenu.features.chatWithFiles" },
+  { icon: Scroll01Icon, key: "assistantUi.plusMenu.features.skills" },
+  { icon: Telescope02Icon, key: "assistantUi.plusMenu.features.deepResearch" },
+  { icon: CursorInWindowIcon, key: "assistantUi.plusMenu.features.browserUse" },
+  { icon: Cursor02Icon, key: "assistantUi.plusMenu.features.computerUse" },
 ] as const;
 
 const listeners = new Set<() => void>();
@@ -174,25 +175,29 @@ export const PlusMenuHint: FC<{
   open: boolean;
   side: "top" | "bottom";
   anchorRef: RefObject<HTMLButtonElement | null>;
-}> = ({ open, side, anchorRef }) => (
-  <Popover open={open}>
+}> = ({ open, side, anchorRef }) => {
+  const t = useT();
+  return (
+    <Popover open={open}>
     <PopoverAnchor virtualRef={anchorRef as RefObject<HTMLButtonElement>} />
     <PopoverContent
       side={side}
       align="start"
       sideOffset={8}
-      aria-label="More under +"
+      aria-label={t("assistantUi.plusMenu.moreUnderPlus")}
       data-plus-menu-hint=""
       onOpenAutoFocus={(event) => event.preventDefault()}
       onInteractOutside={(event) => event.preventDefault()}
       onEscapeKeyDown={finishPlusMenuHint}
       className="relative w-[calc(300px*var(--ui-space-scale,1))] gap-2.5 py-3 pr-9 pl-4"
     >
-      <p className="font-medium text-foreground text-sm">More under +</p>
+      <p className="font-medium text-foreground text-sm">
+        {t("assistantUi.plusMenu.moreUnderPlus")}
+      </p>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-2">
         {FEATURES.map((feature) => (
           <li
-            key={feature.label}
+            key={feature.key}
             className="flex items-center gap-2 text-muted-foreground text-xs"
           >
             <HugeiconsIcon
@@ -200,14 +205,14 @@ export const PlusMenuHint: FC<{
               strokeWidth={2}
               className="size-[calc(14px*var(--ui-space-scale,1))] shrink-0 text-foreground"
             />
-            {feature.label}
+            {t(feature.key)}
           </li>
         ))}
       </ul>
       <button
         type="button"
         onClick={finishPlusMenuHint}
-        aria-label="Dismiss"
+        aria-label={t("common.close")}
         className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted-foreground/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <HugeiconsIcon
@@ -217,5 +222,6 @@ export const PlusMenuHint: FC<{
         />
       </button>
     </PopoverContent>
-  </Popover>
-);
+    </Popover>
+  );
+};

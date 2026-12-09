@@ -23,6 +23,7 @@ import {
 } from "./download-card";
 import { useCardDelete } from "./use-card-delete";
 import { useDownloadCardState } from "./use-download-card-state";
+import { useT } from "@/i18n";
 
 export function DatasetDownloadSection({
   repoId,
@@ -44,11 +45,12 @@ export function DatasetDownloadSection({
   onChange?: () => void;
 }) {
   const hfToken = useHfTokenStore((s) => s.token);
+  const t = useT();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { deleting, runDelete } = useCardDelete({
     action: () => deleteCachedDataset(repoId, cachePath ?? undefined),
     resourceName: "dataset",
-    successMessage: () => `Deleted ${repoId}`,
+    successMessage: () => t("hubCatalogUi.dataset.deleted", { name: repoId }),
     onSuccess: () => {
       setDeleteOpen(false);
       onChange?.();
@@ -106,35 +108,39 @@ export function DatasetDownloadSection({
           onOpenChange={(o) => {
             if (!o && !deleting) setDeleteOpen(false);
           }}
-          title="Delete cached dataset?"
+          title={t("hubCatalogUi.dataset.deleteCachedTitle")}
           deleting={deleting}
           onConfirm={() => void runDelete()}
           description={
-            <>
-              This will remove{" "}
-              <span className="font-medium text-foreground">{repoId}</span> and
-              its downloaded files
-              {totalBytes && totalBytes > 0
+            t("hubCatalogUi.dataset.deleteCachedDescription", {
+              name: repoId,
+              size: totalBytes && totalBytes > 0
                 ? ` (${formatBytes(totalBytes)})`
-                : ""}{" "}
-              from disk. You can re-download it later.
-            </>
+                : "",
+            })
           }
         />
       }
     >
       <div className="relative flex h-9 min-w-0 flex-1 items-center pl-3 pr-2">
         <span className="flex items-center gap-1.5 text-ui-12 text-muted-foreground">
-          {isDownloaded && <DotTag tone="success" label="On device" />}
+          {isDownloaded && (
+            <DotTag tone="success" label={t("hubCatalogUi.status.onDevice")} />
+          )}
           {!isDownloaded && isPartial && !downloading && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="inline-flex">
-                  <DotTag tone="warning" label="Partial" />
+                  <DotTag
+                    tone="warning"
+                    label={t("hubCatalogUi.status.partial")}
+                  />
                 </span>
               </TooltipTrigger>
               <TooltipContent side="top" sideOffset={4}>
-                {downloadAction.partialHint}
+                {t(downloadAction.partialHint, {
+                  action: t(downloadAction.downloadLabel),
+                })}
               </TooltipContent>
             </Tooltip>
           )}
@@ -145,7 +151,9 @@ export function DatasetDownloadSection({
         <div className="ml-auto flex items-center gap-0.5">
           {canDelete && (
             <CardDeleteButton
-              label={`Delete ${repoId}`}
+              label={t("hubCatalogUi.dataset.deleteCachedButton", {
+                name: repoId,
+              })}
               onClick={() => setDeleteOpen(true)}
             />
           )}

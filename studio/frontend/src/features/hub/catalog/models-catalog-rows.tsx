@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { type InterpolationValues, type TranslationKey, useT } from "@/i18n";
 import {
   type GgufVariantDetail,
   deleteCachedDataset,
@@ -105,6 +106,7 @@ function CachedSizeChipLive({
   isDataset?: boolean;
   cachePath?: string | null;
 }) {
+  const t = useT();
   const hfToken = useHfTokenStore((s) => s.token) || undefined;
   const variantsVersion = useGgufVariantsCacheVersion(repoId);
   const fetchKey = `${repoId}::${cachePath ?? ""}::${variantsVersion}`;
@@ -169,12 +171,12 @@ function CachedSizeChipLive({
       : [{ label: repoId, size_bytes: totalBytes }];
   const variantMessage =
     currentVariantState.status === "loading"
-      ? "Loading downloaded variants..."
+      ? t("hubCatalogUi.downloadCard.loadingDownloadedVariants")
       : currentVariantState.status === "error"
-        ? "Couldn't load downloaded variants. Open again to retry."
+        ? t("hubCatalogUi.downloadCard.downloadedVariantsFailed")
         : currentVariantState.status === "loaded"
-          ? "No downloaded GGUF variants found."
-          : "Open to load downloaded variants.";
+          ? t("hubCatalogUi.downloadCard.noDownloadedGgufVariants")
+          : t("hubCatalogUi.downloadCard.openToLoadDownloadedVariants");
 
   return (
     <Tooltip
@@ -354,10 +356,11 @@ function StatusDot({
 }
 
 function PartialStatusDot({ downloading }: { downloading: boolean }) {
+  const t = useT();
   return downloading ? (
-    <StatusDot tone="downloading" label="Downloading" />
+    <StatusDot tone="downloading" label={t("hubCatalogUi.status.downloading")} />
   ) : (
-    <StatusDot tone="warning" label="Partial download" />
+    <StatusDot tone="warning" label={t("hubCatalogUi.status.partialDownload")} />
   );
 }
 
@@ -392,6 +395,7 @@ export function buildRowStatusTooltip({
   unsupported,
   unsupportedReason,
   resourceLabel = "model",
+  t,
 }: {
   isGguf?: boolean;
   isAdapter?: boolean;
@@ -402,20 +406,24 @@ export function buildRowStatusTooltip({
   unsupported?: boolean;
   unsupportedReason?: string | null;
   resourceLabel?: "model" | "dataset";
+  t: (
+    key: TranslationKey,
+    values?: InterpolationValues,
+  ) => string;
 }): ReactNode {
   const lines: ReactNode[] = [];
 
   if (isGguf) {
     lines.push(
       <TooltipLegendRow key="gguf" toneClass="bg-format-gguf">
-        GGUF format.
+        {t("hubCatalogUi.status.ggufFormat")}
       </TooltipLegendRow>,
     );
   }
   if (isAdapter) {
     lines.push(
       <TooltipLegendRow key="adapter" toneClass="bg-format-adapter">
-        Adapter format.
+        {t("hubCatalogUi.status.adapterFormat")}
       </TooltipLegendRow>,
     );
   }
@@ -423,27 +431,27 @@ export function buildRowStatusTooltip({
   if (partialRepoId && downloading) {
     lines.push(
       <TooltipLegendRow key="downloading" toneClass={DOWNLOADING_DOT_CLASS}>
-        Downloading <span className="font-medium">{partialRepoId}</span>.
-        Progress is in the downloads panel.
+        {t("hubCatalogUi.status.downloadingModel", { name: partialRepoId })}
       </TooltipLegendRow>,
     );
   } else if (partialRepoId) {
     lines.push(
       <TooltipLegendRow key="partial" toneClass="bg-status-warning">
-        Partial download of <span className="font-medium">{partialRepoId}</span>
-        . Open it to finish the download.
+        {t("hubCatalogUi.status.partialModelDownload", {
+          name: partialRepoId,
+        })}
       </TooltipLegendRow>,
     );
   } else if (isSharedAsset) {
     lines.push(
       <TooltipLegendRow key="asset" toneClass="bg-status-asset">
-        Shared assets. Supporting files used by compatible models.
+        {t("hubCatalogUi.status.sharedAssetsDescription")}
       </TooltipLegendRow>,
     );
   } else if (isAvailableOnDevice) {
     lines.push(
       <TooltipLegendRow key="success" toneClass="bg-status-success">
-        On device. Ready to use locally.
+        {t("hubCatalogUi.status.onDeviceDescription")}
       </TooltipLegendRow>,
     );
   }
@@ -452,7 +460,11 @@ export function buildRowStatusTooltip({
     lines.push(
       <TooltipLegendRow key="danger" toneClass="bg-status-danger">
         <span className="block">
-          This {resourceLabel} may not be supported yet.
+          {t(
+            resourceLabel === "dataset"
+              ? "hubCatalogUi.status.unsupportedDataset"
+              : "hubCatalogUi.status.unsupportedModel",
+          )}
         </span>
         {unsupportedReason && (
           <span className="mt-0.5 block text-(--tooltip-muted)">
@@ -460,7 +472,7 @@ export function buildRowStatusTooltip({
           </span>
         )}
         <span className="mt-0.5 block text-(--tooltip-muted)">
-          Still downloadable to your Hugging Face cache.
+          {t("hubCatalogUi.status.stillDownloadable")}
         </span>
       </TooltipLegendRow>,
     );
@@ -483,6 +495,7 @@ export const DiscoverModelRow = memo(function DiscoverModelRow({
   isDataset: boolean;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const vllmAvailable = useVllmAvailable();
   const vllmPlatform = useVllmPlatform();
   const support = useMemo(
@@ -517,6 +530,7 @@ export const DiscoverModelRow = memo(function DiscoverModelRow({
     unsupported,
     unsupportedReason: support?.reason ?? null,
     resourceLabel: isDataset ? "dataset" : "model",
+    t,
   });
   return (
     <CatalogRow
@@ -551,13 +565,19 @@ export const DiscoverModelRow = memo(function DiscoverModelRow({
                 />
               )}
               {unsupported && (
-                <StatusDot tone="danger" label="May not be supported yet" />
+                <StatusDot
+                  tone="danger"
+                  label={t("hubCatalogUi.status.mayNotBeSupportedYet")}
+                />
               )}
               {row.isAvailableOnDevice && row.isPartialOnDevice && (
                 <PartialStatusDot downloading={downloading} />
               )}
               {row.isAvailableOnDevice && !row.isPartialOnDevice && (
-                <StatusDot tone="success" label="On device" />
+                <StatusDot
+                  tone="success"
+                  label={t("hubCatalogUi.status.onDevice")}
+                />
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
@@ -576,7 +596,7 @@ export const DiscoverModelRow = memo(function DiscoverModelRow({
               <span className="truncate">{row.owner}</span>
               {row.owner.toLowerCase() === "unsloth" && (
                 <span
-                  aria-label="Verified Unsloth"
+                  aria-label={t("hubCatalogUi.status.verifiedUnsloth")}
                   className="hub-verified-badge size-3.5 shrink-0 text-verified"
                 />
               )}
@@ -612,6 +632,7 @@ export const InventoryRow = memo(function InventoryRow({
   onSelect: (id: string) => void;
   onChange?: () => void;
 }) {
+  const t = useT();
   const rowModelId =
     row.kind === "cache"
       ? row.repoId
@@ -681,12 +702,13 @@ export const InventoryRow = memo(function InventoryRow({
     downloading,
     unsupported,
     resourceLabel: isDataset ? "dataset" : "model",
+    t,
   });
   const formatLabel =
     row.modelFormat === "gguf"
       ? "GGUF"
       : row.modelFormat === "adapter"
-        ? "Adapter"
+        ? t("hubCatalogUi.downloadCard.adapter")
         : row.modelFormat === "safetensors" || row.modelFormat === "checkpoint"
           ? "Safetensors"
           : null;
@@ -722,19 +744,28 @@ export const InventoryRow = memo(function InventoryRow({
       {showFormatDot && row.modelFormat === "adapter" && (
         <span
           role="img"
-          aria-label="Adapter"
+          aria-label={t("hubCatalogUi.downloadCard.adapter")}
           className="inline-block size-[calc(5px*var(--ui-space-scale,1))] shrink-0 rounded-full bg-format-adapter"
         />
       )}
       {partialRepoId ? (
         <PartialStatusDot downloading={downloading} />
       ) : row.companionPrefetch ? (
-        <StatusDot tone="asset" label="Shared assets" />
+        <StatusDot
+          tone="asset"
+          label={t("hubCatalogUi.status.sharedAssets")}
+        />
       ) : (
-        <StatusDot tone="success" label="On device" />
+        <StatusDot
+          tone="success"
+          label={t("hubCatalogUi.status.onDevice")}
+        />
       )}
       {unsupported && (
-        <StatusDot tone="danger" label="May not be supported yet" />
+        <StatusDot
+          tone="danger"
+          label={t("hubCatalogUi.status.mayNotBeSupportedYet")}
+        />
       )}
     </>
   );
@@ -745,10 +776,16 @@ export const InventoryRow = memo(function InventoryRow({
         {partialRepoId ? (
           <PartialStatusDot downloading={downloading} />
         ) : row.companionPrefetch ? (
-          <StatusDot tone="asset" label="Shared assets" />
+          <StatusDot
+            tone="asset"
+            label={t("hubCatalogUi.status.sharedAssets")}
+          />
         ) : null}
         {unsupported && (
-          <StatusDot tone="danger" label="May not be supported yet" />
+          <StatusDot
+            tone="danger"
+            label={t("hubCatalogUi.status.mayNotBeSupportedYet")}
+          />
         )}
       </span>
     ) : null;
@@ -758,7 +795,7 @@ export const InventoryRow = memo(function InventoryRow({
       <span className="truncate">{subLabel}</span>
       {subLabel.toLowerCase() === "unsloth" && (
         <span
-          aria-label="Verified Unsloth"
+          aria-label={t("hubCatalogUi.status.verifiedUnsloth")}
           className="hub-verified-badge size-3.5 shrink-0 text-verified"
         />
       )}
@@ -773,8 +810,8 @@ export const InventoryRow = memo(function InventoryRow({
   const pinMenu = pinId
     ? {
         pinned: rowPinned,
-        pinLabel: "Pin",
-        unpinLabel: "Unpin",
+        pinLabel: t("chatPicker.favorite"),
+        unpinLabel: t("chatPicker.removeFavorite"),
         onToggle: () => toggleRepoPinned(pinId),
       }
     : undefined;
@@ -782,7 +819,9 @@ export const InventoryRow = memo(function InventoryRow({
   const rowMenu =
     deletableRepoId || (pinId && !localMenuRow) ? (
       <ModelRowMenu
-        ariaLabel={`More options for ${deletableRepoId ?? rowModelId}`}
+        ariaLabel={t("chatPicker.moreOptionsFor", {
+          name: deletableRepoId ?? rowModelId,
+        })}
         buttonClassName="pointer-events-auto hub-modal-pe-guard size-6 rounded-full opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
         pin={pinMenu}
         cachePath={
@@ -794,25 +833,28 @@ export const InventoryRow = memo(function InventoryRow({
               }
         }
         del={deletableRepoId ? {
-          title: isDataset ? "Delete cached dataset?" : "Delete cached model?",
+          title: t(isDataset
+            ? "hubCatalogUi.dataset.deleteCachedTitle"
+            : "hubCatalogUi.dataset.deleteCachedModelTitle"),
           // Datasets have no companion base repo, so only models get a preview.
           impact: isDataset ? undefined : { repoId: deletableRepoId },
-          description: (
-            <>
-              This will remove{" "}
-              <span className="font-medium text-foreground">
-                {deletableRepoId}
-              </span>{" "}
-              {isDataset
-                ? "and its downloaded files"
-                : row.isGguf
-                  ? "and all of its downloaded quantizations"
-                  : "and all of its downloaded files"}
-              {row.kind === "cache" ? ` (${formatBytes(row.bytes)})` : ""} from
-              disk. You can re-download it later.
-            </>
+          description: t(
+            isDataset
+              ? "hubCatalogUi.dataset.deleteCachedDescription"
+              : row.isGguf
+                ? "hubCatalogUi.dataset.deleteCachedGgufModelDescription"
+                : "hubCatalogUi.dataset.deleteCachedModelDescription",
+            {
+              name: deletableRepoId,
+              size:
+                row.kind === "cache"
+                  ? ` (${formatBytes(row.bytes)})`
+                  : "",
+            },
           ),
-          successMessage: `Deleted ${deletableRepoId}`,
+          successMessage: t("hubCatalogUi.dataset.deleted", {
+            name: deletableRepoId,
+          }),
           onConfirm: async () => {
             // Pass the owning cache path so only this row's copy is deleted.
             const rowCachePath =
@@ -841,44 +883,33 @@ export const InventoryRow = memo(function InventoryRow({
       />
     ) : isDataset && row.kind === "local" && row.datasetSource === "upload" ? (
       <ModelRowMenu
-        ariaLabel={`More options for ${title}`}
+        ariaLabel={t("chatPicker.moreOptionsFor", { name: title })}
         buttonClassName="pointer-events-auto hub-modal-pe-guard size-6 rounded-full opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
         del={{
-          title: "Delete uploaded dataset?",
-          description: (
-            <>
-              This will permanently remove{" "}
-              <span className="font-medium text-foreground">{title}</span> from
-              disk. Runs that used it cannot be resumed from this file.
-            </>
-          ),
-          successMessage: `Deleted ${title}`,
+          title: t("hubCatalogUi.dataset.deleteUploadedTitle"),
+          description: t("hubCatalogUi.dataset.deleteUploadedDescription", {
+            name: title,
+          }),
+          successMessage: t("hubCatalogUi.dataset.deleted", { name: title }),
           onConfirm: () => deleteUploadedDataset(row.id),
           onDeleted: onChange,
         }}
       />
     ) : localActionPath && row.kind === "local" ? (
       <ModelRowMenu
-        ariaLabel={`More options for ${rowModelId}`}
+        ariaLabel={t("chatPicker.moreOptionsFor", { name: rowModelId })}
         buttonClassName="pointer-events-auto hub-modal-pe-guard size-6 rounded-full opacity-0 transition-opacity group-hover/row:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
         pin={pinMenu}
         onReveal={() => revealLocalModel(localActionPath, row.loadId)}
         del={
           DELETABLE_LOCAL_SOURCES.has(row.source)
             ? {
-                title: "Delete local model?",
-                description: (
-                  <>
-                    This will permanently remove{" "}
-                    <span className="font-medium text-foreground">{title}</span>{" "}
-                    from{" "}
-                    <span className="break-all font-mono text-xs">
-                      {localActionPath}
-                    </span>
-                    .
-                  </>
-                ),
-                successMessage: `Deleted ${title}`,
+                title: t("hubCatalogUi.dataset.deleteLocalModelTitle"),
+                description: t("hubCatalogUi.dataset.deleteLocalModelDescription", {
+                  name: title,
+                  path: localActionPath,
+                }),
+                successMessage: t("hubCatalogUi.dataset.deleted", { name: title }),
                 onConfirm: async () => {
                   await deleteLocalModel(localActionPath, row.loadId);
                   if (pinId) usePinnedModelsStore.getState().unpinRepo(pinId);
@@ -923,7 +954,7 @@ export const InventoryRow = memo(function InventoryRow({
                 <span className="truncate">{subLabel}</span>
                 {subLabel.toLowerCase() === "unsloth" && (
                   <span
-                    aria-label="Verified Unsloth"
+                    aria-label={t("hubCatalogUi.status.verifiedUnsloth")}
                     className="hub-verified-badge size-3 shrink-0 text-verified"
                   />
                 )}

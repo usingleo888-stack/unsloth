@@ -9,6 +9,7 @@ import { MAX_HIGHLIGHT_CHARS, codeFence } from "@/lib/markdown-plugins";
 import { downloadFile, isDownloadCancelled } from "@/lib/native-files";
 import { Tick02Icon } from "@/lib/tick-icon";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { Download01Icon } from "@hugeicons/core-free-icons";
 import { Copy01Icon } from "@/lib/copy-icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -43,6 +44,7 @@ const STREAMDOWN_PLUGINS = { code: codePlugin };
 const STREAMDOWN_CONTROLS = { code: false };
 
 export function CopyBtn({ text }: { text: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -65,7 +67,14 @@ export function CopyBtn({ text }: { text: string }) {
   }, [text]);
 
   return (
-    <IconActionButton label={copied ? "Copied" : "Copy to clipboard"} onClick={copy}>
+    <IconActionButton
+      label={
+        copied
+          ? t("common.copied")
+          : t("assistantUi.copyToClipboard")
+      }
+      onClick={copy}
+    >
       {copied ? (
         <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="size-3" />
       ) : (
@@ -76,17 +85,18 @@ export function CopyBtn({ text }: { text: string }) {
 }
 
 function DownloadBtn({ code, name }: { code: string; name: string }) {
+  const t = useT();
   // A bare blob anchor is silently dropped by WebView2; the shared boundary gives Tauri a save chooser.
   const download = useCallback(() => {
     void downloadFile(code, name, "text/plain;charset=utf-8").catch((error) => {
       if (!isDownloadCancelled(error)) {
-        toast.error("Could not save file.");
+        toast.error(t("common.couldNotSaveFile"));
       }
     });
-  }, [code, name]);
+  }, [code, name, t]);
 
   return (
-    <IconActionButton label="Download" onClick={download}>
+    <IconActionButton label={t("common.download")} onClick={download}>
       <HugeiconsIcon icon={Download01Icon} className="size-3" />
     </IconActionButton>
   );

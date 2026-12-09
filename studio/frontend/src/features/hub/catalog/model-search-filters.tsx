@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/tooltip";
 import { BulbIcon } from "@/lib/bulb-icon";
 import { cn } from "@/lib/utils";
+import { type TranslationKey, useT } from "@/i18n";
 import { AiSpeechIcon } from "@/lib/hugeicons-derived";
 import { Tick02Icon } from "@/lib/tick-icon";
 import { Slider as SliderPrimitive } from "radix-ui";
@@ -89,8 +90,8 @@ type LimitKey =
   | "maxRows";
 
 interface RangeSpec {
-  label: string;
-  about: string;
+  labelKey: TranslationKey;
+  aboutKey: TranslationKey;
   min: LimitKey;
   max: LimitKey;
   /** The first stop as a minimum and the last as a maximum mean no limit. */
@@ -105,9 +106,8 @@ const B = 1e9;
 const K = 1024;
 const RANGES: readonly RangeSpec[] = [
   {
-    label: "Parameters",
-    about:
-      "Both limits are included. Models that don't publish a parameter count are left out.",
+    labelKey: "hubCatalogUi.modelFilters.parameters",
+    aboutKey: "hubCatalogUi.modelFilters.parametersAbout",
     min: "minParams",
     max: "maxParams",
     // Labelled stops sit evenly with one step between each pair, as on the Hugging Face Hub.
@@ -128,9 +128,8 @@ const RANGES: readonly RangeSpec[] = [
     format: (n) => `${n / B}B`,
   },
   {
-    label: "Context window",
-    about:
-      "In tokens. The model's published limit, not what your device can fit. Both limits are included; models that don't publish one are left out.",
+    labelKey: "hubCatalogUi.modelFilters.contextWindow",
+    aboutKey: "hubCatalogUi.modelFilters.contextWindowAbout",
     min: "minContext",
     max: "maxContext",
     stops: [16, 24, 32, 48, 64, 96, 128, 192, 256, 512, 1024].map((n) => n * K),
@@ -158,9 +157,8 @@ const ROW_UNITS: readonly [number, string][] = [
   [1e3, "K"],
 ];
 const DATASET_ROWS: RangeSpec = {
-  label: "Size (rows)",
-  about:
-    "The Hub's size category for the dataset. Datasets that don't publish one are left out.",
+  labelKey: "hubCatalogUi.modelFilters.datasetSizeRows",
+  aboutKey: "hubCatalogUi.modelFilters.datasetSizeRowsAbout",
   min: "minRows",
   max: "maxRows",
   stops: DATASET_ROW_STOPS,
@@ -171,16 +169,26 @@ const DATASET_ROWS: RangeSpec = {
   },
 };
 
-const MODALITY_LABELS: Record<DatasetModality, string> = {
-  "3d": "3D",
-  audio: "Audio",
-  document: "Document",
-  geospatial: "Geospatial",
-  image: "Image",
-  tabular: "Tabular",
-  text: "Text",
-  timeseries: "Time-series",
-  video: "Video",
+const MODALITY_LABEL_KEYS: Record<DatasetModality, TranslationKey> = {
+  "3d": "hubCatalogUi.modelFilters.modality3d",
+  audio: "hubCatalogUi.modelFilters.modalityAudio",
+  document: "hubCatalogUi.modelFilters.modalityDocument",
+  geospatial: "hubCatalogUi.modelFilters.modalityGeospatial",
+  image: "hubCatalogUi.modelFilters.modalityImage",
+  tabular: "hubCatalogUi.modelFilters.modalityTabular",
+  text: "hubCatalogUi.modelFilters.modalityText",
+  timeseries: "hubCatalogUi.modelFilters.modalityTimeseries",
+  video: "hubCatalogUi.modelFilters.modalityVideo",
+};
+
+const CAPABILITY_LABEL_KEYS: Record<HubCapabilityFilter, TranslationKey> = {
+  text: "hubCatalogUi.modelFilters.capabilityText",
+  reasoning: "hubCatalogUi.modelFilters.capabilityReasoning",
+  vision: "hubCatalogUi.modelFilters.capabilityVision",
+  audio: "hubCatalogUi.modelFilters.capabilityAudio",
+  embedding: "hubCatalogUi.modelFilters.capabilityEmbeddings",
+  "image-gen": "hubCatalogUi.modelFilters.capabilityImageGen",
+  "video-gen": "hubCatalogUi.modelFilters.capabilityVideoGen",
 };
 
 const MODALITY_ICONS: Record<DatasetModality, IconSvgElement> = {
@@ -228,6 +236,8 @@ function RangeStops({
   value: ModelSearchFilters;
   onChange: (value: ModelSearchFilters) => void;
 }) {
+  const t = useT();
+  const label = t(spec.labelKey);
   const last = spec.stops.length - 1;
   const committed: [number, number] = [
     stopIndex(spec.stops, value[spec.min], 0),
@@ -253,7 +263,7 @@ function RangeStops({
   return (
     <fieldset>
       <legend className={SECTION_LABEL}>
-        <HoverInfo label={spec.label}>{spec.about}</HoverInfo>
+        <HoverInfo label={label}>{t(spec.aboutKey)}</HoverInfo>
         {set && (
           <button
             type="button"
@@ -271,7 +281,7 @@ function RangeStops({
               strokeWidth={1.75}
               className="size-3"
             />
-            Reset
+            {t("hubCatalogUi.modelFilters.reset")}
           </button>
         )}
       </legend>
@@ -338,7 +348,7 @@ function RangeStops({
           {([lo, hi] as const).map((index, thumb) => (
             <SliderPrimitive.Thumb
               key={thumb === 0 ? "min" : "max"}
-              aria-label={`${thumb === 0 ? "Minimum" : "Maximum"} ${spec.label.toLowerCase()}`}
+              aria-label={`${t(thumb === 0 ? "hubCatalogUi.modelFilters.minimum" : "hubCatalogUi.modelFilters.maximum")} ${label.toLowerCase()}`}
               aria-valuetext={chip(index)}
               className={cn(
                 "relative block size-(--hub-range-thumb) cursor-grab rounded-full ring-(--hub-slider-fg)/20 outline-none focus-visible:ring-4 active:cursor-grabbing",
@@ -490,6 +500,7 @@ function SegmentedRow<T extends string>({
 /** A section label with an i. Its note shows while the label is hovered, not on focus (opening the
  *  popover doesn't pop it), and to the left of the popover so it never covers the other section. */
 function HoverInfo({ label, children }: { label: string; children: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Tooltip open={open}>
@@ -502,7 +513,9 @@ function HoverInfo({ label, children }: { label: string; children: string }) {
           {label}
           <button
             type="button"
-            aria-label={`About ${label.toLowerCase()}`}
+            aria-label={t("hubCatalogUi.modelFilters.aboutLabel", {
+              label: label.toLowerCase(),
+            })}
             className="inline-flex cursor-help items-center opacity-0 transition-opacity focus-visible:opacity-100 group-hover/title:opacity-100"
           >
             <HugeiconsIcon
@@ -535,17 +548,18 @@ function CapabilityTiles({
   /** The first pick from the defaults keeps just that one. */
   isolateFirst: boolean;
 }) {
+  const t = useT();
   return (
     <fieldset>
       <legend className={SECTION_LABEL}>
-        Capabilities
+        {t("hubCatalogUi.modelFilters.capabilities")}
         {capabilities.length > 0 && (
           <button
             type="button"
             onClick={() => onChange([])}
             className="cursor-pointer transition-colors hover:text-foreground"
           >
-            Select all
+            {t("hubCatalogUi.modelFilters.selectAll")}
           </button>
         )}
       </legend>
@@ -573,7 +587,7 @@ function CapabilityTiles({
                   <BulbIcon className="size-4 shrink-0" />
                 )
               }
-              label={option.label}
+              label={t(CAPABILITY_LABEL_KEYS[option.value])}
               checked={checked}
               locked={next.length === 0}
               onToggle={() =>
@@ -642,6 +656,7 @@ export function ModelSearchFiltersControl({
   onDevice?: OnDeviceFilters;
   className?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const unslothOnly = uploaders.length === 1 && uploaders[0] === "unsloth";
   const onDeviceModels = onDevice !== undefined && !datasets;
@@ -657,7 +672,11 @@ export function ModelSearchFiltersControl({
       <Tooltip>
         <TooltipTrigger asChild={true}>
           <PopoverTrigger asChild={true}>
-            <button type="button" className={className} aria-label="Filters">
+            <button
+              type="button"
+              className={className}
+              aria-label={t("hubCatalogUi.modelFilters.filters")}
+            >
               <HugeiconsIcon
                 icon={FilterMailIcon}
                 strokeWidth={1.75}
@@ -674,7 +693,7 @@ export function ModelSearchFiltersControl({
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          Filters
+          {t("hubCatalogUi.modelFilters.filters")}
         </TooltipContent>
       </Tooltip>
       <PopoverContent
@@ -704,7 +723,7 @@ export function ModelSearchFiltersControl({
               {showModelFilters &&
                 RANGES.map((spec) => (
                   <RangeStops
-                    key={spec.label}
+                    key={spec.labelKey}
                     spec={spec}
                     value={value}
                     onChange={onChange}
@@ -716,14 +735,14 @@ export function ModelSearchFiltersControl({
             <>
               <fieldset>
                 <legend className={SECTION_LABEL}>
-                  Modalities
+                  {t("hubCatalogUi.modelFilters.modalities")}
                   {modalities.length > 0 && (
                     <button
                       type="button"
                       onClick={() => onModalitiesChange([])}
                       className="cursor-pointer transition-colors hover:text-foreground"
                     >
-                      Select all
+                      {t("hubCatalogUi.modelFilters.selectAll")}
                     </button>
                   )}
                 </legend>
@@ -745,7 +764,7 @@ export function ModelSearchFiltersControl({
                             className="size-4 shrink-0"
                           />
                         }
-                        label={MODALITY_LABELS[modality]}
+                        label={t(MODALITY_LABEL_KEYS[modality])}
                         checked={checked}
                         locked={next.length === 0}
                         onToggle={() =>
@@ -773,12 +792,12 @@ export function ModelSearchFiltersControl({
           {/* The Hub search's own scope, so it stays on ModelScope too; datasets take none. */}
           {modelSections && (
             <SegmentedRow
-              label="Uploader"
-              about="Unsloth lists Unsloth's own uploads. All uploaders searches every account on the Hub; a search starts there."
+              label={t("hubCatalogUi.modelFilters.uploader")}
+              about={t("hubCatalogUi.modelFilters.uploaderAbout")}
               value={unslothOnly ? "unsloth" : "all"}
               options={[
-                ["unsloth", "Unsloth"],
-                ["all", "All uploaders"],
+                ["unsloth", t("hubCatalogUi.modelFilters.unsloth")],
+                ["all", t("hubCatalogUi.modelFilters.allUploaders")],
               ]}
               onChange={(next) =>
                 onUploadersChange(
@@ -788,8 +807,8 @@ export function ModelSearchFiltersControl({
             />
           )}
           <SwitchField
-            label="Datasets only"
-            about="Lists datasets instead of models."
+            label={t("hubCatalogUi.modelFilters.datasetsOnly")}
+            about={t("hubCatalogUi.modelFilters.datasetsOnlyAbout")}
             checked={datasets}
             onCheckedChange={onDatasetsChange}
           />
@@ -805,7 +824,7 @@ export function ModelSearchFiltersControl({
             disabled={!filtered}
             onClick={onDevice ? onDevice.onReset : onReset}
           >
-            Reset all
+            {t("hubCatalogUi.modelFilters.resetAll")}
           </Button>
         </div>
       </PopoverContent>

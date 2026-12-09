@@ -254,6 +254,7 @@ export function useCloneGeneration({
         { text, referenceText, hasReference: reference !== null },
         toolContext,
         audioOptionSpecs,
+        t,
       ),
     [
       toolPanels,
@@ -263,6 +264,7 @@ export function useCloneGeneration({
       reference,
       toolContext,
       audioOptionSpecs,
+      t,
     ],
   );
   const claimedOptions = useMemo(

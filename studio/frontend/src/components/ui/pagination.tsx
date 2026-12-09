@@ -6,13 +6,15 @@ import type * as React from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
+  const t = useT();
   return (
     <nav
-      aria-label="pagination"
+      aria-label={t("common.pagination")}
       data-slot="pagination"
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
@@ -69,9 +71,10 @@ function PaginationPrevious({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const t = useT();
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={t("common.goToPreviousPage")}
       size="default"
       className={cn("pl-2!", className)}
       {...props}
@@ -80,7 +83,7 @@ function PaginationPrevious({
         strokeWidth={2}
         data-icon="inline-start"
       />
-      <span className="hidden sm:block">Previous</span>
+      <span className="hidden sm:block">{t("common.previous")}</span>
     </PaginationLink>
   );
 }
@@ -89,14 +92,15 @@ function PaginationNext({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const t = useT();
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={t("common.goToNextPage")}
       size="default"
       className={cn("pr-2!", className)}
       {...props}
     >
-      <span className="hidden sm:block">Next</span>
+      <span className="hidden sm:block">{t("common.next")}</span>
       <HugeiconsIcon icon={ChevronRightStandardIcon}
         strokeWidth={2}
         data-icon="inline-end"
@@ -109,6 +113,7 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const t = useT();
   return (
     <span
       aria-hidden
@@ -120,7 +125,7 @@ function PaginationEllipsis({
       {...props}
     >
       <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{t("common.morePages")}</span>
     </span>
   );
 }

@@ -56,17 +56,22 @@ export function useApiExampleKinds(current?: ApiExampleKind): {
   searchLabel?: TranslationKey;
 }[] {
   const isOwner = useIsAccountOwner();
+  const t = useT();
   return [
-    { id: "chat", label: "Chat", icon: MessageCircleIcon },
+    {
+      id: "chat",
+      label: t("settings.apiKeys.exampleTabs.chat"),
+      icon: MessageCircleIcon,
+    },
     {
       id: "media",
-      label: "Images / Video",
+      label: t("settings.apiKeys.exampleTabs.media"),
       icon: ImageIcon,
       searchLabel: "settings.apiKeys.mediaApi.title",
     },
     {
       id: "audio",
-      label: "Audio",
+      label: t("settings.apiKeys.exampleTabs.audio"),
       icon: AiSpeechIcon,
       searchLabel: "settings.apiKeys.audioApi.title",
     },
@@ -74,7 +79,7 @@ export function useApiExampleKinds(current?: ApiExampleKind): {
       ? [
           {
             id: "training" as const,
-            label: "Training",
+            label: t("settings.apiKeys.exampleTabs.training"),
             icon: TestTubeOutlineIcon,
           },
         ]
@@ -83,11 +88,15 @@ export function useApiExampleKinds(current?: ApiExampleKind): {
       ? [
           {
             id: "decision" as const,
-            label: "Decision",
+            label: t("settings.apiKeys.exampleTabs.decision"),
             icon: TaskDone01Icon,
             searchLabel: "settings.apiKeys.decisionApi.title" as const,
           },
-          { id: "agents" as const, label: "Agents", icon: BotIcon },
+          {
+            id: "agents" as const,
+            label: t("settings.apiKeys.exampleTabs.agents"),
+            icon: BotIcon,
+          },
         ]
       : []),
   ];
@@ -105,7 +114,10 @@ export function ApiExampleTabNav({
   const t = useT();
   const kinds = useApiExampleKinds(kind);
   return (
-    <nav aria-label="Example" className={cn("flex flex-wrap gap-1", className)}>
+    <nav
+      aria-label={t("settings.apiKeys.example")}
+      className={cn("flex flex-wrap gap-1", className)}
+    >
       {kinds.map((entry) => (
         <button
           key={entry.id}

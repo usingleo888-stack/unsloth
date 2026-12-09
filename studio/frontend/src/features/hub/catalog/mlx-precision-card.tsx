@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { type GgufVariantsResponse, listGgufVariants } from "../inventory/api";
 import type { HubModelRunSelection } from "../lib/model-run-selection";
@@ -19,6 +20,7 @@ export function MlxPrecisionCard({
   onRun?: (selection: HubModelRunSelection) => void;
   runPending?: boolean;
 }) {
+  const t = useT();
   const hfToken = useHfTokenStore((s) => s.token);
   const [listing, setListing] = useState<GgufVariantsResponse | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -49,11 +51,11 @@ export function MlxPrecisionCard({
   return (
     <div className="hub-download-card" data-mlx-precision-card={true}>
       <div className="px-3 pt-2 text-ui-12 text-muted-foreground">
-        Precision
+        {t("hubCatalogUi.precision.title")}
       </div>
       <div
         role="radiogroup"
-        aria-label="Precision"
+        aria-label={t("hubCatalogUi.precision.title")}
         className="flex flex-col px-1.5 pb-1.5 pt-1"
       >
         {listing.variants.map((v) => (
@@ -72,10 +74,15 @@ export function MlxPrecisionCard({
           >
             <span className="font-medium text-foreground">{v.quant}</span>
             {listing.default_variant === v.quant && (
-              <span>same as the repo root</span>
+              <span>{t("hubCatalogUi.precision.sameAsRepoRoot")}</span>
             )}
             <span className="ml-auto flex items-center gap-2">
-              {v.downloaded && <DotTag tone="success" label="On device" />}
+              {v.downloaded && (
+                <DotTag
+                  tone="success"
+                  label={t("hubCatalogUi.status.onDevice")}
+                />
+              )}
               <span className="tabular-nums">{formatBytes(v.size_bytes)}</span>
             </span>
           </button>
@@ -84,7 +91,11 @@ export function MlxPrecisionCard({
       {onRun && (
         <div className="flex items-center justify-end">
           <ModelRunActionButton
-            label={`Configure and run ${repoId} ${chosen.quant}`}
+            label={
+              t("hubCatalogUi.downloadCard.configureAndRun", {
+                name: `${repoId} ${chosen.quant}`,
+              })
+            }
             loading={runPending}
             onClick={() =>
               onRun({

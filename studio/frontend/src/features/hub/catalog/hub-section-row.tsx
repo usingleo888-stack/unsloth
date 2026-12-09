@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUiSpaceScale } from "@/hooks/use-ui-space-scale";
 import { memo } from "react";
+import { useT } from "@/i18n";
 import type { DiscoverRow } from "../types";
 import { CardCarousel } from "./card-carousel";
 import {
@@ -53,6 +54,7 @@ export const HubSectionRow = memo(function HubSectionRow({
   isDataset: boolean;
   isLoading: boolean;
 }) {
+  const t = useT();
   // The card scales with the UI font size and clips overflow, so the slot scales too.
   const scale = useUiSpaceScale();
   const cardWidth = Math.round(MODEL_CARD_WIDTH_PX * scale);
@@ -68,7 +70,7 @@ export const HubSectionRow = memo(function HubSectionRow({
         <button
           type="button"
           onClick={onOpenList}
-          aria-label={`See all ${title}`}
+          aria-label={t("hubCatalogUi.seeAll", { title })}
           className="hub-section-title group/section -mx-1 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-1 text-ui-18 font-semibold tracking-[-0.02em] text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {title}

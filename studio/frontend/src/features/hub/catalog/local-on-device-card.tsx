@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useHfEndpoint } from "@/lib/hf-endpoint";
+import { useT } from "@/i18n";
 import { revealCachedModel } from "@/features/chat";
 import { useRevealLabel } from "@/features/library/reveal";
 import { toast } from "@/lib/toast";
@@ -115,20 +116,28 @@ interface LocalOnDeviceCardProps {
 }
 
 function formatAdapterLabel(
+  t: ReturnType<typeof useT>,
   adapterType?: string | null,
   trainingMethod?: string | null,
 ): string {
   const method = trainingMethod?.trim().toLowerCase();
-  if (method === "qlora") return "QLoRA adapter";
-  if (method === "lora") return "LoRA adapter";
+  if (method === "qlora") return t("hubCatalogUi.downloadCard.qloraAdapter");
+  if (method === "lora") return t("hubCatalogUi.downloadCard.loraAdapter");
   const type = adapterType?.trim();
-  return type ? `${type.toUpperCase()} adapter` : "Adapter";
+  return type
+    ? t("hubCatalogUi.downloadCard.adapterType", { type: type.toUpperCase() })
+    : t("hubCatalogUi.downloadCard.adapter");
 }
 
-function baseModelSourceLabel(source?: BaseModelSource | null): string {
-  if (source === "huggingface") return "Hugging Face base model";
-  if (source === "local") return "Local base model";
-  return "Base model";
+function baseModelSourceLabel(
+  source: BaseModelSource | null | undefined,
+  t: ReturnType<typeof useT>,
+): string {
+  if (source === "huggingface") {
+    return t("hubCatalogUi.downloadCard.huggingFaceBaseModel");
+  }
+  if (source === "local") return t("hubCatalogUi.downloadCard.localBaseModel");
+  return t("hubCatalogUi.downloadCard.baseModel");
 }
 
 function BaseModelReference({
@@ -142,6 +151,7 @@ function BaseModelReference({
   baseModelHubId?: string | null;
   baseModelSummary?: string | null;
 }) {
+  const t = useT();
   const canOpenHub = baseModelSource === "huggingface" && !!baseModelHubId;
   const hfEndpoint = useHfEndpoint();
   const hubUrl = useHubPageUrl(`${hfEndpoint}/${baseModelHubId}`);
@@ -157,7 +167,7 @@ function BaseModelReference({
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-ui-11 font-medium text-muted-foreground">
-            {baseModelSourceLabel(baseModelSource)}
+            {baseModelSourceLabel(baseModelSource, t)}
           </span>
           <span className="truncate text-ui-12 font-medium text-foreground">
             {baseModel}
@@ -176,7 +186,9 @@ function BaseModelReference({
               href={hubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`Open ${baseModelHubId} on Hugging Face`}
+              aria-label={t("hubCatalogUi.downloadCard.openBaseModelOnHub", {
+                repo: baseModelHubId,
+              })}
               className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
               onClick={(event) => {
                 event.stopPropagation();
@@ -193,7 +205,7 @@ function BaseModelReference({
             </a>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
-            Open base model
+            {t("hubCatalogUi.downloadCard.openBaseModel")}
           </TooltipContent>
         </Tooltip>
       )}
@@ -203,6 +215,7 @@ function BaseModelReference({
 
 /** Null unless this is the owner on the backend's own machine with a file manager. */
 function CardRevealButton({ onReveal }: { onReveal: () => Promise<unknown> }) {
+  const t = useT();
   const revealLabel = useRevealLabel();
   if (!revealLabel) return null;
   return (
@@ -215,7 +228,9 @@ function CardRevealButton({ onReveal }: { onReveal: () => Promise<unknown> }) {
             e.stopPropagation();
             onReveal().catch((err) => {
               toast.error(
-                err instanceof Error ? err.message : "Failed to open file manager",
+                err instanceof Error
+                  ? err.message
+                  : t("hubCatalogUi.downloadCard.failedToOpenFileManager"),
               );
             });
           }}
@@ -263,6 +278,7 @@ export function LocalOnDeviceCard({
   runPending = false,
   onChange,
 }: LocalOnDeviceCardProps) {
+  const t = useT();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
   const [variantOpen, setVariantOpen] = useState(false);
@@ -306,7 +322,10 @@ export function LocalOnDeviceCard({
       await deleteCachedModel(repoId, undefined, hfToken || undefined, path);
     },
     resourceName: "model",
-    successMessage: () => `Deleted ${isCacheRow ? repoId : displayName}`,
+    successMessage: () =>
+      t("hubCatalogUi.dataset.deleted", {
+        name: isCacheRow ? repoId ?? displayName : displayName,
+      }),
     onSuccess: () => {
       setDeleteOpen(false);
       onChange?.();
@@ -322,14 +341,14 @@ export function LocalOnDeviceCard({
     preferLocalCache: true,
     localPath: localGgufPath,
     enabled: needsVariantSelection,
-    errorFallback: "Failed to load quantizations",
+    errorFallback: t("hubCatalogUi.downloadCard.failedToLoadQuantizations"),
   });
   const remoteVariantState = useGgufVariantFetchState({
     repoId: repoId ?? modelId,
     hfToken,
     enabled:
       online && source === "hf_cache" && needsVariantSelection && !!repoId,
-    errorFallback: "Failed to check for updates",
+    errorFallback: t("hubCatalogUi.downloadCard.failedToCheckUpdates"),
   });
   const variantKey = currentVariantState.key;
   const [selectedVariantState, setSelectedVariantState] = useState<{
@@ -484,12 +503,12 @@ export function LocalOnDeviceCard({
     modelFormat === "gguf"
       ? "GGUF"
       : modelFormat === "adapter"
-        ? formatAdapterLabel(adapterType, trainingMethod)
+        ? formatAdapterLabel(t, adapterType, trainingMethod)
         : modelFormat === "checkpoint"
-          ? "Checkpoint"
+          ? t("hubCatalogUi.downloadCard.checkpoint")
           : modelFormat === "safetensors"
-            ? "Safetensors"
-            : "Model";
+            ? t("hubCatalogUi.downloadCard.safetensors")
+            : t("hubCatalogUi.downloadCard.model");
   const formatTone =
     modelFormat === "adapter" ? "adapter" : isGguf ? "gguf" : "checkpoint";
   const showOldCacheHint = source === "hf_cache" && !!unsupportedReason;
@@ -508,11 +527,7 @@ export function LocalOnDeviceCard({
             strokeWidth={1.75}
             className="mt-[1px] size-3.5 shrink-0"
           />
-          <span>
-            This looks like an older Hub cache. It may use a format that Unsloth
-            no longer loads (missing config or unsupported quantization). You
-            can still keep it on disk, or delete it to free space.
-          </span>
+          <span>{t("hubCatalogUi.downloadCard.olderHubCacheHint")}</span>
         </div>
       )}
       <div className="hub-download-card">
@@ -549,15 +564,21 @@ export function LocalOnDeviceCard({
                       ) : (
                         <span className="text-ui-12p5 text-muted-foreground">
                           {currentVariantState.loading
-                            ? "Loading"
+                            ? t("hubCatalogUi.downloadCard.loading")
                             : currentVariantState.error
-                              ? "Unavailable"
-                              : "Select quantization"}
+                              ? t("hubCatalogUi.downloadCard.unavailable")
+                              : t("hubCatalogUi.downloadCard.selectQuantization")}
                         </span>
                       )}
                       <DotTag
                         tone={selectedVariant?.partial ? "warning" : "success"}
-                        label={selectedVariant?.partial ? "Partial" : "On device"}
+                        label={
+                          t(
+                            selectedVariant?.partial
+                              ? "hubCatalogUi.status.partial"
+                              : "hubCatalogUi.status.onDevice",
+                          )
+                        }
                         className="max-sm:border-0 max-sm:px-0"
                         labelClassName="max-sm:sr-only"
                       />
@@ -623,7 +644,16 @@ export function LocalOnDeviceCard({
                               variant="menu"
                               tooltipMode="lazy"
                             />
-                            <DotTag tone={variant.partial ? "warning" : "success"} label={variant.partial ? "Partial" : "On device"} />
+                            <DotTag
+                              tone={variant.partial ? "warning" : "success"}
+                              label={
+                                t(
+                                  variant.partial
+                                    ? "hubCatalogUi.status.partial"
+                                    : "hubCatalogUi.status.onDevice",
+                                )
+                              }
+                            />
                           </span>
                           <span className="ml-auto flex shrink-0 items-center gap-1.5">
                             <span className={cn(CHIP_BASE, CHIP_DEFAULT)}>
@@ -639,7 +669,7 @@ export function LocalOnDeviceCard({
                       !currentVariantState.error &&
                       sortedVariants?.length === 0 && (
                         <div className="px-4 py-2 text-xs text-muted-foreground">
-                          No quantizations found.
+                          {t("hubCatalogUi.downloadCard.noQuantizationsFound")}
                         </div>
                       )}
                     {currentVariantState.error && (
@@ -652,7 +682,10 @@ export function LocalOnDeviceCard({
               </Popover>
             ) : (
               <span className="flex min-w-0 items-center gap-1.5 text-ui-12 text-muted-foreground">
-                <DotTag tone="success" label="On device" />
+                <DotTag
+                  tone="success"
+                  label={t("hubCatalogUi.status.onDevice")}
+                />
                 <DotTag tone={formatTone} label={formatLabel} />
                 {needsVariantSelection && (
                   <Popover
@@ -669,12 +702,12 @@ export function LocalOnDeviceCard({
                       >
                         <span className="cap-centered truncate">
                           {currentVariantState.loading
-                            ? "Loading"
+                            ? t("hubCatalogUi.downloadCard.loading")
                             : currentVariantState.error
-                              ? "Unavailable"
+                              ? t("hubCatalogUi.downloadCard.unavailable")
                               : selectedVariant
                                 ? ggufVariantDisplayLabel(selectedVariant)
-                                : "Select"}
+                                : t("hubCatalogUi.downloadCard.select")}
                         </span>
                         {selectedVariant && (
                           <span className="cap-centered shrink-0 font-sans text-ui-10 text-muted-foreground tabular-nums">
@@ -737,7 +770,7 @@ export function LocalOnDeviceCard({
                           !currentVariantState.error &&
                           sortedVariants?.length === 0 && (
                             <div className="px-4 py-2 text-xs text-muted-foreground">
-                              No quantizations found.
+                              {t("hubCatalogUi.downloadCard.noQuantizationsFound")}
                             </div>
                           )}
                         {currentVariantState.error && (
@@ -759,14 +792,22 @@ export function LocalOnDeviceCard({
             <div className="ml-auto flex items-center gap-0.5">
               {canUpdate && (
                 <CardUpdateButton
-                  label={`Update ${repoId}`}
+                  label={
+                    t("hubCatalogUi.downloadCard.updateModel", {
+                      name: repoId ?? displayName,
+                    })
+                  }
                   emphasized={true}
                   onClick={() => setUpdateOpen(true)}
                 />
               )}
               {canDelete && (
                 <CardDeleteButton
-                  label={`Delete ${isCacheRow ? repoId : displayName}`}
+                  label={
+                    t("hubCatalogUi.downloadCard.deleteModel", {
+                      name: isCacheRow ? repoId ?? displayName : displayName,
+                    })
+                  }
                   onClick={() => setDeleteOpen(true)}
                 />
               )}
@@ -784,7 +825,12 @@ export function LocalOnDeviceCard({
           </div>
           {showRunAction && onRun && (
             <ModelRunActionButton
-              label={`Configure and run ${displayName.trim() || "this model"}`}
+              label={
+                t("hubCatalogUi.downloadCard.configureAndRun", {
+                  name:
+                    displayName.trim() || t("hubCatalogUi.downloadCard.model"),
+                })
+              }
               loading={runPending}
               onClick={() =>
                 onRun(
@@ -840,7 +886,11 @@ export function LocalOnDeviceCard({
         onOpenChange={(o) => {
           if (!o && !deleting) setDeleteOpen(false);
         }}
-        title={isCacheRow ? "Delete cached model?" : "Delete local model?"}
+        title={
+          isCacheRow
+            ? t("hubCatalogUi.dataset.deleteCachedModelTitle")
+            : t("hubCatalogUi.dataset.deleteLocalModelTitle")
+        }
         deleting={deleting}
         // Same gate as the row menu: blocked deletes would otherwise just return a 400.
         blocked={(deleteImpact?.blocked_by.length ?? 0) > 0}
@@ -848,18 +898,17 @@ export function LocalOnDeviceCard({
         description={
           isCacheRow ? (
             <>
-              This will remove{" "}
-              <span className="font-medium text-foreground">{repoId}</span> and
-              its downloaded files from disk. You can re-download it later.
+              {t("hubCatalogUi.dataset.deleteCachedModelDescription", {
+                name: repoId ?? displayName,
+                size: "",
+              })}
               <DeleteImpactSummary impact={deleteImpact} />
             </>
           ) : (
-            <>
-              This will permanently remove{" "}
-              <span className="font-medium text-foreground">{displayName}</span>{" "}
-              from{" "}
-              <span className="break-all font-mono text-xs">{path}</span>.
-            </>
+            t("hubCatalogUi.dataset.deleteLocalModelDescription", {
+              name: displayName,
+              path,
+            })
           )
         }
       />
@@ -868,10 +917,14 @@ export function LocalOnDeviceCard({
         onOpenChange={(o) => {
           if (!o) setUpdateOpen(false);
         }}
-        title={`Update ${repoId}?`}
+        title={
+          t("hubCatalogUi.downloadCard.updateModelTitle", {
+            name: repoId ?? displayName,
+          })
+        }
         updating={false}
         onConfirm={handleConfirmUpdate}
-        description="Re-download the latest version of this model from Hugging Face. Progress shows in the Downloads panel."
+        description={t("hubCatalogUi.downloadCard.redownloadLatest")}
       />
       <TransportConflictDialog
         conflict={updateTransportConflict}

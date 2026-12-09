@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useId, useState } from "react";
+import { useT } from "@/i18n";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import {
   AlertDialog,
@@ -64,29 +65,32 @@ function DownloadChoice({
   onConfirm: (includeAssets: boolean) => void;
   modelLabel?: string;
 }) {
+  const t = useT();
   const [includeAssets, setIncludeAssets] = useState(true);
   const choiceId = useId();
   const assets = additionalAssetDownloads(entries);
   const checkpoints = entries.filter((e) => e.checkpoint !== false);
   const modelSize = checkpoints.some((e) => e.bytes <= 0)
-    ? "Size unknown"
-    : formatDownloadBytes(downloadBytes(checkpoints));
+    ? t("hubCatalogUi.downloads.sizeUnknown")
+    : formatDownloadBytes(downloadBytes(checkpoints), t);
   const fullSize = entries.some((e) => e.bytes <= 0)
-    ? "Size unknown"
-    : formatDownloadBytes(downloadBytes(entries));
+    ? t("hubCatalogUi.downloads.sizeUnknown")
+    : formatDownloadBytes(downloadBytes(entries), t);
   const displayName = modelLabel
     ?.replace(/^[^/]+\//, "")
     .replace(/-GGUF(?=\s|$)/i, "");
   const assetSize = assets.some((e) => e.bytes <= 0)
-    ? "Size unknown"
-    : formatDownloadBytes(downloadBytes(assets));
+    ? t("hubCatalogUi.downloads.sizeUnknown")
+    : formatDownloadBytes(downloadBytes(assets), t);
   const total = includeAssets ? fullSize : modelSize;
   return (
     <AlertDialogContent className="sm:max-w-[calc(490px*var(--ui-space-scale,1))]">
       <AlertDialogHeader className="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2 text-left sm:group-data-[size=default]/alert-dialog-content:place-items-center">
-        <AlertDialogTitle className="shrink-0">Download model</AlertDialogTitle>
+      <AlertDialogTitle className="shrink-0">
+        {t("hubCatalogUi.downloads.downloadModel")}
+      </AlertDialogTitle>
         <AlertDialogDescription className="min-w-0 text-xs break-words sm:ml-auto sm:text-right">
-          {displayName ?? "Choose which files to download."}
+          {displayName ?? t("hubCatalogUi.downloads.chooseFilesToDownload")}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <div
@@ -99,7 +103,7 @@ function DownloadChoice({
             className="absolute inset-0 flex items-center justify-center gap-3 text-muted-foreground"
           >
             <Spinner />
-            Checking required files…
+            {t("hubCatalogUi.downloads.checkingRequiredFiles")}
           </div>
         )}
         <div
@@ -108,9 +112,9 @@ function DownloadChoice({
         >
           {(checkpoints.length > 0 || checking) && (
             <div className="flex justify-between gap-4">
-              <span>Model files</span>
+              <span>{t("hubCatalogUi.downloads.modelFiles")}</span>
               <span className="tabular-nums">
-                {formatDownloadBytes(downloadBytes(checkpoints))}
+                {formatDownloadBytes(downloadBytes(checkpoints), t)}
               </span>
             </div>
           )}
@@ -142,7 +146,7 @@ function DownloadChoice({
               </svg>
             </CheckboxPrimitive.Root>
             <label htmlFor={choiceId} className="cursor-pointer">
-              Include required files
+              {t("hubCatalogUi.downloads.includeRequiredFiles")}
             </label>
             <span className="ml-auto shrink-0 tabular-nums">{assetSize}</span>
           </div>
@@ -152,27 +156,27 @@ function DownloadChoice({
                 key={`${entry.repoId}:${i}`}
                 className="flex justify-between gap-4"
               >
-                <span title={entry.repoId}>{assetLabel(entry)}</span>
+                <span title={entry.repoId}>{assetLabel(entry, t)}</span>
                 <span className="shrink-0 tabular-nums">
-                  {formatDownloadBytes(entry.bytes)}
+                  {formatDownloadBytes(entry.bytes, t)}
                 </span>
               </li>
             ))}
           </ul>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Required to run · Shared across compatible variants
+            {t("hubCatalogUi.downloads.requiredAndShared")}
           </p>
           <div className="flex justify-between border-t pt-4 font-medium">
-            <span>Total download</span>
+            <span>{t("hubCatalogUi.downloads.totalDownload")}</span>
             <span className="tabular-nums">{total}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Downloading will not load this model or switch your current model.
+            {t("hubCatalogUi.downloads.downloadDoesNotLoad")}
           </p>
         </div>
       </div>
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
         <AlertDialogAction
           variant="dark"
           disabled={checking}
@@ -182,7 +186,7 @@ function DownloadChoice({
             onConfirm(includeAssets);
           }}
         >
-          Download
+          {t("hubCatalogUi.downloads.download")}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

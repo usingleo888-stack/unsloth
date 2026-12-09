@@ -2902,13 +2902,14 @@ const ThreadComposerDock: FC<{
 };
 
 const ThreadScrollToBottom: FC = () => {
+  const t = useT();
   // Our own scroll provider, not ThreadPrimitive.ScrollToBottom. The button toggles via CSS:
   // unmounting would trip the hook's MutationObserver as a content change.
   const isAtBottom = useIsThreadAtBottom();
   const scrollToBottom = useScrollThreadToBottom();
   return (
     <TooltipIconButton
-      tooltip="Scroll to bottom"
+      tooltip={t("common.scrollToBottom")}
       variant="outline"
       onClick={() => scrollToBottom("auto")}
       className={cn(
@@ -9060,13 +9061,14 @@ function useDeleteMessage() {
 }
 
 const DeleteMessageButton: FC = () => {
+  const t = useT();
   const { handleDelete, isRunning, hidden } = useDeleteMessage();
   if (hidden) {
     return null;
   }
   return (
     <TooltipIconButton
-      tooltip="Delete"
+      tooltip={t("common.delete")}
       disabled={isRunning}
       onClick={() => void handleDelete()}
       className="hover:!text-destructive"
@@ -9139,6 +9141,7 @@ const RewindMessageButton: FC = () => {
 };
 
 const CopyButton: FC = () => {
+  const t = useT();
   const aui = useAui();
   const [copied, setCopied] = useState(false);
   const resetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -9163,7 +9166,7 @@ const CopyButton: FC = () => {
   };
 
   return (
-    <TooltipIconButton tooltip="Copy" onClick={handleCopy}>
+    <TooltipIconButton tooltip={t("common.copy")} onClick={handleCopy}>
       <HugeiconsIcon
         icon={copied ? Tick02Icon : Copy01Icon}
         strokeWidth={1.75}
@@ -9558,6 +9561,7 @@ const UserMessage: FC = () => {
 };
 
 const UserActionBar: FC = () => {
+  const t = useT();
   const ownsResearchMessage = useOwnsResearchMessage();
   const researchActive = useThreadResearchActive();
   return (
@@ -9565,7 +9569,7 @@ const UserActionBar: FC = () => {
       <CopyButton />
       {!ownsResearchMessage && !researchActive && (
         <ActionBarPrimitive.Edit asChild={true}>
-          <TooltipIconButton tooltip="Edit" className="aui-user-action-edit">
+          <TooltipIconButton tooltip={t("common.edit")} className="aui-user-action-edit">
             <HugeiconsIcon
               icon={Edit03Icon}
               strokeWidth={1.75}

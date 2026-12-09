@@ -12,6 +12,7 @@ import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { FolderAddIcon } from "@/lib/folder-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useMemo, useRef } from "react";
+import { useT } from "@/i18n";
 import {
   announceProjectSourcesUpdated,
   invalidateProjectSources,
@@ -27,7 +28,6 @@ import { LinkedFoldersManager } from "./linked-folders-manager";
 import { ProjectSourceChip } from "./project-source-chip";
 import {
   RAG_LIBRARY_UPLOAD_ACCEPT,
-  SUPPORTED_LIBRARY_SOURCES_HINT,
   isSupportedLibrarySourceName,
 } from "./source-drop-policy";
 import {
@@ -39,6 +39,7 @@ import { useUploadQueue } from "./use-upload-queue";
 import { linkedFolderDocumentsSummary } from "./source-folder-copy";
 
 export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lister = useCallback(
     () => listProjectDocuments(projectId),
@@ -86,20 +87,19 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
   const pickFolder = useCallback(() => {
     openFolderPicker(({ files: supported, truncated }) => {
       if (supported.length === 0) {
-        toast.info("No supported files in that folder", {
-          description: SUPPORTED_LIBRARY_SOURCES_HINT,
+        toast.info(t("ragUi.uploads.noSupportedFiles"), {
+          description: t("ragUi.uploads.supportedLibraryFiles"),
         });
         return;
       }
       if (truncated > 0) {
-        toast.info(`Added the first ${MAX_FOLDER_FILES} files`, {
-          description:
-            "The rest were left out. Pick a smaller folder for them.",
+        toast.info(t("ragUi.uploads.addedFirstFiles", { count: MAX_FOLDER_FILES }), {
+          description: t("ragUi.uploads.restLeftOutPickSmaller"),
         });
       }
       handleItems(fileItems(supported));
     }, isSupportedLibrarySourceName);
-  }, [handleItems]);
+  }, [handleItems, t]);
 
   const groups = useMemo(() => groupByLinkedFolder(documents), [documents]);
   const folderNames = useLinkedFolderNames(
@@ -161,10 +161,10 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
       className="text-muted-foreground"
       disabled={loading}
       onClick={pickFolder}
-      title="Upload every supported file in a folder. Linking a folder that stays in sync needs the desktop app."
+      title={t("ragUi.sourceFolders.projectSourcesDescription")}
     >
       <HugeiconsIcon icon={FolderAddIcon} data-icon="inline-start" />
-      Add folder
+      {t("ragUi.sourceFolders.addFolder")}
     </Button>
   );
 
@@ -199,12 +199,10 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
         >
           <div className="space-y-1">
             <p className="text-ui-15 font-semibold text-foreground">
-              Give this project context
+              {t("ragUi.projectSources.giveContext")}
             </p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Add documents, spreadsheets, slides, e-books, email, text, code,
-              images or videos.
-              Every chat in this project can use them.
+              {t("ragUi.projectSources.description")}
             </p>
           </div>
           <div className="mt-1 flex items-center gap-1">
@@ -216,12 +214,14 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
               onClick={() => fileInputRef.current?.click()}
             >
               <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-              Add sources
+              {t("ragUi.projectSources.addSources")}
             </Button>
             {addFolderButton}
           </div>
           <p className="text-ui-11 text-muted-foreground">
-            {isTauri ? "Or drop files here" : "Or drop files or a folder here"}
+            {isTauri
+              ? t("ragUi.projectSources.dropFiles")
+              : t("ragUi.projectSources.dropFilesOrFolder")}
           </p>
         </div>
       ) : (
@@ -235,11 +235,11 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
           <div className="flex items-center justify-between gap-3">
             <p
               className="text-sm text-muted-foreground"
-              title="Files added to this project, counting each file from a source folder. A folder that is still syncing adds its files as it reaches them."
+              title={t("ragUi.projectSources.sourceCountTitle")}
             >
               {documents.length === 1
-                ? "1 source"
-                : `${documents.length} sources`}
+                ? t("ragUi.projectSources.sourceOne")
+                : t("ragUi.projectSources.sources", { count: documents.length })}
             </p>
             <div className="flex items-center gap-1">
               {addFolderButton}
@@ -251,7 +251,7 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
                 onClick={() => fileInputRef.current?.click()}
               >
                 <HugeiconsIcon icon={PlusSignIcon} data-icon="inline-start" />
-                Add sources
+                {t("ragUi.projectSources.addSources")}
               </Button>
             </div>
           </div>
@@ -261,11 +261,11 @@ export function ProjectSourcesPanel({ projectId }: { projectId: string }) {
               const indexing = docs.filter(
                 (doc) => doc.status === "pending" || doc.status === "running",
               ).length;
-              const name = folderNames.get(folderId) ?? "Linked folder";
+              const name = folderNames.get(folderId) ?? t("ragUi.projectSources.linkedFolder");
               return (
                 <DocumentStatusChip
                   key={`folder:${folderId}`}
-                  filename={`${name} · ${docs.length} file${docs.length === 1 ? "" : "s"}`}
+                  filename={`${name} · ${docs.length === 1 ? t("ragUi.sourceFolders.oneFile") : t("ragUi.sourceFolders.files", { count: docs.length })}`}
                   title={
                     indexing > 0
                       ? linkedFolderDocumentsSummary(name, docs.length, indexing).title

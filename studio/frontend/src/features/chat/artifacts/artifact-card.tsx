@@ -25,6 +25,7 @@ import { downloadFile, isDownloadCancelled } from "@/lib/native-files";
 import { openExternalLink } from "@/lib/open-link";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { useAuiState } from "@assistant-ui/react";
 import {
   CodeXmlIcon,
@@ -75,7 +76,10 @@ class PageOpenError extends Error {}
 
 /** Open in the user's default browser, served sandboxed by the backend. The web tab opens first
  *  so the popup blocker allows it. */
-async function openInDefaultBrowser(page: string | (() => Promise<string>)): Promise<void> {
+async function openInDefaultBrowser(
+  page: string | (() => Promise<string>),
+  t: ReturnType<typeof useT>,
+): Promise<void> {
   const tab = isTauri ? null : window.open("", "_blank");
   if (tab) tab.opener = null;
   try {
@@ -95,7 +99,11 @@ async function openInDefaultBrowser(page: string | (() => Promise<string>)): Pro
     else openExternalLink(url);
   } catch (error) {
     tab?.close();
-    toast.error(error instanceof PageOpenError ? error.message : "Couldn't open the page in your browser.");
+    toast.error(
+      error instanceof PageOpenError
+        ? error.message
+        : t("chatArtifactCard.openFailed"),
+    );
   }
 }
 
@@ -152,6 +160,7 @@ export function ArtifactCard({
   kind?: ChatArtifactKind;
   lang?: ReactFenceLang;
 }) {
+  const t = useT();
   const activeThreadId = useChatRuntimeStore((state) => state.activeThreadId);
   const messageIdFromContext = useAuiState(({ message }) => message.id);
   const threadIdFromContext = useAuiState(
@@ -233,15 +242,24 @@ export function ArtifactCard({
       isReact ? "text/plain;charset=utf-8" : "text/html;charset=utf-8",
     ).catch((error) => {
       if (!isDownloadCancelled(error)) {
-        toast.error(isReact ? "Couldn't save the code." : "Couldn't save the HTML.");
+        toast.error(
+          t(isReact ? "chatArtifactCard.saveCodeFailed" : "chatArtifactCard.saveHtmlFailed"),
+        );
       }
     });
   const copy = () =>
     void copyToClipboard(artifact.code).then(
-      (ok) => ok && toast.success(isReact ? "Code copied" : "HTML copied"),
+      (ok) =>
+        ok &&
+        toast.success(
+          t(isReact ? "chatArtifactCard.codeCopied" : "chatArtifactCard.htmlCopied"),
+        ),
     );
   const openDefault = () =>
-    void openInDefaultBrowser(isReact ? reactPage(artifact.code, lang, pageTitle) : artifact.code);
+    void openInDefaultBrowser(
+      isReact ? reactPage(artifact.code, lang, pageTitle) : artifact.code,
+      t,
+    );
 
   return (
     <div className={cn("my-2 w-full max-w-xl", className)}>
@@ -264,7 +282,7 @@ export function ArtifactCard({
           onClick={() => toggle("preview")}
           // State rides on aria-expanded, not the name: the startup-bundle harness counts cards by name.
           aria-expanded={shownView === "preview"}
-          aria-label={`Open ${artifact.title} preview`}
+          aria-label={t("chatArtifactCard.openPreview", { title: pageTitle })}
           className="absolute inset-0 z-0 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-default"
         />
         <span
@@ -283,11 +301,15 @@ export function ArtifactCard({
           </span>
           <span className="truncate text-sm leading-tight text-muted-foreground">
             {isStreaming ? (
-              <span className="shimmer motion-reduce:animate-none">Generating…</span>
+              <span className="shimmer motion-reduce:animate-none">
+                {t("chatArtifactCard.generating")}
+              </span>
             ) : isReact ? (
-              reactUnavailable ? "React preview · Needs Node.js" : "React preview"
+              reactUnavailable
+                ? t("chatArtifactCard.reactPreviewNeedsNode")
+                : t("chatArtifactCard.reactPreview")
             ) : (
-              "HTML preview"
+              t("common.htmlPreview")
             )}
           </span>
         </span>
@@ -304,14 +326,14 @@ export function ArtifactCard({
             aria-pressed={showing}
             className="btn-fill cursor-pointer pl-3.5 pr-2.5 transition-colors focus-visible:bg-[rgb(0_0_0_/_calc(0.09*var(--contrast-wash-gain,1)))] focus-visible:outline-none disabled:cursor-default disabled:hover:bg-[rgb(0_0_0_/_calc(0.06*var(--contrast-wash-gain,1)))] dark:focus-visible:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))] dark:disabled:hover:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))]"
           >
-            Open in
+            {t("chatArtifactCard.openIn")}
           </button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild={true}>
               <button
                 type="button"
                 disabled={isStreaming}
-                aria-label="More ways to open"
+                aria-label={t("chatArtifactCard.moreWaysToOpen")}
                 className="btn-fill flex cursor-pointer items-center pl-1.5 pr-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:bg-[rgb(0_0_0_/_calc(0.09*var(--contrast-wash-gain,1)))] focus-visible:outline-none aria-expanded:bg-[rgb(0_0_0_/_calc(0.09*var(--contrast-wash-gain,1)))] disabled:cursor-default dark:focus-visible:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))] dark:aria-expanded:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))]"
               >
                 <HugeiconsIcon
@@ -328,25 +350,25 @@ export function ArtifactCard({
             >
               <DropdownMenuItem onSelect={() => open("preview")}>
                 <MenuGlyph icon={InternetIcon} />
-                Unsloth Browser
+                {t("linkMenu.unslothBrowser")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={openDefault}>
                 <MenuGlyph icon={LinkSquare02Icon} />
-                Default browser
+                {t("chatArtifactCard.defaultBrowser")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => open("source")}>
                 {/* </> draws small, so one size up. */}
                 <MenuGlyph icon={CodeXmlIcon} className="size-4.5" />
-                Code view
+                {t("chatArtifactCard.codeView")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={copy}>
                 <MenuGlyph icon={Copy01Icon} />
-                {isReact ? "Copy code" : "Copy HTML"}
+                {t(isReact ? "chatArtifactCard.copyCode" : "chatArtifactCard.copyHtml")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={download}>
                 <MenuGlyph icon={Download01Icon} />
-                {isReact ? "Download code" : "Download HTML"}
+                {t(isReact ? "chatArtifactCard.downloadCode" : "chatArtifactCard.downloadHtml")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

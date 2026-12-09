@@ -7,6 +7,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useT } from "@/i18n";
 
 export type ExportFormatOption<Key extends string> = {
   readonly key: Key;
@@ -25,10 +26,11 @@ export function ExportFormatItems<Key extends string>({
   onSelect: (key: Key, event: Event) => void;
   subContentClassName?: string;
 }) {
+  const t = useT();
   const jsonl = options.filter(({ label }) => label.endsWith(JSONL_SUFFIX));
   const item = ({ key, label }: ExportFormatOption<Key>) => (
     <DropdownMenuItem key={key} onSelect={(event) => onSelect(key, event)}>
-      {label}
+      {formatLabel(label, t)}
     </DropdownMenuItem>
   );
   if (jsonl.length < 2) return <>{options.map(item)}</>;
@@ -46,4 +48,18 @@ export function ExportFormatItems<Key extends string>({
       {rest.slice(firstJsonl).map(item)}
     </>
   );
+}
+
+function formatLabel(label: string, t: ReturnType<typeof useT>): string {
+  const keys = {
+    "Training JSONL": "chatSidebar.exportTrainingJsonl",
+    "Message JSONL": "chatSidebar.exportMessageJsonl",
+    CSV: "chatSidebar.exportCsv",
+    "ShareGPT JSONL": "chatSidebar.exportShareGptJsonl",
+    Markdown: "chatSidebar.exportMarkdown",
+    HTML: "chatSidebar.exportHtml",
+    PDF: "chatSidebar.exportPdf",
+  } as const;
+  const key = keys[label as keyof typeof keys];
+  return key ? t(key) : label;
 }

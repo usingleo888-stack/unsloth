@@ -31,6 +31,7 @@ function describeFailure(
   resourceLabel: "models" | "datasets",
   hub: string,
   offersModelScope: boolean,
+  t: ReturnType<typeof useT>,
 ): {
   title: string;
   body: string;
@@ -40,19 +41,26 @@ function describeFailure(
   switch (failure?.kind) {
     case "browser-offline":
       return {
-        title: "You're offline",
-        body: `Reconnect to the internet to browse ${resourceLabel} from ${hub}.`,
+        title: t("hubCatalogUi.network.offlineTitle"),
+        body: t("hubCatalogUi.network.reconnectToBrowse", {
+          resource: t(
+            resourceLabel === "datasets"
+              ? "hubCatalogUi.modelsHeader.datasets"
+              : "hubCatalogUi.modelsHeader.models",
+          ).toLowerCase(),
+          hub,
+        }),
         offlineLike: true,
       };
     case "timeout":
       return {
-        title: `${hub} timed out`,
+        title: t("hubCatalogUi.network.timedOut", { hub }),
         body: failure.message,
         offlineLike: false,
       };
     case "auth-rejected":
       return {
-        title: `${hub} rejected your token`,
+        title: t("hubCatalogUi.network.tokenRejected", { hub }),
         body: failure.message,
         offlineLike: false,
         tokenRejected: true,
@@ -63,10 +71,10 @@ function describeFailure(
       break;
   }
   return {
-    title: `Can't reach ${hub}`,
+    title: t("hubCatalogUi.network.cantReach", { hub }),
     body: offersModelScope
-      ? `Unable to reach ${hub}. Check your network connection or try ModelScope instead.`
-      : `Unable to reach ${hub}. Check your network connection or try again.`,
+      ? t("hubCatalogUi.network.unableToReachAndTryModelScope", { hub })
+      : t("hubCatalogUi.network.unableToReachAndTryAgain", { hub }),
     offlineLike: false,
   };
 }
@@ -137,12 +145,14 @@ export function NetworkErrorState({
   resourceLabel?: "models" | "datasets";
 }) {
   // An SDK 401 error carries only text, so the refusal is recovered from the message.
+  const t = useT();
   const shown = failure ?? hubAuthFailure({ message });
   const { title, body, offlineLike, tokenRejected } = describeFailure(
     shown,
     resourceLabel,
     useHubName(),
     useOffersModelScope(),
+    t,
   );
   const icon = offlineLike ? WifiDisconnected02Icon : CloudOffIcon;
 
@@ -171,7 +181,7 @@ export function NetworkErrorState({
             onClick={onSwitchDevice}
             className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--foreground)_calc(6%*var(--contrast-wash-gain,1)),transparent)] px-3 py-2 text-ui-12 [&_svg]:-my-2 font-medium text-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(10%*var(--contrast-wash-gain,1)),transparent)] dark:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))] dark:hover:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))]"
           >
-            On Device
+            {t("hubCatalogUi.network.onDevice")}
           </button>
         ) : null}
         <button
@@ -184,7 +194,7 @@ export function NetworkErrorState({
             strokeWidth={1.75}
             className="size-3.5"
           />
-          Try again
+          {t("hubCatalogUi.network.tryAgain")}
         </button>
       </div>
     </div>
@@ -198,6 +208,7 @@ export function HubFailureHint({
   message: string | null;
   onRetry: () => void;
 }) {
+  const t = useT();
   const { phase, failure: availabilityFailure } = useHubAvailability();
   const failure = availabilityFailure ?? hubAuthFailure({ message });
   const { title, body, offlineLike, tokenRejected } = describeFailure(
@@ -205,6 +216,7 @@ export function HubFailureHint({
     "models",
     useHubName(),
     useOffersModelScope(),
+    t,
   );
   return (
     <div className="flex flex-col gap-2 px-2.5 py-2">
@@ -232,7 +244,7 @@ export function HubFailureHint({
             strokeWidth={1.75}
             className="size-3.5"
           />
-          Try again
+          {t("hubCatalogUi.network.tryAgain")}
         </Button>
       </div>
     </div>
@@ -252,6 +264,7 @@ export function DiscoverFetchMoreState({
   onFetchMore: () => void;
   onClearFilters: () => void;
 }) {
+  const t = useT();
   const hubName = useHubName();
   return (
     <div className="flex min-h-[calc(260px*var(--ui-space-scale,1))] flex-col items-center justify-center gap-3 px-6 text-center">
@@ -260,11 +273,13 @@ export function DiscoverFetchMoreState({
       </div>
       <div className="space-y-1">
         <p className="text-ui-14 font-semibold tracking-tight text-foreground">
-          No matches yet
+          {t("hubCatalogUi.discover.noMatchesYet")}
         </p>
         <p className="max-w-md text-ui-12p5 leading-5 text-muted-foreground">
-          Scanned {scannedCount.toLocaleString()} results. Load another page to
-          keep searching {hubName}.
+          {t("hubCatalogUi.discover.scannedResults", {
+            count: scannedCount.toLocaleString(),
+            hub: hubName,
+          })}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -274,7 +289,7 @@ export function DiscoverFetchMoreState({
             onClick={onClearFilters}
             className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--foreground)_calc(6%*var(--contrast-wash-gain,1)),transparent)] px-3 py-2 text-ui-12 [&_svg]:-my-2 font-medium text-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(10%*var(--contrast-wash-gain,1)),transparent)] dark:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))] dark:hover:bg-[rgb(255_255_255_/_calc(0.1*var(--contrast-wash-gain,1)))]"
           >
-            Clear filters
+            {t("hubCatalogUi.discover.clearFilters")}
           </button>
         )}
         <button
@@ -288,7 +303,9 @@ export function DiscoverFetchMoreState({
             strokeWidth={1.75}
             className="size-3.5"
           />
-          {isLoadingMore ? "Loading..." : "Load more"}
+          {isLoadingMore
+            ? t("hubCatalogUi.discover.loading")
+            : t("hubCatalogUi.discover.loadMore")}
         </button>
       </div>
     </div>
@@ -311,12 +328,13 @@ export function DiscoverFetchMoreFooter({
   failureText?: string;
   onRetry?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="relative z-10 flex flex-col items-center gap-2 rounded-lg bg-card px-4 py-4 text-center">
       {/* Only warn about hidden results when a filter is actually narrowing them. */}
       {hasActiveFilters && (
         <p className="text-ui-11p5 leading-4 text-muted-foreground">
-          Some results may be hidden by your filters.
+          {t("hubCatalogUi.discover.hiddenByFilters")}
         </p>
       )}
       {/* Rows stay on screen when the feed fails, so without this the outage is
@@ -325,7 +343,7 @@ export function DiscoverFetchMoreFooter({
           transient, so reducing this to "out of date" threw it away again. */}
       {failed && (
         <p className="max-w-md text-ui-11p5 leading-4 text-muted-foreground">
-          {failureText || "These results may be out of date."}
+          {failureText || t("hubCatalogUi.discover.possiblyOutOfDate")}
         </p>
       )}
       <button
@@ -339,7 +357,11 @@ export function DiscoverFetchMoreFooter({
           strokeWidth={1.75}
           className="size-3.5"
         />
-        {isLoadingMore ? "Loading..." : failed ? "Try again" : "Load more"}
+        {isLoadingMore
+          ? t("hubCatalogUi.discover.loading")
+          : failed
+            ? t("hubCatalogUi.network.tryAgain")
+            : t("hubCatalogUi.discover.loadMore")}
       </button>
     </div>
   );
@@ -352,6 +374,7 @@ export function InventoryErrorState({
   isDataset: boolean;
   onRetry: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex min-h-[calc(260px*var(--ui-space-scale,1))] flex-col items-center justify-center gap-3 px-6 text-center">
       <div className="inline-flex size-11 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300">
@@ -363,12 +386,14 @@ export function InventoryErrorState({
       </div>
       <div className="space-y-1">
         <p className="text-ui-14 font-semibold tracking-tight text-foreground">
-          Couldn't load your library
+          {t("hubCatalogUi.emptyState.libraryLoadTitle")}
         </p>
         <p className="max-w-md text-ui-12p5 leading-5 text-muted-foreground">
-          Something went wrong reading your downloaded{" "}
-          {isDataset ? "datasets" : "models"}. Check that the backend is running
-          and try again.
+          {t(
+            isDataset
+              ? "hubCatalogUi.emptyState.libraryLoadDatasets"
+              : "hubCatalogUi.emptyState.libraryLoadModels",
+          )}
         </p>
       </div>
       <button
@@ -381,7 +406,7 @@ export function InventoryErrorState({
           strokeWidth={1.75}
           className="size-3.5"
         />
-        Try again
+        {t("hubCatalogUi.network.tryAgain")}
       </button>
     </div>
   );

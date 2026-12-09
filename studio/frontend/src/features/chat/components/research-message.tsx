@@ -9,6 +9,7 @@ import {
 import { MarkdownPreview } from "@/components/markdown/markdown-preview";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { useAuiState } from "@assistant-ui/react";
 import { Telescope02Icon, Alert02Icon } from "@hugeicons/core-free-icons";
@@ -28,6 +29,7 @@ import { researchStatusLabel } from "./research-activity-panel";
 import { Tick02Icon } from "@/lib/tick-icon";
 
 export function ResearchMessage(): ReactElement | null {
+  const t = useT();
   const metadata = useAuiState(
     ({ message }) =>
       (message.metadata as { custom?: ResearchMessageMetadata } | undefined)
@@ -75,7 +77,7 @@ export function ResearchMessage(): ReactElement | null {
     }
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Spinner /> Loading research…
+        <Spinner /> {t("chatUi.researchMessage.loading")}
       </div>
     );
   }
@@ -118,10 +120,12 @@ export function ResearchMessage(): ReactElement | null {
           </span>
           <span>
             {failed
-              ? `Deep research failed · ${sourceCount} sources`
-              : `Deep research completed · ${sourceCount} sources`}
+              ? t("chatUi.researchMessage.failedSummary", { count: sourceCount })
+              : t("chatUi.researchMessage.completedSummary", { count: sourceCount })}
           </span>
-          <span className="text-primary">View activity</span>
+          <span className="text-primary">
+            {t("chatUi.researchMessage.viewActivity")}
+          </span>
         </button>
         <MarkdownPreview
           markdown={run.report}
@@ -130,7 +134,10 @@ export function ResearchMessage(): ReactElement | null {
         />
         <SourcesGroup sources={sources} allowRemoteIcons={false} />
         <DocumentSourcesGroup sources={documentSources} />
-        <DocumentSourcesGroup sources={mcpSources} label="MCP Sources" />
+        <DocumentSourcesGroup
+          sources={mcpSources}
+          label={t("chatUi.researchMessage.mcpSources")}
+        />
       </div>
     );
   }
@@ -142,7 +149,7 @@ export function ResearchMessage(): ReactElement | null {
   const liveDetail =
     runningResearchActivityTitle(session?.activities) ??
     run.plan?.title ??
-    "Building a rigorous research plan…";
+    t("chatUi.researchMessage.buildingPlan");
   return (
     <div
       className={cn(
@@ -169,11 +176,11 @@ export function ResearchMessage(): ReactElement | null {
         <div className="min-w-0 flex-1">
           <p className="font-heading text-sm font-medium">
             {failed
-              ? "Research could not be completed"
+              ? t("chatUi.researchMessage.couldNotBeCompleted")
               : cancelled
-                ? "Research stopped"
+                ? t("chatUi.researchMessage.stopped")
                 : needsApproval
-                  ? "Your research plan is ready"
+                  ? t("chatUi.researchMessage.planReady")
                   : researchStatusLabel(run.status)}
           </p>
           <p className="mt-1 text-ui-12p5 leading-relaxed text-muted-foreground">
@@ -182,9 +189,9 @@ export function ResearchMessage(): ReactElement | null {
               : failed
                 ? run.error
                 : needsApproval
-                  ? "Review the approach before the agent starts gathering evidence."
+                  ? t("chatUi.researchMessage.reviewApproach")
                   : cancelled
-                    ? "The activity gathered so far is still available."
+                    ? t("chatUi.researchMessage.activityAvailable")
                     : liveDetail}
           </p>
           <Button
@@ -193,7 +200,9 @@ export function ResearchMessage(): ReactElement | null {
             className="mt-3"
             onClick={() => openResearchRun(run)}
           >
-            {needsApproval ? "Review plan" : "View activity"}
+            {needsApproval
+              ? t("chatUi.researchMessage.reviewPlan")
+              : t("chatUi.researchMessage.viewActivity")}
           </Button>
         </div>
       </div>

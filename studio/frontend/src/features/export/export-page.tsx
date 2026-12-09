@@ -476,8 +476,8 @@ export function ExportPage() {
   const effectiveIsQuantized = sourceMode === "checkpoint" && isQuantized;
   const loraRank = selectedModelData?.lora_rank ?? null;
   const trainingMethodLabel = selectedModelData?.peft_type
-    ? "LoRA / QLoRA"
-    : "Full Fine-tune";
+    ? t("exportPage.trainingMethodLora")
+    : t("exportPage.trainingMethodFull");
   const sourceBaseModelName =
     sourceMode === "model" ? (selectedSourceModel ?? "—") : baseModelName;
 
@@ -1081,7 +1081,7 @@ export function ExportPage() {
     const methodLabel = isDecision
       ? t("exportDecision.methodLabel")
       : ggufAsLora
-        ? "GGUF LoRA adapter"
+        ? t("exportPage.ggufLoraAdapter")
         : (exportMethods(t).find((m) => m.value === exportMethod)?.title ??
           exportMethod);
     const adapterExport = sourceMode === "checkpoint" && isAdapter;
@@ -1625,10 +1625,10 @@ export function ExportPage() {
                                           const model = localMetaById.get(id);
                                           const source =
                                             model?.source === "hf_cache"
-                                              ? "HF cache"
+                                              ? t("exportPage.hfCache")
                                               : model?.source === "custom"
-                                                ? "Custom Folders"
-                                                : "Local dir";
+                                                ? t("exportPage.customFoldersSource")
+                                                : t("exportPage.localDir");
                                           return (
                                             <ComboboxItem
                                               key={id}
@@ -1752,11 +1752,11 @@ export function ExportPage() {
                               : isDecision
                                 ? t("exportDecision.ggufOnly")
                                 : !effectiveIsAdapter && effectiveIsQuantized
-                                  ? "Pre-quantized (BNB 4-bit) models cannot be exported without LoRA adapters"
+                                  ? t("exportPage.prequantizedCannotExportWithoutLora")
                                   : [
                                       effectiveIsAdapter
                                         ? null
-                                        : "LoRA-only export needs a LoRA adapter checkpoint",
+                                        : t("exportPage.loraOnlyRequiresAdapterCheckpoint"),
                                       diffusionDisabledMethods.length > 0
                                         ? diffusionLmInfo?.reason
                                         : null,

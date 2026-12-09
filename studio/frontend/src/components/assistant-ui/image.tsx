@@ -15,6 +15,7 @@ import {
 import { RefreshGlyph } from "@/lib/refresh-icon";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { translate, useT } from "@/i18n";
 import type {
   ImageMessagePart,
   ImageMessagePartComponent,
@@ -63,10 +64,10 @@ export const downloadImagePart = (
     return;
   }
   const ext = extensionForMimeType(mimeFromImage(part.image));
-  const filename = part.filename ?? `image.${ext}`;
+  const filename = part.filename ?? `${translate("common.image")}.${ext}`;
   void downloadUrl(part.image, filename).catch((error) => {
     if (!isDownloadCancelled(error)) {
-      toast.error("Could not save image.");
+      toast.error(translate("assistantImage.couldNotSave"));
     }
   });
 };
@@ -79,7 +80,7 @@ export const copyImagePart = async (
     !navigator.clipboard ||
     typeof ClipboardItem === "undefined"
   ) {
-    throw new Error("Clipboard API is not available in this environment.");
+    throw new Error(translate("assistantImage.clipboardUnavailable"));
   }
   const blob = await urlToBlob(part.image);
   const mime = mimeFromImage(part.image) || blob.type || "image/png";
@@ -150,10 +151,12 @@ function ImagePreview({
   containerClassName,
   onLoad,
   onError,
-  alt = "Image content",
+  alt,
   src,
   ...props
 }: ImagePreviewProps) {
+  const t = useT();
+  const imageAlt = alt ?? t("assistantImage.imageContent");
   const imgRef = useRef<HTMLImageElement>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | undefined>(undefined);
   const [errorSrc, setErrorSrc] = useState<string | undefined>(undefined);
@@ -196,7 +199,7 @@ function ImagePreview({
           {...props}
           ref={imgRef}
           src={src}
-          alt={alt}
+          alt={imageAlt}
           className={cn(
             "block h-auto w-full object-contain",
             !loaded && "invisible",
@@ -248,7 +251,9 @@ type ImageZoomProps = PropsWithChildren<{
   alt?: string;
 }>;
 
-function ImageZoom({ src, alt = "Image preview", children }: ImageZoomProps) {
+function ImageZoom({ src, alt, children }: ImageZoomProps) {
+  const t = useT();
+  const imageAlt = alt ?? t("assistantImage.imagePreview");
   const [isOpen, setIsOpen] = useState(false);
 
   const handleOpen = () => setIsOpen(true);
@@ -284,7 +289,7 @@ function ImageZoom({ src, alt = "Image preview", children }: ImageZoomProps) {
         type="button"
         onClick={handleOpen}
         className="aui-image-zoom-trigger w-full cursor-zoom-in border-0 bg-transparent p-0 text-left"
-        aria-label="Click to zoom image"
+        aria-label={t("assistantImage.clickToZoom")}
       >
         {children}
       </button>
@@ -296,12 +301,12 @@ function ImageZoom({ src, alt = "Image preview", children }: ImageZoomProps) {
             data-slot="image-zoom-overlay"
             className="aui-image-zoom-overlay fade-in fixed inset-0 z-50 flex animate-in items-center justify-center border-0 bg-black/80 p-0 duration-200"
             onClick={handleClose}
-            aria-label="Close zoomed image"
+            aria-label={t("assistantImage.closeZoomed")}
           >
             <img
               data-slot="image-zoom-content"
               src={src}
-              alt={alt}
+              alt={imageAlt}
               className="aui-image-zoom-content fade-in zoom-in-95 max-h-[90dvh] max-w-[90vw] animate-in cursor-zoom-out object-contain duration-200"
             />
           </button>,
@@ -312,6 +317,7 @@ function ImageZoom({ src, alt = "Image preview", children }: ImageZoomProps) {
 }
 
 function ImageGenerating({ className }: { className?: string }) {
+  const t = useT();
   return (
     <div
       data-slot="image-generating"
@@ -321,7 +327,7 @@ function ImageGenerating({ className }: { className?: string }) {
       )}
     >
       <Spinner className="size-8 text-muted-foreground" />
-      <span className="sr-only">Generating image…</span>
+      <span className="sr-only">{t("assistantImage.generating")}</span>
     </div>
   );
 }
@@ -333,6 +339,7 @@ function ImageContentFilterError({
   className?: string;
   reason?: string;
 }) {
+  const t = useT();
   return (
     <div
       data-slot="image-content-filter-error"
@@ -342,7 +349,9 @@ function ImageContentFilterError({
       )}
     >
       <HugeiconsIcon icon={SecurityWarningIcon} className="size-8 text-muted-foreground" />
-      <p className="font-medium text-sm">Image could not be generated</p>
+      <p className="font-medium text-sm">
+        {t("assistantImage.couldNotGenerate")}
+      </p>
       {reason && <p className="text-muted-foreground text-xs">{reason}</p>}
     </div>
   );
@@ -359,6 +368,7 @@ function RegenerateButton({
 }: {
   onRegenerate: () => void | Promise<void>;
 }) {
+  const t = useT();
   const [isRegenerating, setIsRegenerating] = useState(false);
   return (
     <button
@@ -373,7 +383,7 @@ function RegenerateButton({
       }}
       disabled={isRegenerating}
       data-slot="image-regenerate"
-      aria-label="Regenerate image"
+      aria-label={t("assistantImage.regenerate")}
       className="inline-flex size-7 items-center justify-center rounded-full hover:bg-muted disabled:opacity-50"
     >
       <RefreshGlyph
@@ -384,6 +394,7 @@ function RegenerateButton({
 }
 
 function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
+  const t = useT();
   return (
     <div
       data-slot="image-actions"
@@ -393,7 +404,7 @@ function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
         type="button"
         onClick={() => downloadImagePart(part)}
         data-slot="image-download"
-        aria-label="Download image"
+        aria-label={t("assistantImage.download")}
         className="inline-flex size-7 items-center justify-center rounded-full hover:bg-muted"
       >
         <HugeiconsIcon icon={Download01Icon} className="size-4" />
@@ -406,7 +417,7 @@ function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
           });
         }}
         data-slot="image-copy"
-        aria-label="Copy image"
+        aria-label={t("assistantImage.copy")}
         className="inline-flex size-7 items-center justify-center rounded-full hover:bg-muted"
       >
         <HugeiconsIcon icon={Copy01Icon} className="size-4" />
@@ -417,8 +428,9 @@ function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
 }
 
 const ImageImpl: ImageMessagePartComponent = (props) => {
+  const t = useT();
   const { image, filename, status } = props;
-  const alt = filename || "Image content";
+  const alt = filename || t("assistantImage.imageContent");
 
   if (status?.type === "running") {
     return (
@@ -432,7 +444,9 @@ const ImageImpl: ImageMessagePartComponent = (props) => {
   if (status?.type === "incomplete" && status.reason === "content-filter") {
     return (
       <ImageRoot>
-        <ImageContentFilterError reason="The provider blocked this image." />
+        <ImageContentFilterError
+          reason={t("assistantImage.providerBlocked")}
+        />
       </ImageRoot>
     );
   }

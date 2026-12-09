@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { NativeAudioInstructionsKind } from "../audio-page-policy";
+import { translateEnglish } from "../../../i18n/message-format.ts";
 import {
   InstructionsField,
   MossLanguageField,
@@ -30,11 +31,13 @@ export interface InstructionsValue {
   language: string;
 }
 
-export const MUSIC_DESCRIPTION_REQUIRED =
-  "Add a music description. This model needs one beside the lyrics.";
+export const MUSIC_DESCRIPTION_REQUIRED = translateEnglish(
+  "audioPage.musicDescriptionRequired",
+);
 
-const VOICE_DESCRIPTION_REQUIRED =
-  "Describe the voice. This model needs a voice description.";
+const VOICE_DESCRIPTION_REQUIRED = translateEnglish(
+  "audioPage.voiceDescriptionRequired",
+);
 
 function needsVoiceDescription(ctx: AudioModelContext): boolean {
   return ctx.requiredInputs?.includes("instruct") === true;
@@ -86,13 +89,13 @@ function instructionsPanel(
         ...(kind === "style" && language ? { language } : {}),
       };
     },
-    validate: (value, _core, ctx) =>
+    validate: (value, _core, ctx, t = translateEnglish) =>
       kind === "music" && ctx.musicNeedsDescription && !value.instructions.trim()
-        ? MUSIC_DESCRIPTION_REQUIRED
+        ? t("audioPage.musicDescriptionRequired")
         : kind === "voice" &&
             needsVoiceDescription(ctx) &&
             !value.instructions.trim()
-          ? VOICE_DESCRIPTION_REQUIRED
+          ? t("audioPage.voiceDescriptionRequired")
           : null,
   };
 }

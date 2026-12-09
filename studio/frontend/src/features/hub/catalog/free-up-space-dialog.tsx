@@ -21,6 +21,7 @@ import {
 import { useHfTokenStore } from "@/features/hub/stores/hf-token-store";
 import { toast } from "@/lib/toast";
 import { useCallback, useEffect, useState } from "react";
+import { useT } from "@/i18n";
 
 /** Remove companion assets (shared encoders, VAE) no installed model still needs. Every row
  *  is opt-in and removal uses the normal delete endpoint and its shared-asset guard. */
@@ -43,6 +44,7 @@ export function FreeUpSpaceDialog({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const hfToken = useHfTokenStore((s) => s.token);
+  const t = useT();
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -87,7 +89,9 @@ export function FreeUpSpaceDialog({
           removed += 1;
           freed += companion.size_bytes;
         } catch (e) {
-          toast.error(`Could not remove ${companion.repo_id}`, {
+          toast.error(t("hubCatalogUi.freeSpace.removeFailed", {
+            model: companion.repo_id,
+          }), {
             description: e instanceof Error ? e.message : String(e),
           });
         }
@@ -97,34 +101,36 @@ export function FreeUpSpaceDialog({
     }
     if (removed > 0) {
       toast.success(
-        `Removed ${removed} unused asset${removed === 1 ? "" : "s"}, freeing ${formatBytes(freed)}`,
+        t(removed === 1
+          ? "hubCatalogUi.freeSpace.removedOne"
+          : "hubCatalogUi.freeSpace.removedMany", {
+          count: removed,
+          size: formatBytes(freed),
+        }),
       );
       onChange?.();
     }
     onOpenChange(false);
-  }, [hfToken, onChange, onOpenChange, selectedCompanions]);
+  }, [hfToken, onChange, onOpenChange, selectedCompanions, t]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-[calc(520px*var(--ui-space-scale,1))]">
         <DialogHeader>
-          <DialogTitle>Free up space</DialogTitle>
+          <DialogTitle>{t("hubCatalogUi.freeSpace.title")}</DialogTitle>
           <DialogDescription>
-            Shared model assets, such as text encoders, VAE and tokenizers, that no installed
-            model needs any more. Anything still in use by a model on this device is not listed
-            and cannot be removed here.
+            {t("hubCatalogUi.freeSpace.description")}
           </DialogDescription>
         </DialogHeader>
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-ui-13 text-muted-foreground">
-            <Spinner /> Checking what is still in use…
+            <Spinner /> {t("hubCatalogUi.freeSpace.checking")}
           </div>
         ) : error ? (
           <p className="py-6 text-ui-13 text-destructive">{error}</p>
         ) : companions.length === 0 ? (
           <p className="py-6 text-ui-13 text-muted-foreground" data-testid="free-up-space-empty">
-            Nothing to clean up. Every cached asset is still needed by a model you have
-            installed.
+            {t("hubCatalogUi.freeSpace.empty")}
           </p>
         ) : (
           <ul className="flex max-h-[calc(260px*var(--ui-space-scale,1))] flex-col gap-1 overflow-y-auto py-1">
@@ -164,7 +170,7 @@ export function FreeUpSpaceDialog({
             disabled={deleting}
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -173,8 +179,10 @@ export function FreeUpSpaceDialog({
             data-testid="free-up-space-confirm"
           >
             {deleting
-              ? "Removing…"
-              : `Remove ${formatBytes(selectedBytes)}`}
+              ? t("hubCatalogUi.freeSpace.removing")
+              : t("hubCatalogUi.freeSpace.remove", {
+                  size: formatBytes(selectedBytes),
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

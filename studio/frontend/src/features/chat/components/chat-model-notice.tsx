@@ -7,6 +7,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
 import {
   Popover,
   PopoverContent,
@@ -113,6 +114,7 @@ export function ChatModelNotice({
   onSwitch,
   onAutoSwitch,
 }: ChatModelNoticeProps) {
+  const t = useT();
   const createdModel = useChatCreatedModel(threadId);
   const resident =
     createdModel != null &&
@@ -195,7 +197,7 @@ export function ChatModelNotice({
             <button
               type="button"
               data-chat-model-notice=""
-              aria-label={`Last used model: ${label}`}
+              aria-label={t("chatUi.modelNotice.ariaLabel", { model: label })}
               className="flex h-[var(--studio-chat-control-height,34px)] min-w-[calc(30px*var(--ui-space-scale,1))] max-w-56 shrink cursor-pointer items-center rounded-[10px] px-2 text-ui-13 text-nav-fg transition-colors hover:bg-nav-surface-hover hover:text-black focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-expanded:bg-nav-surface-hover aria-expanded:text-black dark:hover:text-white dark:aria-expanded:text-white max-sm:min-w-[calc(22px*var(--ui-space-scale,1))] max-sm:px-1"
             >
               <HugeiconsIcon
@@ -212,18 +214,20 @@ export function ChatModelNotice({
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          Last used model: {label}
+          {t("chatUi.modelNotice.ariaLabel", { model: label })}
         </TooltipContent>
       </Tooltip>
       <PopoverContent
         align="start"
         sideOffset={6}
         collisionPadding={12}
-        aria-label="Last used model"
+        aria-label={t("chatUi.modelNotice.title")}
         className="menu-soft-surface w-64 gap-1 rounded-lg p-1"
       >
         <div className="space-y-1 px-3 py-2">
-          <p className="text-ui-12 text-muted-foreground">Last used model</p>
+          <p className="text-ui-12 text-muted-foreground">
+            {t("chatUi.modelNotice.title")}
+          </p>
           <p className="break-words text-ui-13 font-medium">{label}</p>
         </div>
         <PopoverPrimitive.Close asChild={true}>
@@ -240,7 +244,7 @@ export function ChatModelNotice({
               className="size-icon"
               aria-hidden={true}
             />
-            Switch back
+            {t("chatUi.modelNotice.switchBack")}
           </Button>
         </PopoverPrimitive.Close>
       </PopoverContent>

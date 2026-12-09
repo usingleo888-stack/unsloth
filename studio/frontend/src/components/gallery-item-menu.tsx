@@ -91,8 +91,8 @@ export function GalleryItemMenu({
         <Button
           size={overlay || row ? "icon-xs" : "icon-sm"}
           variant="ghost"
-          title="More"
-          aria-label={`More actions for this ${noun}`}
+          title={t("common.moreOptions")}
+          aria-label={t("common.moreOptions")}
           className={cn(
             // Circular hover, no border: focus returning on close would draw one. Keyboard focus tints instead.
             "rounded-full border-0 focus-visible:bg-muted dark:focus-visible:bg-muted/50",
@@ -120,7 +120,7 @@ export function GalleryItemMenu({
         ) : null}
         <DropdownMenuItem onClick={onTogglePin}>
           <HugeiconsIcon icon={pinned ? PinOffIcon : PinIcon} strokeWidth={1.75} className="size-icon" />
-          {pinned ? "Unpin" : "Pin"}
+          {pinned ? t("common.unpin") : t("common.pin")}
         </DropdownMenuItem>
         {onToggleFavorite && (
           <DropdownMenuItem onClick={onToggleFavorite}>
@@ -135,18 +135,20 @@ export function GalleryItemMenu({
         {onDownload ? (
           <DropdownMenuItem onClick={onDownload}>
             <HugeiconsIcon icon={Download01Icon} strokeWidth={1.75} className="size-icon" />
-            Download
+            {t("common.download")}
           </DropdownMenuItem>
         ) : null}
         {project.submenu}
         <DropdownMenuItem onClick={onToggleArchive}>
           <HugeiconsIcon icon={archived ? ArchiveRestoreIcon : ArchiveIcon} strokeWidth={1.75} className="size-icon" />
-          {archived ? "Restore from archive" : "Archive"}
+          {archived
+            ? t("common.restoreFromArchive")
+            : t("common.archive")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={onDelete}>
           <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-icon" />
-          Delete
+          {t("common.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -178,7 +180,6 @@ export function GalleryItemMenu({
 }
 
 export function GalleryPinBadge({
-  noun,
   onUnpin,
   className,
 }: {
@@ -186,13 +187,14 @@ export function GalleryPinBadge({
   onUnpin: () => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <Tooltip>
       <TooltipTrigger asChild={true}>
         <button
           type="button"
-          title="Unpin"
-          aria-label={`Unpin this ${noun}`}
+          title={t("common.unpin")}
+          aria-label={t("common.unpin")}
           onClick={onUnpin}
           className={cn(
             "group/pin absolute flex items-center justify-center rounded-full bg-background/80 p-0.5 text-foreground shadow-sm backdrop-blur outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring",
@@ -209,7 +211,7 @@ export function GalleryPinBadge({
           />
         </button>
       </TooltipTrigger>
-      <TooltipContent>Unpin</TooltipContent>
+      <TooltipContent>{t("common.unpin")}</TooltipContent>
     </Tooltip>
   );
 }

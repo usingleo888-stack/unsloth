@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useHfEndpoint } from "@/lib/hf-endpoint";
+import { useT } from "@/i18n";
 import { Spinner } from "@/components/ui/spinner";
 import { useOnlineStatus } from "@/features/hub/hooks/use-online-status";
 import { LruMap } from "@/features/hub/lib/lru-map";
@@ -54,10 +55,14 @@ interface ReadmeState {
   baseUrl: string | null;
   loading: boolean;
   error: string | null;
+  truncated: boolean;
   plugins: ReadmePlugins | null;
 }
 
-type ReadmeCacheEntry = Pick<ReadmeState, "body" | "baseUrl" | "error">;
+type ReadmeCacheEntry = Pick<
+  ReadmeState,
+  "body" | "baseUrl" | "error" | "truncated"
+>;
 type ReadmeSubject = "model" | "dataset" | "baseModel";
 
 const README_ALLOWED_TAGS: NonNullable<
@@ -81,8 +86,6 @@ const README_ALLOWED_TAGS: NonNullable<
 
 const README_RENDER_CHAR_LIMIT = 120_000;
 const README_CACHE_TTL_MS = 60_000;
-const README_TRUNCATED_NOTICE =
-  "\n\n---\n\nCard truncated for performance. Open the repository on Hugging Face to read the full README.";
 const ReadmeOnlineContext = createContext(true);
 
 interface ResolvedReadmeCacheEntry {
@@ -124,6 +127,7 @@ function readmeStateFromEntry(
     baseUrl: entry.baseUrl,
     loading: false,
     error: entry.error,
+    truncated: entry.truncated,
     plugins: null,
   };
 }
@@ -132,11 +136,19 @@ function hasReadmeContent(state: Pick<ReadmeState, "body" | "error">): boolean {
   return state.error == null && state.body != null;
 }
 
-function prepareReadmeBody(markdown: string): string {
+function prepareReadmeBody(markdown: string): {
+  body: string;
+  truncated: boolean;
+} {
   const { body } = stripFrontmatter(markdown);
   const cleaned = stripChromeHeadings(body).trim();
-  if (cleaned.length <= README_RENDER_CHAR_LIMIT) return cleaned;
-  return `${cleaned.slice(0, README_RENDER_CHAR_LIMIT).trimEnd()}${README_TRUNCATED_NOTICE}`;
+  if (cleaned.length <= README_RENDER_CHAR_LIMIT) {
+    return { body: cleaned, truncated: false };
+  }
+  return {
+    body: cleaned.slice(0, README_RENDER_CHAR_LIMIT).trimEnd(),
+    truncated: true,
+  };
 }
 
 const PROSE = cn(
@@ -168,6 +180,7 @@ function ReadmeLink({
   ...props
 }: ComponentProps<"a"> & { node?: unknown }) {
   void node;
+  const t = useT();
   const online = useContext(ReadmeOnlineContext);
   const rawHref = useHubPageUrl(typeof href === "string" ? href.trim() : "");
   const disabledExternal =
@@ -179,7 +192,7 @@ function ReadmeLink({
     return (
       <span
         aria-disabled="true"
-        title={title ?? "Unavailable offline"}
+        title={title ?? t("hubCatalogUi.modelInspector.unavailableOffline")}
         className={cn(className, "cursor-not-allowed opacity-60")}
       >
         {children}
@@ -229,38 +242,49 @@ const README_COMPONENTS: Components = {
   table: MarkdownTable,
 };
 
-function readmeLoadingMessage(subject: ReadmeSubject): string {
-  if (subject === "dataset") return "Loading dataset card...";
-  if (subject === "baseModel") return "Loading base model card...";
-  return "Loading model card...";
+function readmeLoadingMessage(
+  subject: ReadmeSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (subject === "dataset") return t("hubCatalogUi.modelReadme.loadingDataset");
+  if (subject === "baseModel") return t("hubCatalogUi.modelReadme.loadingBaseModel");
+  return t("hubCatalogUi.modelReadme.loadingModel");
 }
 
-function readmePreparingMessage(subject: ReadmeSubject): string {
-  if (subject === "dataset") return "Preparing dataset card...";
-  if (subject === "baseModel") return "Preparing base model card...";
-  return "Preparing model card...";
+function readmePreparingMessage(
+  subject: ReadmeSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (subject === "dataset") return t("hubCatalogUi.modelReadme.preparingDataset");
+  if (subject === "baseModel") return t("hubCatalogUi.modelReadme.preparingBaseModel");
+  return t("hubCatalogUi.modelReadme.preparingModel");
 }
 
-function readmeOfflineMessage(subject: ReadmeSubject): string {
-  if (subject === "dataset") return "Dataset card unavailable offline.";
-  if (subject === "baseModel") return "Base model card unavailable offline.";
-  return "Model card unavailable offline.";
+function readmeOfflineMessage(
+  subject: ReadmeSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (subject === "dataset") return t("hubCatalogUi.modelReadme.offlineDataset");
+  if (subject === "baseModel") return t("hubCatalogUi.modelReadme.offlineBaseModel");
+  return t("hubCatalogUi.modelReadme.offlineModel");
 }
 
-function readmeMissingMessage(subject: ReadmeSubject): string {
-  if (subject === "dataset") return "This dataset has no README.";
-  if (subject === "baseModel") return "This base model has no README.";
-  return "This repository has no README.";
+function readmeMissingMessage(
+  subject: ReadmeSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (subject === "dataset") return t("hubCatalogUi.modelReadme.missingDataset");
+  if (subject === "baseModel") return t("hubCatalogUi.modelReadme.missingBaseModel");
+  return t("hubCatalogUi.modelReadme.missingModel");
 }
 
-function readmeUnavailableMessage(subject: ReadmeSubject): string {
-  if (subject === "dataset") {
-    return "Dataset card unavailable. It may be private, gated, or temporarily unreachable.";
-  }
-  if (subject === "baseModel") {
-    return "Base model card unavailable. It may be private, gated, or temporarily unreachable.";
-  }
-  return "Model card unavailable. It may be private, gated, or temporarily unreachable.";
+function readmeUnavailableMessage(
+  subject: ReadmeSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (subject === "dataset") return t("hubCatalogUi.modelReadme.unavailableDataset");
+  if (subject === "baseModel") return t("hubCatalogUi.modelReadme.unavailableBaseModel");
+  return t("hubCatalogUi.modelReadme.unavailableModel");
 }
 
 function isMissingReadmeError(error: string): boolean {
@@ -268,11 +292,9 @@ function isMissingReadmeError(error: string): boolean {
 }
 
 function ReadmePlaceholder({
-  kind,
   message,
 }: {
-  kind: "model" | "dataset";
-  message?: string;
+  message: string;
 }) {
   return (
     <div
@@ -282,7 +304,7 @@ function ReadmePlaceholder({
     >
       <div className="flex items-center gap-2 text-ui-12p5 text-muted-foreground">
         <Spinner className="size-3.5" />
-        {message ?? `Loading ${kind === "dataset" ? "dataset" : "model"} card…`}
+        {message}
       </div>
       <div className="space-y-2" aria-hidden="true">
         <div className="h-2.5 w-11/12 rounded-full bg-muted/60" />
@@ -319,10 +341,12 @@ async function loadReadmeFromCache({
         body: null,
         baseUrl: null,
         error: `No ${kind === "dataset" ? "dataset" : "model"} card available.`,
+        truncated: false,
       };
     }
+    const prepared = prepareReadmeBody(fetched.markdown);
     return {
-      body: prepareReadmeBody(fetched.markdown),
+      ...prepared,
       baseUrl: readmeBaseUrl(repoId, kind, fetched.branch),
       error: null,
     };
@@ -367,6 +391,7 @@ export function ModelReadme({
   /** A branch or commit to read instead of main, then master. */
   revision?: string | null;
 }) {
+  const t = useT();
   const hfToken = useHfTokenStore((s) => s.token);
   const online = useOnlineStatus();
   const tokenFingerprint = useMemo(() => fingerprintToken(hfToken), [hfToken]);
@@ -385,6 +410,7 @@ export function ModelReadme({
       baseUrl: null,
       loading: !isHuggingFaceOffline(),
       error: null,
+      truncated: false,
       plugins: null,
     };
   });
@@ -403,7 +429,8 @@ export function ModelReadme({
             body: null,
             baseUrl: null,
             loading: false,
-            error: readmeOfflineMessage(subject),
+            error: readmeOfflineMessage(subject, t),
+            truncated: false,
             plugins: null,
           }
         : matchingState ?? {
@@ -412,6 +439,7 @@ export function ModelReadme({
             baseUrl: null,
             loading: true,
             error: null,
+            truncated: false,
             plugins: null,
           };
 
@@ -450,11 +478,12 @@ export function ModelReadme({
             baseUrl: entry.baseUrl,
             loading: false,
             error: entry.error,
+            truncated: entry.truncated,
             plugins: null,
           });
         });
       })
-      .catch((err) => {
+      .catch(() => {
         if (canceled) return;
         startTransition(() => {
           setState({
@@ -462,8 +491,8 @@ export function ModelReadme({
             body: null,
             baseUrl: null,
             loading: false,
-            error:
-              err instanceof Error ? err.message : "Failed to load model card",
+            error: "load-failed",
+            truncated: false,
             plugins: null,
           });
         });
@@ -482,6 +511,7 @@ export function ModelReadme({
     const key = current.key;
     const body = current.body;
     const baseUrl = current.baseUrl;
+    const truncated = current.truncated;
     const applyPlugins = (next: ReadmePlugins) => {
       if (canceled) return;
       startTransition(() => {
@@ -495,6 +525,7 @@ export function ModelReadme({
             baseUrl,
             loading: false,
             error: null,
+            truncated,
             plugins: next,
           };
         });
@@ -514,20 +545,19 @@ export function ModelReadme({
     current.plugins,
     current.key,
     current.baseUrl,
+    current.truncated,
   ]);
 
   if (current.loading) {
-    return (
-      <ReadmePlaceholder kind={kind} message={readmeLoadingMessage(subject)} />
-    );
+    return <ReadmePlaceholder message={readmeLoadingMessage(subject, t)} />;
   }
 
   if (current.error) {
-    const errorMessage = isMissingReadmeError(current.error)
-      ? readmeMissingMessage(subject)
-      : current.error.toLowerCase().includes("offline")
-        ? current.error
-        : readmeUnavailableMessage(subject);
+    const errorMessage = !online
+      ? readmeOfflineMessage(subject, t)
+      : isMissingReadmeError(current.error)
+        ? readmeMissingMessage(subject, t)
+        : readmeUnavailableMessage(subject, t);
     return (
       <p className="min-h-[calc(44px*var(--ui-space-scale,1))] text-ui-12p5 text-muted-foreground">
         {errorMessage}
@@ -538,7 +568,7 @@ export function ModelReadme({
   if (!current.body) {
     return (
       <p className="min-h-[calc(44px*var(--ui-space-scale,1))] text-ui-12p5 text-muted-foreground">
-        {readmeMissingMessage(subject)}
+        {readmeMissingMessage(subject, t)}
       </p>
     );
   }
@@ -546,8 +576,7 @@ export function ModelReadme({
   if (!current.plugins) {
     return (
       <ReadmePlaceholder
-        kind={kind}
-        message={readmePreparingMessage(subject)}
+        message={readmePreparingMessage(subject, t)}
       />
     );
   }
@@ -565,7 +594,9 @@ export function ModelReadme({
           rehypePlugins={rehypePlugins}
           urlTransform={urlTransform}
         >
-          {current.body}
+          {current.truncated
+            ? `${current.body}\n\n---\n\n${t("hubCatalogUi.modelReadme.truncated")}`
+            : current.body}
         </Streamdown>
       </ReadmeOnlineContext.Provider>
     </div>

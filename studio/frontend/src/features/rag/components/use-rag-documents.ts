@@ -6,6 +6,7 @@ import {
   type NativeIntent,
 } from "@/features/native-intents";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import {
   isBackendDownForDesktopUpdate,
   isSilencedDesktopUpdateFailure,
@@ -108,6 +109,7 @@ export function useRagDocuments(
   scope: RagDocumentScope | null,
   lister: Lister,
 ) {
+  const t = useT();
   const [documents, setDocuments] = useState<TrackedDocument[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -199,11 +201,11 @@ export function useRagDocuments(
           sigByDocId.current.delete(documentId);
           patchDoc(documentId, {
             status: "failed",
-            error: error ?? "Indexing failed",
+            error: error ?? t("ragUi.uploads.indexingFailed"),
             progress: null,
           });
-          toast.error(`Couldn't index ${filename}`, {
-            description: error ?? "Indexing failed",
+          toast.error(t("ragUi.uploads.couldNotIndexFile", { name: filename }), {
+            description: error ?? t("ragUi.uploads.indexingFailed"),
           });
         } else {
           patchDoc(documentId, {
@@ -233,7 +235,7 @@ export function useRagDocuments(
             } else if (ev.type === "error") {
               finish(
                 ev.stage === "cancelled" ? "cancelled" : "failed",
-                ev.error ?? "Indexing failed",
+                ev.error ?? t("ragUi.uploads.indexingFailed"),
               );
               return;
             }
@@ -260,7 +262,7 @@ export function useRagDocuments(
               return finish(
                 terminal,
                 terminal === "failed"
-                  ? (job.error ?? "Indexing failed")
+                  ? (job.error ?? t("ragUi.uploads.indexingFailed"))
                   : job.error,
                 job.numChunks,
               );
@@ -279,7 +281,7 @@ export function useRagDocuments(
         }
       })();
     },
-    [patchDoc],
+    [patchDoc, t],
   );
 
   /** True when the list is known (published here or by a newer request); false only on failure. */
@@ -334,7 +336,7 @@ export function useRagDocuments(
           !opts?.silentErrors &&
           !useRagAvailabilityStore.getState().isUnavailable()
         ) {
-          toast.error("Failed to load documents", {
+          toast.error(t("ragUi.uploads.failedToLoadDocuments"), {
             description: err instanceof Error ? err.message : String(err),
           });
         }
@@ -346,7 +348,7 @@ export function useRagDocuments(
         }
       }
     },
-    [scopeKey, lister],
+    [scopeKey, lister, t],
   );
 
   // Retry a failed project list: one failed read leaves nothing indexing or polling.
@@ -588,10 +590,10 @@ export function useRagDocuments(
         } else {
           setDocuments((rows) => rows.filter((row) => row.id !== tempId));
         }
-        toast.error(`Couldn't upload ${name}`, { description: message });
+        toast.error(t("ragUi.uploads.uploadFailed", { name }), { description: message });
       }
     },
-    [trackJob, patchDoc],
+    [trackJob, patchDoc, t],
   );
 
   // `overrideScope`: the thread bar's id is still null on the first click.
@@ -660,13 +662,13 @@ export function useRagDocuments(
                 ? await overrideScope()
                 : await overrideScope;
           if (!activeScope) {
-            throw new Error("Could not start a chat to attach them to.");
+            throw new Error(t("ragUi.uploads.couldNotStartChat"));
           }
         } catch (err) {
           if (generation !== uploadGenerationRef.current) return;
           const tempIds = new Set(fresh.map((f) => f.tempId));
           setDocuments((rows) => rows.filter((row) => !tempIds.has(row.id)));
-          toast.error("Couldn't attach documents", {
+          toast.error(t("ragUi.uploads.attachFailed"), {
             description: err instanceof Error ? err.message : String(err),
           });
           return;
@@ -709,7 +711,7 @@ export function useRagDocuments(
         }
       }
     },
-    [scope, uploadOne, sigBlocksReupload],
+    [scope, uploadOne, sigBlocksReupload, t],
   );
 
   const remove = useCallback(
@@ -738,7 +740,7 @@ export function useRagDocuments(
         setDocuments(prev);
         if (prevSig !== undefined) sigByDocId.current.set(documentId, prevSig);
         if (prevRetry !== undefined) retryItems.current.set(documentId, prevRetry);
-        toast.error("Delete failed", {
+        toast.error(t("ragUi.uploads.deleteFailed"), {
           description: err instanceof Error ? err.message : String(err),
         });
         return false;
@@ -748,7 +750,7 @@ export function useRagDocuments(
         }
       }
     },
-    [documents, scope],
+    [documents, scope, t],
   );
 
   const canRetry = useCallback(

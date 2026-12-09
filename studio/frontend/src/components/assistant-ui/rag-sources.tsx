@@ -7,11 +7,13 @@ import type { FC } from "react";
 
 import { type Citation, topCitationPerDocument } from "./citation-utils";
 import { CitationBadge } from "./tool-ui-knowledge-base";
+import { useT } from "@/i18n";
 
 export const DocumentSourcesGroup: FC<{
   sources: Citation[];
   label?: string;
-}> = ({ sources: all, label = "Document Sources" }) => {
+}> = ({ sources: all, label }) => {
+  const t = useT();
   const sources = topCitationPerDocument(all);
   if (sources.length === 0) {
     return null;
@@ -20,7 +22,7 @@ export const DocumentSourcesGroup: FC<{
   return (
     <div className="mt-2 mb-3">
       <div className="mb-1 text-xs font-medium text-muted-foreground">
-        {label}
+        {label ?? t("common.documentSources")}
       </div>
       <div className="flex flex-wrap gap-1.5">
         {sources.map((citation, i) => (

@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { flushSync } from "react-dom"
 
 import { cn } from "@/lib/utils"
+import { useT } from "@/i18n"
 import { prefersReducedMotion } from "@/features/settings/stores/appearance-custom-store"
 import { setTheme } from "@/features/settings/stores/theme-store"
 import { isWebKitGTK } from "./theme-view-transition"
@@ -102,6 +103,7 @@ export const AnimatedThemeToggler = ({
   ...props
 }: AnimatedThemeTogglerProps) => {
   const { isDark, toggleTheme, anchorRef } = useAnimatedThemeToggle(duration)
+  const t = useT()
 
   return (
     <button
@@ -113,7 +115,7 @@ export const AnimatedThemeToggler = ({
       {...props}
     >
       {isDark ? <HugeiconsIcon icon={Sun03Icon} strokeWidth={2} /> : <HugeiconsIcon icon={Moon02Icon} strokeWidth={2} />}
-      <span className="sr-only">Toggle theme</span>
+      <span className="sr-only">{t("common.toggleTheme")}</span>
     </button>
   )
 }

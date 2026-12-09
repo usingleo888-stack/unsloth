@@ -10,6 +10,8 @@ import { BulbIcon } from "@/lib/bulb-icon";
 import { AiSpeechIcon } from "@/lib/hugeicons-derived";
 import { cn } from "@/lib/utils";
 import { WrenchIcon } from "@/lib/wrench-icon";
+import { useT } from "@/i18n";
+import type { TranslationKey } from "@/i18n";
 import {
   Comment01Icon,
   CodeIcon,
@@ -23,6 +25,29 @@ import {
 import type { IconSvgElement } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Capability, CapabilityKey } from "../lib/model-capabilities";
+
+const CAPABILITY_LABEL_KEYS: Record<CapabilityKey, TranslationKey> = {
+  vision: "hubCatalogUi.capabilities.vision",
+  audio: "hubCatalogUi.capabilities.audio",
+  tools: "hubCatalogUi.capabilities.toolUse",
+  reasoning: "hubCatalogUi.capabilities.reasoning",
+  code: "hubCatalogUi.capabilities.code",
+  embedding: "hubCatalogUi.capabilities.embeddings",
+  diffusion: "hubCatalogUi.capabilities.imageGen",
+  multilingual: "hubCatalogUi.capabilities.multilingual",
+  conversational: "hubCatalogUi.capabilities.conversational",
+};
+
+function translatedCapabilityLabel(
+  capability: Capability,
+  t: ReturnType<typeof useT>,
+): string {
+  const key =
+    capability.key === "diffusion" && capability.label === "Video gen"
+      ? "hubCatalogUi.capabilities.videoGen"
+      : CAPABILITY_LABEL_KEYS[capability.key];
+  return t(key);
+}
 
 // Reasoning draws the composer's thinking bulb instead (CapabilityGlyph).
 const CAPABILITY_ICON: Record<
@@ -119,6 +144,7 @@ export function AccessGlyphs({
   isPrivate?: boolean;
   tooltip?: boolean;
 }) {
+  const t = useT();
   const gatedAccess = isGatedAccess(gated);
   if (!gatedAccess && !isPrivate) return null;
   return (
@@ -126,7 +152,7 @@ export function AccessGlyphs({
       {isPrivate && (
         <AccessGlyph
           icon={LockKeyIcon}
-          label="Private"
+          label={t("hubCatalogUi.modelInspector.private")}
           tooltip={tooltip}
           className="text-muted-foreground/70"
         />
@@ -134,7 +160,7 @@ export function AccessGlyphs({
       {gatedAccess && (
         <AccessGlyph
           icon={LockKeyIcon}
-          label="Gated"
+          label={t("hubCatalogUi.modelInspector.gated")}
           tooltip={tooltip}
           className="text-amber-600 dark:text-amber-400"
         />
@@ -174,9 +200,11 @@ export function CapabilityPill({
   iconOnly?: boolean;
   tooltip?: boolean;
 }) {
+  const t = useT();
+  const label = translatedCapabilityLabel(capability, t);
   const pill = (
     <span
-      aria-label={iconOnly ? capability.label : undefined}
+      aria-label={iconOnly ? label : undefined}
       className={cn(
         "inline-flex h-6 shrink-0 items-center rounded-full text-ui-11p5 font-medium",
         iconOnly ? "w-6 justify-center px-0" : "gap-1.5 px-2.5",
@@ -192,7 +220,7 @@ export function CapabilityPill({
           className="size-3"
         />
       )}
-      {!iconOnly && capability.label}
+      {!iconOnly && label}
     </span>
   );
   if (!iconOnly || !tooltip) return pill;
@@ -200,7 +228,7 @@ export function CapabilityPill({
     <Tooltip>
       <TooltipTrigger asChild={true}>{pill}</TooltipTrigger>
       <TooltipContent side="top" className="tooltip-compact">
-        {capability.label}
+        {label}
       </TooltipContent>
     </Tooltip>
   );

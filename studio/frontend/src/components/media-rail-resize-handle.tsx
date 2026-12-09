@@ -11,6 +11,7 @@ import {
   useMediaRailWidth,
 } from "@/hooks/use-media-rail-width";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 /** The rail's rendered width, leaving the same preview minimum as its page. */
 const RAIL_BOX_WIDTH: Record<MediaRailKind, string> = {
@@ -29,6 +30,7 @@ export function MediaRailResizeHandle({
   placement?: "rail" | "page";
   className?: string;
 }) {
+  const t = useT();
   const rail = useMediaRailWidth(kind);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const root = () =>
@@ -81,8 +83,8 @@ export function MediaRailResizeHandle({
       target={root}
       cssVar="--media-rail-width"
       measure={() => width}
-      label="Resize settings panel"
-      toggleLabel="Resize settings panel"
+      label={t("mediaSizeControls.resizeSettingsPanel")}
+      toggleLabel={t("mediaSizeControls.resizeSettingsPanel")}
       hideTooltip={true}
       dataSlot="media-rail-resize-handle"
       className="pointer-events-auto"

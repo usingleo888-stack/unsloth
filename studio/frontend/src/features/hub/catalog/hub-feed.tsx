@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { memo } from "react";
+import { useT } from "@/i18n";
 import { HUB_SECTION_TITLE, type HubSection } from "../lib/channels";
 import type { DiscoverRow } from "../types";
 import { HubSectionRow } from "./hub-section-row";
@@ -24,10 +25,11 @@ export const HubFeed = memo(function HubFeed({
   onSelect: (id: string) => void;
   onOpenChannel: (section: HubSection) => void;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-10">
       <HubSectionRow
-        title={HUB_SECTION_TITLE.trending}
+        title={t(HUB_SECTION_TITLE.trending)}
         rows={trending.rows}
         isLoading={trending.isLoading}
         onSelect={onSelect}

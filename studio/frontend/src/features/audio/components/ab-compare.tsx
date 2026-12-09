@@ -175,8 +175,8 @@ export function ABCompare({
         compact={true}
         className="[&>button]:px-3"
         tabs={[
-          { value: "original", label: "Original" },
-          { value: "edited", label: "Edited" },
+          { value: "original", label: t("audioPage.original") },
+          { value: "edited", label: t("audioPage.edited") },
         ]}
       />
       <div className="flex items-center gap-2">

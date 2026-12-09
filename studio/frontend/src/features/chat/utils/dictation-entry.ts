@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import type { TranslationKey } from "@/i18n";
+
 export type DictationEntryMode = "live" | "recording-file";
 
 function isLoopbackHostname(hostname: string): boolean {
@@ -41,10 +43,12 @@ export function currentDictationEntryMode(): DictationEntryMode {
   });
 }
 
-export function insecureDictationGuidance(mode: DictationEntryMode): string {
+export function insecureDictationGuidance(
+  mode: DictationEntryMode,
+): TranslationKey {
   return mode === "recording-file"
-    ? "Press Dictate to choose a recording on this connection, or open this Unsloth server through HTTPS to dictate live."
-    : "Open Unsloth at http://127.0.0.1 (localhost) or over HTTPS to dictate.";
+    ? "chatUi.dictationErrors.recordingFileGuidance"
+    : "chatUi.dictationErrors.localhostGuidance";
 }
 
 export type RecordingPickerPlatform = "android" | "ios" | "other";

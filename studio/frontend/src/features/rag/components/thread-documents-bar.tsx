@@ -14,6 +14,7 @@ import {
   useState,
 } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useT } from "@/i18n";
 import {
   Attachment01Icon,
   PlusSignIcon,
@@ -107,7 +108,7 @@ import {
 } from "./knowledge-base-dialog";
 import {
   RAG_SOURCE_UPLOAD_ACCEPT,
-  SUPPORTED_SOURCES_HINT,
+  SUPPORTED_SOURCES_HINT_KEY,
   isSupportedSourceName,
 } from "./source-drop-policy";
 import { RagDocumentTrigger } from "./rag-document-trigger";
@@ -299,9 +300,10 @@ function LinkedFolderCard({
   name: string | undefined;
   docs: TrackedDocument[];
 }) {
+  const t = useT();
   const compact = useContext(CompactCardsContext);
   const indexing = docs.filter(isProcessing).length;
-  const label = name ?? "Linked folder";
+  const label = name ?? t("ragUi.sourceFolders.linkedFolder");
   const summary = linkedFolderDocumentsSummary(label, docs.length, indexing);
   const title = summary.title;
   if (compact) {
@@ -319,7 +321,7 @@ function LinkedFolderCard({
         <span className="shrink-0 text-muted-foreground tabular-nums">
           {indexing > 0 ? `${docs.length - indexing}/${docs.length}` : docs.length}
         </span>
-        <span className="sr-only">linked folder, shared with the project</span>
+        <span className="sr-only">{t("ragUi.filesPanel.linkedFolderShared")}</span>
       </div>
     );
   }
@@ -348,7 +350,7 @@ function LinkedFolderCard({
                 <HugeiconsIcon icon={Folder02Icon} strokeWidth={1.5} className="size-6" />
               )}
               <span>{summary.label}</span>
-              <span className="sr-only">linked folder, shared with the project</span>
+              <span className="sr-only">{t("ragUi.filesPanel.linkedFolderShared")}</span>
             </span>
           }
         />
@@ -466,6 +468,7 @@ function DocumentCard({
   onRemove?: () => void;
   onRetry?: () => void;
 }) {
+  const t = useT();
   const compact = useContext(CompactCardsContext);
   const kind = attachmentFileKind(doc.filename, undefined);
   const processing = isProcessing(doc);
@@ -475,7 +478,8 @@ function DocumentCard({
     doc.progress != null
       ? Math.round(doc.progress <= 1 ? doc.progress * 100 : doc.progress)
       : null;
-  const stageLabel = (doc.stage && STAGE_LABELS[doc.stage]) || "Indexing";
+  const stageKey = doc.stage ? STAGE_LABELS[doc.stage] : undefined;
+  const stageLabel = stageKey ? t(stageKey) : t("ragUi.filesPanel.indexing");
   const center = processing ? (
     <span className="flex flex-col items-center gap-1.5 text-center text-ui-11">
       <Spinner className="size-4" />
@@ -486,7 +490,7 @@ function DocumentCard({
     </span>
   ) : failed ? (
     <span className="line-clamp-3 text-center text-ui-11 text-destructive">
-      Couldn't index
+      {t("ragUi.filesPanel.couldNotIndex")}
     </span>
   ) : (
     <AttachmentKindIcon kind={kind} className="size-6" />
@@ -521,13 +525,13 @@ function DocumentCard({
     title:
       doc.error ??
       (shared
-        ? `${doc.filename}: shared with every chat in this project`
+        ? t("ragUi.filesPanel.sharedProjectFile", { name: doc.filename })
         : doc.filename),
-    "aria-label": [
-      canOpen ? `Preview ${doc.filename}` : doc.filename,
+      "aria-label": [
+      canOpen ? t("ragUi.filesPanel.previewFile", { name: doc.filename }) : doc.filename,
       processing ? `${stageLabel}${percent != null ? ` ${percent}%` : ""}` : null,
-      failed ? "couldn't index" : null,
-      shared ? "shared with the project" : null,
+      failed ? t("ragUi.filesPanel.couldNotIndex") : null,
+      shared ? t("ragUi.filesPanel.sharedWithProject") : null,
     ]
       .filter(Boolean)
       .join(", "),
@@ -536,7 +540,7 @@ function DocumentCard({
     <button
       type="button"
       onClick={onRemove}
-      aria-label={`Remove ${doc.filename}`}
+      aria-label={t("ragUi.filesPanel.removeFile", { name: doc.filename })}
       className={cn(
         "absolute flex size-5 items-center justify-center rounded-full bg-white text-black opacity-0 shadow-sm ring-1 ring-black/15 dark:bg-black dark:text-white dark:ring-white/20 transition-opacity focus-visible:opacity-100 group-hover/attachment-card:opacity-100 group-focus-within/attachment-card:opacity-100 [@media(pointer:coarse)]:opacity-100",
         compact ? "top-1/2 right-1.5 -translate-y-1/2" : "top-1.5 right-1.5",
@@ -604,10 +608,10 @@ function DocumentCard({
           <button
             type="button"
             onClick={onRetry}
-            aria-label={`Retry ${doc.filename}`}
+            aria-label={t("ragUi.filesPanel.retryFile", { name: doc.filename })}
             className="unsloth-files-panel-action h-8 px-3 text-ui-12"
           >
-            Retry
+            {t("ragUi.filesPanel.retry")}
           </button>
         ) : null}
       </div>
@@ -647,10 +651,10 @@ function DocumentCard({
         <button
           type="button"
           onClick={onRetry}
-          aria-label={`Retry ${doc.filename}`}
+          aria-label={t("ragUi.filesPanel.retryFile", { name: doc.filename })}
           className="absolute bottom-9 left-1/2 -translate-x-1/2 rounded-full bg-foreground px-2.5 py-0.5 text-ui-11 text-background shadow-sm"
         >
-          Retry
+          {t("ragUi.filesPanel.retry")}
         </button>
       ) : null}
       {removeButton}
@@ -665,6 +669,7 @@ function AddFilesCard({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const t = useT();
   const compact = useContext(CompactCardsContext);
   if (compact) {
     return null;
@@ -681,7 +686,7 @@ function AddFilesCard({
         )}
       >
         <HugeiconsIcon icon={PlusSignIcon} className="size-5 stroke-[1.5px]" />
-        Add files
+        {t("ragUi.filesPanel.addFiles")}
       </button>
     </div>
   );
@@ -718,6 +723,7 @@ function ChatFilesPanel({
   dropDisabledReason?: string;
   children?: ReactNode;
 }) {
+  const t = useT();
   const collapsed = useChatPreferencesStore((s) => s.filesPanelCollapsed);
   const setCollapsed = useChatPreferencesStore((s) => s.setFilesPanelCollapsed);
   // Show all leaves the saved collapse alone, so Show less returns to the cards it started from.
@@ -772,7 +778,7 @@ function ChatFilesPanel({
       {acceptsDrop ? (
         <div className="unsloth-files-panel-drop-overlay" aria-hidden={true}>
           <HugeiconsIcon icon={PlusSignIcon} className="size-5" />
-          Drop to chat with these files
+          {t("ragUi.filesPanel.dropToChat")}
         </div>
       ) : null}
       <div className="flex min-h-8 items-center gap-2 pl-1">
@@ -806,7 +812,7 @@ function ChatFilesPanel({
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {headerControls}
           {children ? (
-            <HeaderTip label={compact ? "Expand files" : "Collapse files"}>
+            <HeaderTip label={compact ? t("ragUi.filesPanel.expandFiles") : t("ragUi.filesPanel.collapseFiles")}>
               <button
                 type="button"
                 // A narrow glyph: 4px from Add files reads as crowded next to the X.
@@ -816,7 +822,7 @@ function ChatFilesPanel({
                   setShowAll(false);
                 }}
                 aria-expanded={!compact}
-                aria-label={compact ? "Expand files" : "Collapse files"}
+                aria-label={compact ? t("ragUi.filesPanel.expandFiles") : t("ragUi.filesPanel.collapseFiles")}
               >
                 <HugeiconsIcon
                   // The panel opens upward from the composer, so up expands and down collapses.
@@ -828,12 +834,12 @@ function ChatFilesPanel({
             </HeaderTip>
           ) : null}
           {onClose ? (
-            <HeaderTip label={closeLabel ?? "Close"}>
+            <HeaderTip label={closeLabel ?? t("ragUi.filesPanel.close")}>
               <button
                 type="button"
                 className="unsloth-files-panel-icon-btn"
                 onClick={onClose}
-                aria-label={closeLabel ?? "Close"}
+                aria-label={closeLabel ?? t("ragUi.filesPanel.close")}
               >
                 <HugeiconsIcon icon={Cancel01Icon} style={HEADER_ICON} />
               </button>
@@ -858,7 +864,7 @@ function ChatFilesPanel({
                 aria-expanded={true}
                 onClick={() => setShowAll(false)}
               >
-                Show less
+                {t("ragUi.filesPanel.showLess")}
               </button>
             ) : null}
           </div>
@@ -869,7 +875,7 @@ function ChatFilesPanel({
               aria-expanded={false}
               onClick={() => setShowAll(true)}
             >
-              Show all
+              {t("ragUi.filesPanel.showAll")}
             </button>
           ) : null}
         </div>
@@ -881,20 +887,14 @@ function ChatFilesPanel({
 const ATTACHMENT_TARGETS: {
   value: ProjectAttachmentTarget;
   icon: typeof Folder02Icon;
-  title: string;
-  description: string;
 }[] = [
   {
     value: "project",
     icon: Folder02Icon,
-    title: "The project",
-    description: "Every chat in this project can use them",
   },
   {
     value: "thread",
     icon: Attachment01Icon,
-    title: "This chat only",
-    description: "Other chats in the project won't see them",
   },
 ];
 
@@ -909,6 +909,7 @@ function AttachmentTargetMenu({
   sharesWithProject: boolean;
   onSelect: (target: ProjectAttachmentTarget) => void;
 }) {
+  const t = useT();
   const current = sharesWithProject ? "project" : "thread";
   return (
     <DropdownMenu>
@@ -917,12 +918,12 @@ function AttachmentTargetMenu({
         <button
           type="button"
           disabled={disabled}
-          aria-label="Choose where attached files go"
-          title="Choose where attached files go"
+          aria-label={t("ragUi.filesPanel.chooseAttachmentTarget")}
+          title={t("ragUi.filesPanel.chooseAttachmentTarget")}
           className="composer-pill-btn attachment-target-pill shrink-0 gap-1 !text-foreground/70 pl-3 pr-1.5"
         >
           <span className="text-ui-12">
-            {sharesWithProject ? "Project" : "This chat"}
+            {t(sharesWithProject ? "ragUi.filesPanel.project" : "ragUi.filesPanel.thisChat")}
           </span>
           <HugeiconsIcon
             icon={ChevronDownStandardIcon}
@@ -935,7 +936,7 @@ function AttachmentTargetMenu({
         align="end"
         className="unsloth-plus-menu w-[calc(328px*var(--ui-space-scale,1))]"
       >
-        <DropdownMenuLabel>New files go to</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("ragUi.filesPanel.newFilesGoTo")}</DropdownMenuLabel>
         {ATTACHMENT_TARGETS.map((target) => (
           <DropdownMenuItem
             key={target.value}
@@ -951,9 +952,11 @@ function AttachmentTargetMenu({
               />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span>{target.title}</span>
+              <span>
+                {t(target.value === "project" ? "ragUi.filesPanel.projectTarget" : "ragUi.filesPanel.thisChatOnly")}
+              </span>
               <span className="text-ui-12 leading-snug text-muted-foreground">
-                {target.description}
+                {t(target.value === "project" ? "ragUi.filesPanel.everyChatCanUse" : "ragUi.filesPanel.otherChatsCannotSee")}
               </span>
             </span>
             {/* Tick centred on the row. */}
@@ -979,6 +982,7 @@ export function ThreadDocumentsBar({
   threadId: string | null;
   onIndexingChange?: (active: boolean) => void;
 }) {
+  const t = useT();
   const ragEnabled = useChatRuntimeStore((s) => s.ragEnabled);
   const ragSource = useChatRuntimeStore((s) => s.ragSource);
   const setRagSource = useChatRuntimeStore((s) => s.setRagSource);
@@ -1213,16 +1217,18 @@ export function ThreadDocumentsBar({
       if (skipped > 0) {
         toast.error(
           skipped === 1
-            ? `"${files.find((file) => !isRagIndexable(file))?.name}" can't be searched`
-            : `${skipped} files can't be searched`,
-          { description: SUPPORTED_SOURCES_HINT },
+            ? t("ragUi.uploads.canNotSearchOne", {
+                name: files.find((file) => !isRagIndexable(file))?.name ?? "",
+              })
+            : t("ragUi.uploads.canNotSearchFiles", { count: skipped }),
+          { description: t(SUPPORTED_SOURCES_HINT_KEY) },
         );
       }
       if (indexable.length > 0) {
         queueAttach(indexable.map((file) => ({ kind: "file" as const, file })));
       }
     },
-    [queueAttach],
+    [queueAttach, t],
   );
   const pickFiles = useCallback(() => {
     openFilePicker(RAG_SOURCE_UPLOAD_ACCEPT, attachIndexable);
@@ -1270,19 +1276,18 @@ export function ThreadDocumentsBar({
       const files =
         intents.length === 1
           ? `"${intents[0].displayLabel}"`
-          : `${intents.length} files`;
+          : t("ragUi.filesPanel.countFiles", { count: intents.length });
       const target = activeKbName
-        ? `"${activeKbName}"`
-        : "this chat's knowledge base";
+        ? t("ragUi.filesPanel.knowledgeBaseTitle", { name: activeKbName })
+        : t("ragUi.filesPanel.thisChatsKnowledgeBase");
       const expiresAt = Math.min(...intents.map((intent) => intent.path.expiresAtMs));
-      const offer = toast(`Add ${files} to ${target}?`, {
-        description:
-          "This chat retrieves from that knowledge base, not from files dropped in the chat.",
+      const offer = toast(t("ragUi.filesPanel.addFileToKnowledgeBase", { files, target }), {
+        description: t("ragUi.filesPanel.knowledgeBaseDropDescription"),
         duration: Number.isFinite(expiresAt)
           ? Math.max(8_000, expiresAt - EXPIRY_GRACE_MS - Date.now())
           : Infinity,
         action: {
-          label: "Add",
+          label: t("ragUi.filesPanel.add"),
           onClick: () =>
             setKbDialogFocus({
               kbId,
@@ -1306,6 +1311,7 @@ export function ThreadDocumentsBar({
     ragEnabled,
     ragSource,
     activeKbName,
+    t,
     setRagSource,
     setRagEnabled,
   ]);
@@ -1334,7 +1340,10 @@ export function ThreadDocumentsBar({
   useEffect(() => {
     useChatRuntimeStore.getState().setRagPanelFileCount(fileCount);
   }, [fileCount]);
-  const countSuffix = fileCount === 1 ? "1 file" : `${fileCount} files`;
+  const countSuffix =
+    fileCount === 1
+      ? t("ragUi.filesPanel.countOne")
+      : t("ragUi.filesPanel.countMany", { count: fileCount });
   // Every branch, always the first fragment child: an "Add" must open after the source
   // moves, and deleting the active KB in it must not remount it.
   const kbDialog = (
@@ -1366,9 +1375,9 @@ export function ThreadDocumentsBar({
         <ChatFilesPanel
           key="kb"
           icon={FileSearchIcon}
-          title={activeKbName ? `Knowledge base: ${activeKbName}` : "Knowledge base"}
+          title={activeKbName ? t("ragUi.filesPanel.knowledgeBaseTitle", { name: activeKbName }) : t("ragUi.filesPanel.knowledgeBase")}
           onClose={() => setRagPanelHidden(true)}
-          closeLabel="Hide files"
+          closeLabel={t("ragUi.filesPanel.hideFiles")}
           headerControls={
             <button
               ref={kbChipRef}
@@ -1376,7 +1385,7 @@ export function ThreadDocumentsBar({
               onClick={() => setKbDialogFocus({ kbId })}
               className="unsloth-files-panel-action"
             >
-              Manage files
+              {t("ragUi.filesPanel.manageFiles")}
             </button>
           }
         />
@@ -1393,22 +1402,22 @@ export function ThreadDocumentsBar({
           <ChatFilesPanel
             key="project"
             icon={FolderAttachmentIcon}
-            title={ragToolDisabled ? "Project sources not used" : "Project sources"}
+            title={t(ragToolDisabled ? "ragUi.filesPanel.projectSourcesNotUsed" : "ragUi.filesPanel.projectSources")}
             count={countSuffix}
             onClose={() => setRagPanelHidden(true)}
-            closeLabel="Hide sources"
+            closeLabel={t("ragUi.filesPanel.hideSources")}
             note={
               <span
                 className="hidden truncate text-ui-12 text-muted-foreground @[32rem]/files-panel:inline"
                 title={
                   ragToolDisabled
-                    ? "The selected model can't search documents, so this chat doesn't use its project's sources. Pick a model with tool support to use them."
-                    : "This chat retrieves from its project's sources. Manage them in the project's Sources tab."
+                    ? t("ragUi.filesPanel.selectedModelCannotSearch")
+                    : t("ragUi.filesPanel.manageProjectSources")
                 }
               >
                 {ragToolDisabled
-                  ? "The selected model can't search documents"
-                  : "This chat retrieves from its project's sources"}
+                  ? t("ragUi.filesPanel.modelCannotSearch")
+                  : t("ragUi.filesPanel.projectRetrievalNote")}
               </span>
             }
           >
@@ -1432,7 +1441,7 @@ export function ThreadDocumentsBar({
   const scopeLocked = busy || uploading || projectUploading || queued > 0;
   // Still claim a drop while busy, or it falls through and attaches to the message instead.
   const busyReason = busy
-    ? "Still loading this chat's project. Try again in a moment."
+    ? t("ragUi.filesPanel.loadingProjectWait")
     : undefined;
 
   if (ragPanelHidden) {
@@ -1444,21 +1453,21 @@ export function ThreadDocumentsBar({
       <ChatFilesPanel
         key="files"
         icon={FileSearchIcon}
-        title="Chat with files"
+        title={t("ragUi.filesPanel.chatWithFiles")}
         titleSuffix="(RAG)"
         count={countSuffix}
-        info="Add or drop documents, spreadsheets, slides, e-books, email or code. The model searches them as you chat and cites what it uses."
+        info={t("ragUi.filesPanel.panelInfo")}
         onDropItems={queueAttach}
         dropDisabledReason={busyReason}
         onClose={() => setRagPanelHidden(true)}
-        closeLabel="Hide files"
+        closeLabel={t("ragUi.filesPanel.hideFiles")}
         note={
           ragToolDisabled && fileCount > 0 ? (
             <span
               className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-ui-11 text-muted-foreground"
-              title="The selected model can't search documents, so these files aren't used. Pick a model with tool support to use them."
+              title={t("ragUi.filesPanel.projectFilesNotUsed")}
             >
-              Not used
+              {t("ragUi.filesPanel.notUsed")}
             </span>
           ) : null
         }
@@ -1478,8 +1487,8 @@ export function ThreadDocumentsBar({
               label={
                 busyReason ??
                 (sharesWithProject
-                  ? "Add files for retrieval, shared with every chat in this project"
-                  : "Add files for retrieval in this chat")
+                  ? t("ragUi.filesPanel.addFilesForProject")
+                  : t("ragUi.filesPanel.addFilesForChat"))
               }
             >
               <button
@@ -1488,7 +1497,7 @@ export function ThreadDocumentsBar({
                 onClick={pickFiles}
                 className="unsloth-files-panel-action"
               >
-                Add files
+                {t("ragUi.filesPanel.addFiles")}
               </button>
             </HeaderTip>
           </>
@@ -1553,15 +1562,15 @@ export function ThreadDocumentsBar({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove from project sources</AlertDialogTitle>
+            <AlertDialogTitle>{t("ragUi.filesPanel.removeFromProjectSources")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Remove "{removingShared?.filename}"? Every chat in this project
-              loses it, and the file and its indexed content are deleted. This
-              cannot be undone.
+              {t("ragUi.filesPanel.removeProjectSourceDescription", {
+                name: removingShared?.filename ?? "",
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const doc = removingShared;
@@ -1569,7 +1578,7 @@ export function ThreadDocumentsBar({
                 if (doc) void removeFromProject(doc.id);
               }}
             >
-              Remove
+              {t("ragUi.filesPanel.remove")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

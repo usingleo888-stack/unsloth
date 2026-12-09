@@ -3,6 +3,7 @@
 
 import type { AudioConvertCaps } from "@/features/chat/types/api";
 import type { ComponentType } from "react";
+import type { Translator } from "../../../i18n/message-format.ts";
 import type { AudioOptionSpec, AudioOptionValues } from "../audio-options";
 import type {
   AudioSourceRef,
@@ -87,6 +88,7 @@ export interface AudioToolPanel<V> {
     value: V,
     core: CoreInputs,
     ctx: AudioModelContext,
+    t?: Translator,
   ) => string | null;
 }
 

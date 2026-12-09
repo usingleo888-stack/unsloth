@@ -190,8 +190,9 @@ export function useEditGeneration({
         { text: edited, edit: core },
         toolContext,
         audioOptionSpecs,
+        t,
       ),
-    [toolPanels, toolValues, edited, core, toolContext, audioOptionSpecs],
+    [toolPanels, toolValues, edited, core, toolContext, audioOptionSpecs, t],
   );
 
   // An upload can pass its keep-until time while the page sits open.

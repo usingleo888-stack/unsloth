@@ -17,6 +17,7 @@ import {
 import type { InferenceStatusResponse } from "@/features/chat/types/api";
 import type { DiffusionStatus } from "@/features/images/api";
 import type { VideoStatus } from "@/features/video/api";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 
 /** What the row is, for the icon and label. */
 export type LoadedModelKind =
@@ -99,57 +100,57 @@ export function loadedModelTarget(
   source: LoadedModelSource,
   workflows?: readonly AudioWorkflowId[],
   currentAudioWorkflow?: AudioWorkflowId,
+  t: Translator = translateEnglish,
 ): LoadedModelTarget {
   if (source === "chat" && workflows?.length) {
     // An Audio page already on a workflow this model runs stays there: switching it would
     // also stop a generation running on that workflow.
     if (currentAudioWorkflow && workflows.includes(currentAudioWorkflow)) {
-      return { open: "route", to: "/audio", label: "Audio" };
+      return { open: "route", to: "/audio", label: t("floatingPanels.loadedModels.target.audio") };
     }
     return {
       open: "route",
       to: "/audio",
       search: { workflow: workflows[0] },
-      label: "Audio",
+      label: t("floatingPanels.loadedModels.target.audio"),
     };
   }
   switch (source) {
     case "image":
-      return { open: "route", to: "/images", label: "Images" };
+      return { open: "route", to: "/images", label: t("floatingPanels.loadedModels.target.images") };
     case "video":
-      return { open: "route", to: "/video", label: "Video" };
+      return { open: "route", to: "/video", label: t("floatingPanels.loadedModels.target.video") };
     case "stt":
-      return { open: "settings", tab: "voice", label: "Voice settings" };
+      return { open: "settings", tab: "voice", label: t("floatingPanels.loadedModels.target.voiceSettings") };
     case "embedding":
-      return { open: "settings", tab: "data", label: "Data settings" };
+      return { open: "settings", tab: "data", label: t("floatingPanels.loadedModels.target.dataSettings") };
     default:
-      return { open: "route", to: "/chat", label: "Chat" };
+      return { open: "route", to: "/chat", label: t("floatingPanels.loadedModels.target.chat") };
   }
 }
 
-export const LOADED_MODEL_KIND_LABELS: Record<LoadedModelKind, string> = {
-  text: "Chat",
-  tts: "Speech",
-  image: "Image",
-  video: "Video",
-  stt: "Dictation",
-  embedding: "Embeddings",
+const LOADED_MODEL_KIND_KEYS: Record<LoadedModelKind, Parameters<Translator>[0]> = {
+  text: "floatingPanels.loadedModels.kind.chat",
+  tts: "floatingPanels.loadedModels.kind.speech",
+  image: "floatingPanels.loadedModels.kind.image",
+  video: "floatingPanels.loadedModels.kind.video",
+  stt: "floatingPanels.loadedModels.kind.dictation",
+  embedding: "floatingPanels.loadedModels.kind.embeddings",
 };
 
-const AUDIO_WORKFLOW_KIND_LABELS: Partial<Record<AudioWorkflowId, string>> = {
-  music: "Music",
-  separate: "Separation",
-  convert: "Voice conversion",
+const AUDIO_WORKFLOW_KIND_KEYS: Partial<Record<AudioWorkflowId, Parameters<Translator>[0]>> = {
+  music: "floatingPanels.loadedModels.kind.music",
+  separate: "floatingPanels.loadedModels.kind.separation",
+  convert: "floatingPanels.loadedModels.kind.voiceConversion",
 };
 
 export function loadedModelKindLabel(
   entry: Pick<LoadedModelEntry, "kind" | "workflows">,
+  t: Translator = translateEnglish,
 ): string {
   const workflow = entry.workflows?.[0];
-  return (
-    (workflow && AUDIO_WORKFLOW_KIND_LABELS[workflow]) ??
-    LOADED_MODEL_KIND_LABELS[entry.kind]
-  );
+  const key = (workflow && AUDIO_WORKFLOW_KIND_KEYS[workflow]) ?? LOADED_MODEL_KIND_KEYS[entry.kind];
+  return t(key);
 }
 
 /**

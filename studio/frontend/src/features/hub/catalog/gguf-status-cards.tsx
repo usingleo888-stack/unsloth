@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
   type DownloadJob,
@@ -33,6 +34,7 @@ export function GgufDownloadStatusCard({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex w-full flex-col gap-2">
       <DownloadCard job={job} progress={null}>
@@ -44,7 +46,12 @@ export function GgufDownloadStatusCard({
             )}
           >
             {loading && <Spinner className="size-3.5 shrink-0" />}
-            {partial && <DotTag tone="warning" label="Partial" />}
+            {partial && (
+              <DotTag
+                tone="warning"
+                label={t("hubCatalogUi.status.partial")}
+              />
+            )}
             <span className="truncate">{message}</span>
           </span>
         </div>
@@ -66,10 +73,10 @@ export function GgufDownloadStatusCard({
             {loading ? (
               <>
                 <Spinner />
-                Loading
+                {t("hubCatalogUi.downloadCard.loading")}
               </>
             ) : (
-              "Unavailable"
+              t("hubCatalogUi.downloadCard.unavailable")
             )}
           </button>
         )}
@@ -88,6 +95,7 @@ export function GgufDownloadingFallbackCard({
   progress: DownloadJobProgress;
   cancelling: boolean;
 }) {
+  const t = useT();
   const partialsResumable = useHttpPartialsResumable();
   return (
     <div className="flex w-full flex-col gap-2">
@@ -95,7 +103,9 @@ export function GgufDownloadingFallbackCard({
         <div className="relative flex h-9 min-w-0 flex-1 items-center pl-3 pr-2">
           <span className="flex min-w-0 items-center gap-2 text-ui-12p5 text-muted-foreground">
             {progress.variant && <DotTag tone="gguf" label={progress.variant} />}
-            <span className="truncate">Downloading…</span>
+            <span className="truncate">
+              {t("hubCatalogUi.downloadCard.downloading")}
+            </span>
           </span>
         </div>
         <CardDivider />

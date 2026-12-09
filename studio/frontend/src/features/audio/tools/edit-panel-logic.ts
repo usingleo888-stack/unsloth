@@ -4,11 +4,11 @@
 // JSX-free so the node test runner can load it; edit-panels.tsx adds the Components.
 
 import {
-  DELIVERY_NEEDS_FIRERED,
   EDIT_ADAPTERS,
   type EditAdapter,
 } from "../edit-adapters";
 import type { AudioToolPanel } from "./types";
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 
 export type EditPanelLogic = Omit<AudioToolPanel<null>, "Component"> & {
   adapter: EditAdapter;
@@ -29,12 +29,14 @@ function editPanelLogic(adapter: EditAdapter): EditPanelLogic {
       ctx.audioWorkflows?.includes("edit") === true,
     initial: () => null,
     toRequest: () => ({}),
-    validate: (_value, core) => {
+    validate: (_value, core, _ctx, t: Translator = translateEnglish) => {
       const edit = core.edit;
       if (!edit) return null;
       if (edit.mode === "delivery")
-        return adapter.delivery ? null : DELIVERY_NEEDS_FIRERED;
-      return adapter.validateWords(edit.transcript, edit.edited);
+        return adapter.delivery
+          ? null
+          : t("audioPage.editAdapter.deliveryNeedsFireRed");
+      return adapter.validateWords(edit.transcript, edit.edited, t);
     },
   };
 }

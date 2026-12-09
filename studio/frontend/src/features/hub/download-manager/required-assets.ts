@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import type { InterpolationValues, TranslationKey } from "@/i18n";
+
+type Translate = (
+  key: TranslationKey,
+  values?: InterpolationValues,
+) => string;
+
 export interface PlannedDownloadEntry {
   repoId: string;
   files?: string[];
@@ -25,8 +32,10 @@ export function selectDownloadEntries<T extends PlannedDownloadEntry>(
 ): T[] {
   return entries.filter((entry) => includeAssets || entry.checkpoint !== false);
 }
-export function formatDownloadBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "Size unknown";
+export function formatDownloadBytes(bytes: number, t: Translate): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return t("hubCatalogUi.downloads.sizeUnknown");
+  }
   if (bytes >= 1e12) return `${(bytes / 1e12).toFixed(1)} TB`;
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`;
@@ -34,7 +43,9 @@ export function formatDownloadBytes(bytes: number): string {
 }
 export function assetLabel(
   entry: PlannedDownloadEntry,
-  fallback: string = entry.repoId.split("/").pop() || "Required files",
+  t: Translate,
+  fallback: string = entry.repoId.split("/").pop() ||
+    t("hubCatalogUi.downloads.requiredFiles"),
 ): string {
   const files = entry.files ?? [];
   const weights = files.filter((f) =>
@@ -42,9 +53,9 @@ export function assetLabel(
   );
   const encoder = weights.some((f) => /text_encoder|clip|t5|qwen.*vl/i.test(f));
   const decoder = weights.some((f) => /vae|decoder|codec/i.test(f));
-  if (encoder && decoder) return "Encoder & decoder";
-  if (encoder) return "Text encoder";
-  if (decoder) return "Decoder & configuration";
+  if (encoder && decoder) return t("hubCatalogUi.downloads.encoderAndDecoder");
+  if (encoder) return t("hubCatalogUi.downloads.textEncoder");
+  if (decoder) return t("hubCatalogUi.downloads.decoderAndConfiguration");
   return fallback;
 }
 

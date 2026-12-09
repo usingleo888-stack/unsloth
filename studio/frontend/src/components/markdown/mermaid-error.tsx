@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { MermaidErrorComponentProps } from "streamdown";
+import { useT } from "@/i18n";
 
 function hasSlashComment(chart: string): boolean {
   return /(^|[^:])\/\/.*/m.test(chart);
@@ -12,19 +13,22 @@ export function MermaidError({
   chart,
   retry,
 }: MermaidErrorComponentProps) {
+  const t = useT();
   return (
     <div className="my-4 rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">
-      <p className="text-sm font-semibold">Mermaid render failed</p>
+      <p className="text-sm font-semibold">
+        {t("common.mermaidRenderFailed")}
+      </p>
       <p className="mt-1 break-words font-mono text-xs">{error}</p>
       {hasSlashComment(chart) ? (
-        <p className="mt-1 text-xs">Hint: Mermaid comments use `%%`, not `//`.</p>
+        <p className="mt-1 text-xs">{t("common.mermaidCommentHint")}</p>
       ) : null}
       <button
         type="button"
         onClick={retry}
         className="btn-fill mt-2 rounded-full px-2 py-1 text-xs "
       >
-        Retry
+        {t("common.retry")}
       </button>
     </div>
   );

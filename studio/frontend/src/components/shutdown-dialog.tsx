@@ -4,6 +4,7 @@
 import { authFetch } from "@/features/auth";
 import { toastError } from "@/shared/toast";
 import { useState } from "react";
+import { useT } from "@/i18n";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +28,7 @@ export function ShutdownDialog({
   onOpenChange,
   onAfterShutdown,
 }: ShutdownDialogProps) {
+  const t = useT();
   const [stopping, setStopping] = useState(false);
 
   const handleStop = async () => {
@@ -36,37 +38,43 @@ export function ShutdownDialog({
       const res = await authFetch("/api/shutdown", { method: "POST" });
       accepted = res.ok;
       if (!accepted) {
-        toastError("Failed to shut down server");
+        toastError(t("shutdownDialog.failedToShutDown"));
         setStopping(false);
         return;
       }
     } catch {
-      toastError("Could not reach server");
+      toastError(t("shutdownDialog.couldNotReachServer"));
       setStopping(false);
       return;
     }
 
     onAfterShutdown?.();
-    document.body.innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;gap:12px">
-        <p style="font-size:calc(1.1rem * var(--ui-font-scale, 1));font-weight:600;margin:0">Unsloth has stopped.</p>
-        <p style="font-size:calc(0.9rem * var(--ui-font-scale, 1));color:#888;margin:0">You can now close this tab.</p>
-      </div>`;
+    const status = document.createElement("div");
+    status.style.cssText =
+      "display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;gap:12px";
+    const stopped = document.createElement("p");
+    stopped.style.cssText =
+      "font-size:calc(1.1rem * var(--ui-font-scale, 1));font-weight:600;margin:0";
+    stopped.textContent = t("shutdownDialog.stopped");
+    const closeTab = document.createElement("p");
+    closeTab.style.cssText =
+      "font-size:calc(0.9rem * var(--ui-font-scale, 1));color:#888;margin:0";
+    closeTab.textContent = t("shutdownDialog.closeTab");
+    status.append(stopped, closeTab);
+    document.body.replaceChildren(status);
   };
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Stop Unsloth?</AlertDialogTitle>
+          <AlertDialogTitle>{t("shutdownDialog.title")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will shut down the server. Any active training or inference
-            jobs will be terminated. You can restart it any time from the
-            desktop shortcut.
+            {t("shutdownDialog.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
               // Keep the dialog open so the error path can retry; success replaces the body.
@@ -76,7 +84,9 @@ export function ShutdownDialog({
             disabled={stopping}
             variant="destructive"
           >
-            {stopping ? "Stopping…" : "Stop server"}
+            {stopping
+              ? t("shutdownDialog.stopping")
+              : t("shutdownDialog.stopServer")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

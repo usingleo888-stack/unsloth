@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-export const SOURCE_FOLDER_DESCRIPTION =
-  "Keep supported documents in sync for chats to search. Linking does not grant access to edit the original files.";
+import { translate } from "@/i18n";
 
-export function sourceFolderUnavailableMessage(isDesktop: boolean): string {
-  return isDesktop
-    ? "Folder selection is unavailable with this connection. You can still upload documents."
-    : "Open Unsloth Desktop to add a source folder. You can still upload documents.";
+export function sourceFolderDescription(): string {
+  return translate("chatWorkspace.sourceFoldersDescription");
 }
 
-export const FOLDER_SYNC_HELP =
-  "Synced files have been read and indexed (or set aside because they can't be), out of every supported file found in the folder. Chats can search a file as soon as it is synced.";
+export function sourceFolderUnavailableMessage(isDesktop: boolean): string {
+  return translate(
+    isDesktop
+      ? "ragUi.sourceFolders.unavailableDesktop"
+      : "ragUi.sourceFolders.openDesktop",
+  );
+}
+
+export function folderSyncHelp(): string {
+  return translate("ragUi.sourceFolders.syncHelp");
+}
 
 /** Null before the scan counts the folder; processedFiles would stop short of the total. */
 export function folderSyncProgress(job: {
@@ -24,7 +30,9 @@ export function folderSyncProgress(job: {
 }
 
 export function folderSyncLabel(synced: number, discovered: number): string {
-  return `${synced} of ${discovered} file${discovered === 1 ? "" : "s"} synced`;
+  return discovered === 1
+    ? translate("ragUi.sourceFolders.syncOneFile", { synced, discovered })
+    : translate("ragUi.sourceFolders.syncFiles", { synced, discovered });
 }
 
 export function linkedFolderDocumentsSummary(
@@ -32,17 +40,32 @@ export function linkedFolderDocumentsSummary(
   total: number,
   indexing: number,
 ): { label: string; title: string } {
-  const files = (n: number) => `${n} file${n === 1 ? "" : "s"}`;
+  const files = (n: number) =>
+    n === 1
+      ? translate("ragUi.sourceFolders.oneFile")
+      : translate("ragUi.sourceFolders.files", { count: n });
   if (indexing <= 0) {
     return {
       label: files(total),
-      title: `${name}: ${files(total)}, kept in sync and shared with every chat in this project. Manage it in the project's Sources tab.`,
+      title: translate("ragUi.sourceFolders.linkedFolderSummary", {
+        name,
+        files: files(total),
+      }),
     };
   }
   const ready = total - indexing;
   return {
-    label: `${ready} ready · ${indexing} indexing`,
-    title: `${name}: ${ready} of the ${files(total)} added from this folder so far ${ready === 1 ? "is" : "are"} ready to search and ${indexing} ${indexing === 1 ? "is" : "are"} still being indexed. The folder sync adds more files as it reaches them; the project's Sources tab shows how far it has got.`,
+    label: translate("ragUi.sourceFolders.linkedFolderProgressLabel", {
+      ready,
+      total,
+      indexing,
+    }),
+    title: translate("ragUi.sourceFolders.linkedFolderProgressTitle", {
+      name,
+      ready,
+      total: files(total),
+      indexing,
+    }),
   };
 }
 
@@ -57,5 +80,9 @@ export function embeddedSummary(kb: { indexedCount?: number; indexingCount?: num
   const indexing = kb.indexingCount ?? 0;
   if (!indexing || kb.indexedCount == null) return "";
   const total = kb.indexedCount + indexing;
-  return ` · ${kb.indexedCount} of ${total} embedded (${Math.floor((kb.indexedCount * 100) / total)}%)`;
+  return translate("ragUi.knowledgeBases.embeddedSummary", {
+    indexed: kb.indexedCount,
+    total,
+    percent: Math.floor((kb.indexedCount * 100) / total),
+  });
 }

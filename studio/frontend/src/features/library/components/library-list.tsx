@@ -294,7 +294,7 @@ export function LibraryList({
                 )}
                 {item.audio && (
                   <span className="shrink-0 text-muted-foreground text-sm tabular-nums">
-                    {audioSummary(item).join(" · ")}
+                    {audioSummary(item, t).join(" · ")}
                   </span>
                 )}
                 {favoriteMarks && item.favorite && (

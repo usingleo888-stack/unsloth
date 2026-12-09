@@ -10,6 +10,7 @@ import {
   type NpuModel,
   NpuSetupNotice,
   npuCapabilities,
+  npuDeleteDescription,
   npuDisplayName,
   npuDownloadLabel,
   npuMemoryWarning,
@@ -19,6 +20,7 @@ import {
   npuSizeLabel,
 } from "@/features/npu";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { type ReactNode, useState } from "react";
 import { DeleteConfirmDialog } from "./download-card";
 
@@ -39,6 +41,7 @@ export function NpuCatalogList({
   onSelect: (model: NpuModel) => void;
   onRun: (model: NpuModel) => void;
 }) {
+  const t = useT();
   const body = () => {
     if (!catalog) return null;
     if (!catalog.ready) return <NpuSetupNotice catalog={catalog} />;
@@ -54,8 +57,8 @@ export function NpuCatalogList({
       return (
         <p className="px-3 pt-6 text-center text-ui-13 text-muted-foreground">
           {onDevice
-            ? "No NPU models on this device yet."
-            : "No matching NPU models."}
+            ? t("hubCatalogUi.npu.noModelsOnDevice")
+            : t("hubCatalogUi.npu.noMatchingModels")}
         </p>
       );
     }
@@ -95,6 +98,7 @@ function NpuCatalogRow({
   onSelect: () => void;
   onRun: () => void;
 }) {
+  const t = useT();
   const name = npuDisplayName(model);
   const repo = npuRepoLabel(model);
   const details = [
@@ -102,10 +106,10 @@ function NpuCatalogRow({
     repo.includes("/") ? repo.slice(0, repo.indexOf("/")) : null,
     model.checkpoint,
     npuSizeLabel(model.size_gb),
-    ...npuCapabilities(model).map((capability) => capability.label),
-    model.id in catalog.downloads ? null : npuResumeLabel(model),
+    ...npuCapabilities(model, t).map((capability) => capability.label),
+    model.id in catalog.downloads ? null : npuResumeLabel(model, t),
   ].filter(Boolean);
-  const memoryWarning = npuMemoryWarning(model, catalog.status);
+  const memoryWarning = npuMemoryWarning(model, catalog.status, t);
 
   return (
     <div
@@ -116,7 +120,7 @@ function NpuCatalogRow({
     >
       <button
         type="button"
-        aria-label={`Show ${model.id}`}
+        aria-label={t("hubCatalogUi.npu.showModel", { name: model.id })}
         onClick={onSelect}
         className="absolute inset-0 cursor-pointer rounded-md outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
       />
@@ -156,6 +160,7 @@ export function NpuModelActions({
   catalog: NpuCatalog;
   onRun: () => void;
 }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -163,11 +168,15 @@ export function NpuModelActions({
     setDeleting(true);
     try {
       await catalog.remove(model);
-      toast.success(`Deleted ${npuDisplayName(model)}`);
+      toast.success(
+        t("hubCatalogUi.npu.deleted", { name: npuDisplayName(model) }),
+      );
       setConfirming(false);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to delete model",
+        error instanceof Error
+          ? error.message
+          : t("hubCatalogUi.npu.failedToDeleteModel"),
       );
     } finally {
       setDeleting(false);
@@ -182,6 +191,7 @@ export function NpuModelActions({
             catalog.downloads[model.id],
             model.id in catalog.reconnecting,
             catalog.phases[model.id],
+            t,
           )}
         </span>
         <Button
@@ -189,7 +199,7 @@ export function NpuModelActions({
           variant="outline"
           onClick={() => void catalog.cancel(model)}
         >
-          Cancel
+          {t("hubCatalogUi.npu.cancel")}
         </Button>
       </>
     );
@@ -201,7 +211,11 @@ export function NpuModelActions({
         variant="outline"
         onClick={() => void catalog.download(model)}
       >
-        {model.resume_percent == null ? "Download" : "Resume"}
+        {t(
+          model.resume_percent == null
+            ? "hubCatalogUi.npu.download"
+            : "hubCatalogUi.npu.resume",
+        )}
       </Button>
     );
   }
@@ -212,7 +226,7 @@ export function NpuModelActions({
           aria-hidden={true}
           className="size-1.5 rounded-full bg-status-success"
         />
-        On device
+        {t("hubCatalogUi.npu.onDevice")}
       </span>
       <Button
         size="sm"
@@ -222,16 +236,18 @@ export function NpuModelActions({
           onRun();
         }}
       >
-        Run
+        {t("hubCatalogUi.npu.run")}
       </Button>
       <Button size="sm" variant="destructive" onClick={() => setConfirming(true)}>
-        Delete
+        {t("hubCatalogUi.npu.delete")}
       </Button>
       <DeleteConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Delete ${npuDisplayName(model)}?`}
-        description="This removes the model's NPU files from this device."
+        title={t("hubCatalogUi.npu.deleteTitle", {
+          name: npuDisplayName(model),
+        })}
+        description={npuDeleteDescription(model, t)}
         deleting={deleting}
         onConfirm={() => void remove()}
       />

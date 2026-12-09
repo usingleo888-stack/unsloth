@@ -636,16 +636,16 @@ export function ChatSettingsPanel({
     if (result.ok) {
       const reloadHint = result.reloadRequired
         ? /reloaded/i.test(result.message ?? "")
-          ? " Your model was reloaded."
-          : ` Reload your model to enable ${speculativeDrafterLabel}.`
+          ? ` ${t("chatRunSettings.modelReloaded")}`
+          : ` ${t("chatRunSettings.reloadModelToEnableDrafter", { drafter: speculativeDrafterLabel })}`
         : "";
       toast.success(
-        `llama.cpp updated to ${result.tag ?? "the latest build"}.${reloadHint}`,
+        `${t("chatRunSettings.llamaUpdated", { tag: result.tag ?? t("chatRunSettings.latestBuild") })}${reloadHint}`,
       );
     } else {
-      toast.error(`Update failed: ${result.error ?? "unknown error"}`);
+      toast.error(t("chatRunSettings.llamaUpdateFailed", { reason: result.error ?? t("chatRunSettings.unknownError") }));
     }
-  }, [applyLlamaUpdate, speculativeDrafterLabel]);
+  }, [applyLlamaUpdate, speculativeDrafterLabel, t]);
   const loadedEffectiveContext = customContextLength ?? loadedContextLength;
   const showSpecFallback =
     !isExternalModel &&
@@ -661,7 +661,7 @@ export function ChatSettingsPanel({
   const loadedIsMlx = useChatRuntimeStore((s) => s.loadedIsMlx);
   const mlxSpecFallback =
     !isExternalModel && loadedIsMlx && specFallbackReason != null
-      ? mlxSpecFallbackMessage(specFallbackReason, specDrafterKind)
+      ? mlxSpecFallbackMessage(specFallbackReason, specDrafterKind, t)
       : null;
   const showContextVramWarning =
     !isExternalModel &&
@@ -830,6 +830,37 @@ export function ChatSettingsPanel({
       }),
     [activePreset, hasUnsavedPresetChanges, presetNameInput, presets],
   );
+  const presetSaveTitle = (() => {
+    switch (presetSaveState.mode) {
+      case "disabled":
+        return t("chatRunSettings.enterPresetName");
+      case "copy-builtin":
+        return presetSaveState.canSubmit
+          ? t("chatRunSettings.saveCurrentSettingsAsPreset", {
+              name: getBuiltinVariantName(
+                presetNameInput.trim(),
+                new Set(presets.map((preset) => preset.name)),
+              ),
+            })
+          : t("chatRunSettings.noUnsavedPresetChanges");
+      case "overwrite-active":
+        return presetSaveState.canSubmit
+          ? t("chatRunSettings.saveCurrentSettingsToPreset")
+          : t("chatRunSettings.noUnsavedPresetChanges");
+      case "overwrite-other":
+        return t("chatRunSettings.overwritePreset", {
+          name: presetNameInput.trim(),
+        });
+      case "create":
+        return t("chatRunSettings.saveCurrentSettingsAsPreset", {
+          name: presetNameInput.trim(),
+        });
+    }
+  })();
+  const presetSaveButtonLabel =
+    presetSaveState.buttonLabel === "Saved"
+      ? t("chatRunSettings.presetSaved")
+      : t("common.save");
   const currentSystemPrompt = params.systemPrompt ?? "";
   const currentSystemVariables = params.systemVariables ?? "";
   const externalSelection = currentCheckpoint
@@ -1269,7 +1300,7 @@ export function ChatSettingsPanel({
                   <InputGroup className="panel-input-group">
                     <InputGroupInput
                       id="inference-preset-name"
-                      value={presetNameInput}
+                      value={presetNameInput === "Default" ? t("chatRunSettings.defaultPreset") : presetNameInput}
                       onChange={(e) => setPresetNameInput(e.target.value)}
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => e.stopPropagation()}
@@ -1330,7 +1361,7 @@ export function ChatSettingsPanel({
                       }}
                       className="flex min-h-9 items-center px-3 py-0 text-ui-13 font-medium leading-[1.4] tracking-nav"
                     >
-                      {p.name}
+                      {p.name === "Default" ? t("chatRunSettings.defaultPreset") : p.name}
                     </DropdownMenuItem>
                     {index === BUILTIN_PRESETS.length - 1 &&
                       presets.length > BUILTIN_PRESETS.length && (
@@ -1347,10 +1378,10 @@ export function ChatSettingsPanel({
                 disabled={!(settingsHydrated && presetSaveState.canSubmit)}
                 variant={presetSaveState.isSaveReady ? "default" : "outline"}
                 size="sm"
-                title={presetSaveState.title}
-                aria-label={presetSaveState.title}
+                title={presetSaveTitle}
+                aria-label={presetSaveTitle}
               >
-                {presetSaveState.buttonLabel}
+                {presetSaveButtonLabel}
               </Button>
               <Button
                 type="button"
@@ -1534,7 +1565,7 @@ export function ChatSettingsPanel({
                 max={2}
                 step={0.01}
                 onChange={set("temperature")}
-                info="Controls randomness. Lower values make output focused and deterministic; higher values increase variety and creativity."
+                info={t("chatRunSettings.temperatureInfo")}
               />
             ) : null}
             {showTopP ? (
@@ -1546,7 +1577,7 @@ export function ChatSettingsPanel({
                 step={0.05}
                 onChange={set("topP")}
                 format={(v) => (v === 1 ? t("settings.networkAccess.off") : undefined)}
-                info="Nucleus sampling. Restricts choices to the smallest set of tokens whose cumulative probability reaches this threshold. 1.0 = off."
+                info={t("chatRunSettings.topPInfo")}
               />
             ) : null}
             {showTopK ? (
@@ -1558,7 +1589,7 @@ export function ChatSettingsPanel({
                 step={1}
                 onChange={set("topK")}
                 format={(v) => (v === 0 ? t("settings.networkAccess.off") : undefined)}
-                info="Limits sampling to the K most likely tokens at each step. 0 = off."
+                info={t("chatRunSettings.topKInfo")}
               />
             ) : null}
             {showMinP ? (
@@ -1598,7 +1629,7 @@ export function ChatSettingsPanel({
                   max={1}
                   step={0.01}
                   onChange={set("minP")}
-                  info="Drops tokens whose probability is below this fraction of the top token's probability. Filters unlikely candidates."
+                  info={t("chatRunSettings.minPInfo")}
                 />
               </div>
             ) : null}
@@ -1611,7 +1642,7 @@ export function ChatSettingsPanel({
                 step={0.05}
                 onChange={set("repetitionPenalty")}
                 format={(v) => (v === 1 ? t("settings.networkAccess.off") : undefined)}
-                info="Down-weights tokens that have already appeared, reducing repetition. 1.0 = off; higher values penalize more strongly."
+                info={t("chatRunSettings.repetitionPenaltyInfo")}
               />
             ) : null}
             {showPresencePenalty ? (
@@ -1623,7 +1654,7 @@ export function ChatSettingsPanel({
                 step={0.1}
                 onChange={set("presencePenalty")}
                 format={(v) => (v === 0 ? t("settings.networkAccess.off") : undefined)}
-                info="Penalizes any token that has already appeared at least once, encouraging the model to introduce new topics. 0 = off."
+                info={t("chatRunSettings.presencePenaltyInfo")}
               />
             ) : null}
             {externalProviderType !== "github_copilot" ? (
@@ -1644,7 +1675,7 @@ export function ChatSettingsPanel({
                     ? t("chatRunSettings.max")
                     : undefined
                 }
-                info="Maximum number of tokens to generate per response. Generation stops at this limit or when the model emits an end-of-sequence token."
+                info={t("chatRunSettings.maxTokensInfo")}
               />
             ) : (
               <p className="text-xs text-muted-foreground">{t("chatRunSettings.copilotLength")}</p>
@@ -1734,14 +1765,14 @@ export function ChatSettingsPanel({
         systemPrompt={currentSystemPrompt}
         systemVariables={currentSystemVariables}
         onSave={saveSystemPromptEditor}
-        clearLabel="Clear"
+        clearLabel={t("chatRunSettings.systemPromptClear")}
         canClearDefault={systemPromptInherited}
         saveDisabled={!settingsHydrated || threadScopedSettingsPending}
         draft={systemPromptEditorDraft}
         onDraftChange={setSystemPromptEditorDraft}
         title={t("chatRunSettings.systemPromptDialog")}
         description={t("chatRunSettings.systemPromptPreset")}
-        helperText="Changes take effect when you save. Insert variables with {{ env }}."
+        helperText={t("chatRunSettings.systemPromptHelperText")}
       />
     </>
   );
@@ -1838,7 +1869,7 @@ function MaxToolCallsSlider() {
       step={1}
       onChange={(v) => setMaxToolCalls(v >= 51 ? UNLIMITED_TOOL_CALLS : v)}
       format={(v) => (v >= 51 ? t("chatRunSettings.max") : v === 0 ? t("settings.networkAccess.off") : undefined)}
-      info="Cap on tool/function calls the model may invoke within a single response. 0 disables tool use; Max removes the cap. Turning on MCP sets it to Max."
+      info={t("chatRunSettings.maxToolCallsInfo")}
     />
   );
 }
@@ -1863,7 +1894,7 @@ function ToolCallTimeoutSlider() {
         v >= 31 ? t("chatRunSettings.max") : v === 1 ? t("chatRunSettings.oneMinute") : t("chatRunSettings.minutes", { count: v })
       }
       valueSize={10}
-      info="Per-call wall-clock limit. Long-running tool executions are terminated when this elapses; the model continues with what completed."
+      info={t("chatRunSettings.maxToolDurationInfo")}
     />
   );
 }

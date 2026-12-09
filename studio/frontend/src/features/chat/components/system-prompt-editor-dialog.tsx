@@ -15,13 +15,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { BracesIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useId, useRef, useState } from "react";
 
 const PROMPT_VARIABLE_PATTERN = /{{\s*[a-zA-Z_$][a-zA-Z0-9_$.-]*\s*}}/;
 
-function getPromptVariablesError(raw: string): string | null {
+function getPromptVariablesError(raw: string): "invalid-json" | "not-object" | null {
   const trimmed = raw.trim();
   if (!trimmed) {
     return null;
@@ -32,9 +33,9 @@ function getPromptVariablesError(raw: string): string | null {
       return null;
     }
   } catch {
-    return 'Use valid JSON, for example { "env": "staging" }.';
+    return "invalid-json";
   }
-  return "Variables must be a JSON object.";
+  return "not-object";
 }
 
 export type SystemPromptEditorValue = {
@@ -65,6 +66,7 @@ export function SystemPromptEditorDialog({
   onSave,
   ...bodyProps
 }: SystemPromptEditorDialogProps) {
+  const t = useT();
   const [saving, setSaving] = useState(false);
   const openSession = useRef(0);
   useEffect(() => {
@@ -80,7 +82,7 @@ export function SystemPromptEditorDialog({
       await onSave(value, clearDefault);
       if (openSession.current === session) onOpenChange(false);
     } catch (error) {
-      toast.error("Couldn’t save the system prompt", {
+      toast.error(t("chatRunSettings.systemPromptSaveFailed"), {
         description: error instanceof Error ? error.message : undefined,
       });
     } finally {
@@ -106,7 +108,7 @@ function SystemPromptEditorBody({
   systemPrompt,
   systemVariables,
   onSave,
-  clearLabel = "Reset",
+  clearLabel,
   canClearDefault,
   saveDisabled,
   saving,
@@ -120,6 +122,7 @@ function SystemPromptEditorBody({
   onClose: () => void;
   saving: boolean;
 }) {
+  const t = useT();
   const [promptDraft, setPromptState] = useState(
     draft?.systemPrompt ?? systemPrompt,
   );
@@ -144,13 +147,21 @@ function SystemPromptEditorBody({
       variablesDraft.trim().length > 0 ||
       PROMPT_VARIABLE_PATTERN.test(promptDraft),
   );
-  const variablesError = getPromptVariablesError(variablesDraft);
+  const variablesErrorType = getPromptVariablesError(variablesDraft);
+  const variablesError =
+    variablesErrorType === "invalid-json"
+      ? t("chatRunSettings.systemPromptInvalidJson")
+      : variablesErrorType === "not-object"
+        ? t("chatRunSettings.systemPromptVariablesObject")
+        : null;
+  const resolvedClearLabel =
+    clearLabel ?? t("chatRunSettings.systemPromptReset");
   const dirty =
     promptDraft !== systemPrompt || variablesDraft !== systemVariables;
 
   function save() {
     if (variablesError) {
-      toast.error("Fix prompt variables before saving", {
+      toast.error(t("chatRunSettings.systemPromptFixVariables"), {
         description: variablesError,
       });
       return;
@@ -170,7 +181,9 @@ function SystemPromptEditorBody({
       <div className="space-y-3">
         <div className="space-y-0.5 px-0.5">
           <div className="flex items-center justify-between gap-3">
-            <div className="text-ui-11 font-medium">Prompt editor</div>
+            <div className="text-ui-11 font-medium">
+              {t("chatRunSettings.systemPromptPromptEditor")}
+            </div>
             <Button
               type="button"
               variant="ghost"
@@ -180,7 +193,7 @@ function SystemPromptEditorBody({
               aria-expanded={variablesOpen}
             >
               <HugeiconsIcon icon={BracesIcon} className="size-3.5" />
-              Variables
+              {t("chatRunSettings.systemPromptVariablesToggle")}
               <HugeiconsIcon
                 icon={ChevronDownStandardIcon}
                 className={cn(
@@ -198,15 +211,16 @@ function SystemPromptEditorBody({
           <div className="space-y-2 px-0.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <div className="text-ui-11 font-medium">Prompt variables</div>
+                <div className="text-ui-11 font-medium">
+                  {t("chatRunSettings.systemPromptVariablesTitle")}
+                </div>
                 <p className="text-ui-11 text-muted-foreground">
-                  Define values as JSON below, then use each key in your
-                  prompt, like {"{{ env }}"}.
+                  {t("chatRunSettings.systemPromptVariablesDescription")}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-1">
                 <span className="text-ui-10 text-muted-foreground">
-                  Built-in, fill in automatically
+                  {t("chatRunSettings.systemPromptBuiltInVariables")}
                 </span>
                 <div className="flex flex-wrap justify-end gap-1">
                   {["{{$date}}", "{{$time}}", "{{$now}}"].map((token) => (
@@ -214,8 +228,8 @@ function SystemPromptEditorBody({
                       key={token}
                       title={
                         token === "{{$date}}"
-                          ? `${token} is replaced automatically when you send`
-                          : `${token} is replaced automatically when you send, and holds for up to an hour in a chat so its cached prompt is reused`
+                          ? t("chatRunSettings.systemPromptDateHint", { token })
+                          : t("chatRunSettings.systemPromptTimeHint", { token })
                       }
                       className="rounded-full bg-muted px-2 py-0.5 font-mono text-ui-10 text-muted-foreground"
                     >
@@ -237,7 +251,7 @@ function SystemPromptEditorBody({
                   "ring-1 ring-destructive focus-visible:ring-destructive",
               )}
               rows={5}
-              aria-label="Prompt variables JSON"
+              aria-label={t("chatRunSettings.systemPromptVariablesAriaLabel")}
               aria-invalid={Boolean(variablesError)}
             />
             {variablesError ? (
@@ -246,8 +260,7 @@ function SystemPromptEditorBody({
               </p>
             ) : (
               <p className="px-1 text-ui-11 text-muted-foreground">
-                Names you don&apos;t define are left unchanged, so a stray
-                {" {{ typo }} "}stays visible in the prompt.
+                {t("chatRunSettings.systemPromptUnresolvedVariableHint")}
               </p>
             )}
           </div>
@@ -259,7 +272,7 @@ function SystemPromptEditorBody({
             value={promptDraft}
             disabled={saving}
             onChange={(event) => setPromptDraft(event.target.value)}
-            placeholder="You are a helpful assistant..."
+            placeholder={t("chatRunSettings.systemPromptPlaceholder")}
             fieldSizing="fixed"
             className="min-h-[min(calc(20rem*var(--ui-space-scale,1)),48dvh)] max-h-[48dvh] overflow-y-auto rounded-none border-0 text-sm leading-6 focus-visible:ring-0"
             rows={14}
@@ -277,7 +290,7 @@ function SystemPromptEditorBody({
             disabled={saveDisabled || saving || !promptDraft}
             className="text-muted-foreground"
           >
-            {clearLabel}
+            {resolvedClearLabel}
           </Button>
           {canClearDefault && (
             <label
@@ -290,20 +303,20 @@ function SystemPromptEditorBody({
                 onCheckedChange={(checked) => setPromptDraft(promptDraft, checked === true)}
                 disabled={saving}
               />
-              Also clear for new chats
+              {t("chatRunSettings.systemPromptClearNewChats")}
             </label>
           )}
         </div>
         <div className="ml-auto flex gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             type="button"
             onClick={save}
             disabled={saveDisabled || saving || !dirty || Boolean(variablesError)}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? t("common.saving") : t("common.save")}
           </Button>
         </div>
       </DialogFooter>

@@ -10,6 +10,7 @@ import {
   npuResumeLabel,
   npuSizeLabel,
 } from "@/features/npu";
+import { useT } from "@/i18n";
 import { useOnlineStatus } from "@/features/hub/hooks/use-online-status";
 import { useHfTokenStore } from "@/features/hub/stores/hf-token-store";
 import { formatCompact } from "@/lib/utils";
@@ -45,6 +46,7 @@ export function NpuModelDetail({
   onRun: () => void;
   onSearchHub?: (query: string) => void;
 }) {
+  const t = useT();
   const repo = model.hf_repo ?? null;
   const online = useOnlineStatus();
   const hfToken = useHfTokenStore((s) => s.token);
@@ -55,10 +57,10 @@ export function NpuModelDetail({
   });
   const [owner, repoName] = repo ? repo.split("/") : ["FastFlowLM", model.id];
   const sizeLabel = npuSizeLabel(model.size_gb);
-  const contextLabel = npuContextLabel(model.max_context_length);
-  const readmeNote = npuReadmeNote(model);
+  const contextLabel = npuContextLabel(model.max_context_length, t);
+  const readmeNote = npuReadmeNote(model, t);
   const resumeLabel =
-    model.id in catalog.downloads ? null : npuResumeLabel(model);
+    model.id in catalog.downloads ? null : npuResumeLabel(model, t);
 
   return (
     <div data-testid="hub-npu-detail" className="flex flex-col">
@@ -95,7 +97,7 @@ export function NpuModelDetail({
             />
             NPU
           </span>
-          {npuCapabilities(model).map((capability) => (
+          {npuCapabilities(model, t).map((capability) => (
             <CapabilityPill key={capability.key} capability={capability} />
           ))}
           {metadata?.baseModel && (
@@ -121,13 +123,21 @@ export function NpuModelDetail({
 
       <div className="pb-5 pt-5">
         <StatGrid>
-          <StatRow label="Checkpoint" value={model.checkpoint} icon={ChipIcon} />
+          <StatRow
+            label={t("hubCatalogUi.npu.checkpoint")}
+            value={model.checkpoint}
+            icon={ChipIcon}
+          />
           {sizeLabel && (
-            <StatRow label="Size" value={sizeLabel} icon={PackageIcon} />
+            <StatRow
+              label={t("hubCatalogUi.npu.size")}
+              value={sizeLabel}
+              icon={PackageIcon}
+            />
           )}
           {contextLabel && (
             <StatRow
-              label="Max context"
+              label={t("hubCatalogUi.npu.maxContext")}
               value={contextLabel}
               icon={ArrowExpand01Icon}
             />
@@ -135,12 +145,12 @@ export function NpuModelDetail({
           {metadata && (
             <>
               <StatRow
-                label="Downloads"
+                label={t("hubCatalogUi.npu.downloads")}
                 value={formatCompact(metadata.downloads)}
                 icon={Download01Icon}
               />
               <StatRow
-                label="Likes"
+                label={t("hubCatalogUi.npu.likes")}
                 value={formatCompact(metadata.likes)}
                 icon={FavouriteIcon}
               />
@@ -164,7 +174,7 @@ export function NpuModelDetail({
           </>
         ) : (
           <p className="text-ui-13 text-muted-foreground">
-            No model card for this model.
+            {t("hubCatalogUi.npu.noModelCard")}
           </p>
         )}
       </div>

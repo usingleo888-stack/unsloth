@@ -211,13 +211,14 @@ function PlayButton({ item }: { item: LibraryItem }) {
 
 export function ItemCard({ item }: { item: LibraryItem }) {
   const locale = useLocale();
+  const t = useT();
   useTimeFormat();
   const actions = useLibraryActions();
   const showTime = useLibrarySettingsStore((s) => s.showCardDates);
   const square = useLibrarySettingsStore((s) => s.imageLayout === "square");
   const thumb = hasThumbnail(item);
   const playable = fileKind(item) === "audio" && streamsPreview(item.id, "audio");
-  const summary = audioSummary(item).join(" · ");
+  const summary = audioSummary(item, t).join(" · ");
   const caption = [summary, showTime ? formatCardTime(item.updatedAt, locale) : ""].filter(Boolean);
   return (
     <CardFrame

@@ -151,7 +151,7 @@ export function useMusicGeneration({
   }, []);
 
   const variations = rule ? requestedVariations(rule, song, sfx) : 1;
-  const notice = rule ? reloadNotice(rule, variations, modelName) : null;
+  const notice = rule ? reloadNotice(rule, variations, modelName, t) : null;
 
   const sourceExpired =
     sourceStatus.phase === "expired" ||
@@ -164,10 +164,10 @@ export function useMusicGeneration({
           ? sourceStatus.message
           : sourceExpired
             ? REFERENCE_EXPIRED_MESSAGE
-            : musicEditProblem(rule, edit, edit.source?.durationS ?? null)
+            : musicEditProblem(rule, edit, edit.source?.durationS ?? null, t)
       : null;
   const pageProblem = rule
-    ? musicBlocker({ rule, description, lyrics, song, sfx, edit, editProblem })
+    ? musicBlocker({ rule, description, lyrics, song, sfx, edit, editProblem }, t)
     : null;
   const blocker: GenerateBlocker | null = !rule
     ? null

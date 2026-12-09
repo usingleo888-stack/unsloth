@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import type { InterpolationValues, TranslationKey } from "@/i18n";
+
 /** A denied folder looks like an empty one, so the row must say which and where to fix it. */
 
 export type ScanFolderStatus =
@@ -22,46 +24,52 @@ function hostPlatform(userAgent: string): "mac" | "windows" | "other" {
   return "other";
 }
 
-function permissionHint(userAgent: string): string {
+function permissionHintKey(userAgent: string): TranslationKey {
   switch (hostPlatform(userAgent)) {
     case "mac":
-      return "Grant access in System Settings > Privacy & Security > Files and Folders, then refresh the list.";
+      return "hubCatalogUi.folders.permissionHintMac";
     case "windows":
-      return "Check the folder's security permissions, or allow Unsloth in Controlled Folder Access, then refresh the list.";
+      return "hubCatalogUi.folders.permissionHintWindows";
     default:
-      return "Check the folder's permissions, then refresh the list.";
+      return "hubCatalogUi.folders.permissionHintOther";
   }
 }
 
+type Translate = (
+  key: TranslationKey,
+  values?: InterpolationValues,
+) => string;
+
 export function scanFolderStatusCopy(
   status: ScanFolderStatus | undefined,
+  t: Translate,
   userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent,
 ): ScanFolderStatusCopy | null {
   switch (status) {
     case "permission_denied":
       return {
-        title: "Unsloth is not allowed to read this folder",
-        hint: permissionHint(userAgent),
+        title: t("hubCatalogUi.folders.permissionDeniedTitle"),
+        hint: t(permissionHintKey(userAgent)),
       };
     case "partial":
       return {
-        title: "Some models in this folder could not be read",
-        hint: permissionHint(userAgent),
+        title: t("hubCatalogUi.folders.partialReadTitle"),
+        hint: t(permissionHintKey(userAgent)),
       };
     case "missing":
       return {
-        title: "This folder is no longer there",
-        hint: "It was moved, renamed, or is on a drive that is not connected.",
+        title: t("hubCatalogUi.folders.missingTitle"),
+        hint: t("hubCatalogUi.folders.missingHint"),
       };
     case "unreadable":
       return {
-        title: "This folder could not be read",
-        hint: "The drive may be disconnected or failing. Check it, then refresh the list.",
+        title: t("hubCatalogUi.folders.unreadableTitle"),
+        hint: t("hubCatalogUi.folders.unreadableHint"),
       };
     case "slow":
       return {
-        title: "This folder is taking too long to scan",
-        hint: "It may be on a slow or disconnected network drive. Its models are skipped until a scan finishes in time.",
+        title: t("hubCatalogUi.folders.slowTitle"),
+        hint: t("hubCatalogUi.folders.slowHint"),
       };
     default:
       return null;

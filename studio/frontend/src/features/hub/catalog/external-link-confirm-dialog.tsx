@@ -15,6 +15,7 @@ import { openLink } from "@/lib/open-link";
 import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useExternalLinkConfirm } from "../stores/external-link-confirm";
+import { useT } from "@/i18n";
 
 function hostOf(url: string): string {
   try {
@@ -25,6 +26,7 @@ function hostOf(url: string): string {
 }
 
 export function ExternalLinkConfirmDialog() {
+  const t = useT();
   const pendingUrl = useExternalLinkConfirm((s) => s.pendingUrl);
   const dismiss = useExternalLinkConfirm((s) => s.dismiss);
   const open = pendingUrl !== null;
@@ -46,11 +48,12 @@ export function ExternalLinkConfirmDialog() {
                 className="size-4.5 text-muted-foreground"
               />
             </span>
-            <AlertDialogTitle>Open external link</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("hubCatalogUi.externalLink.title")}
+            </AlertDialogTitle>
           </div>
           <AlertDialogDescription>
-            You are about to leave Unsloth and open this page in your browser.
-            Only continue if you trust the destination.
+            {t("hubCatalogUi.externalLink.description")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {pendingUrl && (
@@ -64,14 +67,14 @@ export function ExternalLinkConfirmDialog() {
           </div>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               if (pendingUrl) openLink(pendingUrl);
               dismiss();
             }}
           >
-            Open link
+            {t("hubCatalogUi.externalLink.openLink")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

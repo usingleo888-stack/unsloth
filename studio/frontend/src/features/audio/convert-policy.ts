@@ -8,6 +8,7 @@ import type {
   ConvertStyle,
 } from "./audio-run-request";
 import type { AudioModelContext } from "./tools/types";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 
 export const CONVERT_MODEL_ORDER: string[] = [
   "SeedVC-MLX-GGUF",
@@ -90,14 +91,12 @@ export interface ConvertBlockerInput {
   panelError: string | null;
 }
 
-export const CONVERT_SOURCE_MISSING = "Add the recording to convert.";
-export const CONVERT_TARGET_MISSING = "Add the target voice.";
-export const CONVERT_BUILTIN_MISSING = "Pick a built-in voice.";
-export const CONVERT_SINGING_UNSUPPORTED =
-  "This model does not convert singing. Switch to Speech.";
-export const CONVERT_SOURCE_TEXT_MISSING = "Add what's said in the recording.";
-export const CONVERT_INPUTS_MISSING =
-  "Add the recording to convert and the target voice.";
+export const CONVERT_SOURCE_MISSING = translateEnglish("audioPage.convertBlocker.sourceMissing");
+export const CONVERT_TARGET_MISSING = translateEnglish("audioPage.convertBlocker.targetMissing");
+export const CONVERT_BUILTIN_MISSING = translateEnglish("audioPage.convertBlocker.builtinVoiceMissing");
+export const CONVERT_SINGING_UNSUPPORTED = translateEnglish("audioPage.convertBlocker.singingUnsupported");
+export const CONVERT_SOURCE_TEXT_MISSING = translateEnglish("audioPage.convertBlocker.sourceTextMissing");
+export const CONVERT_INPUTS_MISSING = translateEnglish("audioPage.convertBlocker.inputsMissing");
 
 type ConvertBlocker = { kind: ConvertBlockerKind; reason: string };
 
@@ -107,18 +106,18 @@ function inputBlocker(
   expired: boolean,
   error: string | null,
   side: "source" | "target",
+  t: Translator,
 ): ConvertBlocker | null {
-  const what = side === "source" ? "recording" : "target voice";
   if (expired) {
     return {
       kind: `${side}-expired`,
-      reason: `The ${what} is no longer on the server.`,
+      reason: t(side === "source" ? "audioPage.convertBlocker.sourceExpired" : "audioPage.convertBlocker.targetExpired"),
     };
   }
   if (busy) {
     return {
       kind: side,
-      reason: `Waiting for the ${what} to finish uploading.`,
+      reason: t(side === "source" ? "audioPage.convertBlocker.sourceUploading" : "audioPage.convertBlocker.targetUploading"),
     };
   }
   if (error && !selection) return { kind: `${side}-error`, reason: error };
@@ -126,7 +125,7 @@ function inputBlocker(
     return {
       kind: side,
       reason:
-        side === "source" ? CONVERT_SOURCE_MISSING : CONVERT_TARGET_MISSING,
+        t(side === "source" ? "audioPage.convertBlocker.sourceMissing" : "audioPage.convertBlocker.targetMissing"),
     };
   }
   return null;
@@ -135,6 +134,7 @@ function inputBlocker(
 function builtinBlocker(
   caps: AudioConvertCaps,
   builtinVoice: string,
+  t: Translator,
 ): ConvertBlocker | null {
   const voice = builtinVoice.trim();
   const known =
@@ -142,11 +142,12 @@ function builtinBlocker(
     caps.builtin_voices.some((item) => item.id === voice);
   return voice && known
     ? null
-    : { kind: "target", reason: CONVERT_BUILTIN_MISSING };
+    : { kind: "target", reason: t("audioPage.convertBlocker.builtinVoiceMissing") };
 }
 
 export function convertBlocker(
   input: ConvertBlockerInput,
+  t: Translator = translateEnglish,
 ): ConvertBlocker | null {
   const source = inputBlocker(
     input.source,
@@ -154,16 +155,18 @@ export function convertBlocker(
     input.sourceExpired,
     input.sourceError,
     "source",
+    t,
   );
   const target =
     input.caps?.target === "builtin"
-      ? builtinBlocker(input.caps, input.builtinVoice)
+      ? builtinBlocker(input.caps, input.builtinVoice, t)
       : inputBlocker(
           input.target,
           input.targetBusy,
           input.targetExpired,
           input.targetError,
           "target",
+          t,
         );
   // Name everything still missing at once, so nothing new appears after the first fix.
   if (
@@ -174,34 +177,34 @@ export function convertBlocker(
     !input.target &&
     input.caps?.target !== "builtin"
   ) {
-    return { kind: "source", reason: CONVERT_INPUTS_MISSING };
+    return { kind: "source", reason: t("audioPage.convertBlocker.inputsMissing") };
   }
   if (source?.kind === "source-expired" && target?.kind === "target-expired") {
     return {
       kind: "source-expired",
-      reason: "The recording and target voice are no longer on the server.",
+      reason: t("audioPage.convertBlocker.inputsExpired"),
     };
   }
   const blocker = source ?? target;
   if (blocker) return blocker;
   if (input.caps && !input.caps.modes.includes(input.mode)) {
-    return { kind: "mode", reason: CONVERT_SINGING_UNSUPPORTED };
+    return { kind: "mode", reason: t("audioPage.convertBlocker.singingUnsupported") };
   }
   if (
     effectiveConvertStyle(input.caps, input.mode, input.style) === "target" &&
     !input.sourceText.trim()
   ) {
-    return { kind: "source-text", reason: CONVERT_SOURCE_TEXT_MISSING };
+    return { kind: "source-text", reason: t("audioPage.convertBlocker.sourceTextMissing") };
   }
   return input.panelError ? { kind: "panel", reason: input.panelError } : null;
 }
 
 // Measured on GPU; families missing here get no estimate.
 const CONVERT_RELOAD_SECONDS: Readonly<Record<string, string>> = {
-  seed_vc: "about 4–8 s",
-  vevo2: "about 6 s",
-  chatterbox: "about 2 s",
-  meanvc2: "about 2 s",
+  seed_vc: "4–8",
+  vevo2: "6",
+  chatterbox: "2",
+  meanvc2: "2",
 };
 
 export interface ConvertSwitchInput {
@@ -214,22 +217,28 @@ export interface ConvertSwitchInput {
 
 export function convertSwitchNotice(
   input: ConvertSwitchInput,
+  t: Translator = translateEnglish,
 ): { before: string; during: string } | null {
   const taskChange = Boolean(
     input.loadedTask && input.nextTask && input.loadedTask !== input.nextTask,
   );
   if (!taskChange && !input.routeChange) return null;
-  const name = input.modelName.trim() || "the model";
+  const name = input.modelName.trim() || t("audioPage.thisModel");
   const what = !taskChange
-    ? "the new engine"
+    ? t("audioPage.convertNewEngine")
     : input.nextTask === "svc"
-      ? "singing"
-      : "Convert";
+      ? t("audioPage.singing")
+      : t("audioPage.convertWorkflow");
   const seconds = input.family
     ? CONVERT_RELOAD_SECONDS[input.family]
     : undefined;
+  const duration = seconds
+    ? t("audioPage.convertReloadDuration", { seconds })
+    : "";
   return {
-    before: `Reloads ${name} ${taskChange ? "for" : "with"} ${what}${seconds ? `, ${seconds}` : ""}.`,
-    during: `Switching ${name} to ${what}…`,
+    before: taskChange
+      ? t("audioPage.convertReloadFor", { model: name, purpose: what, duration })
+      : t("audioPage.convertReloadWith", { model: name, engine: what, duration }),
+    during: t("audioPage.convertSwitching", { model: name, target: what }),
   };
 }

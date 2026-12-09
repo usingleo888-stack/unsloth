@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-import { translate, useT } from "@/i18n";
+import { translate, useT, type TranslationKey } from "@/i18n";
 import {
   Select,
   SelectContent,
@@ -22,7 +22,7 @@ import {
   type AceStepMusicalValue,
   STABLE_AUDIO_SAMPLERS,
   type StableAudioSamplerValue,
-  YUE_COT_LABELS,
+  YUE_COT_OPTIONS,
   type YueCompositionValue,
   type YueCot,
   aceStepMusicalLogic,
@@ -34,6 +34,34 @@ import type { AudioToolPanel } from "./types";
 
 /** Radix forbids an empty item value. */
 const AUTO = "auto";
+
+const YUE_COT_TRANSLATION_KEYS: Record<
+  YueCot,
+  { label: TranslationKey; hint: TranslationKey }
+> = {
+  off: {
+    label: "audioPage.yueOff",
+    hint: "audioPage.yueOffHint",
+  },
+  melody: {
+    label: "audioPage.yueMelody",
+    hint: "audioPage.yueMelodyHint",
+  },
+  full: {
+    label: "audioPage.yueFull",
+    hint: "audioPage.yueFullHint",
+  },
+};
+
+function aceStepKeyLabel(key: string, t: ReturnType<typeof useT>): string {
+  const match = /^(.*) (major|minor)$/.exec(key);
+  if (!match) return key;
+  const [, note, mode] = match;
+  return t(
+    mode === "major" ? "audioPage.musicKeyMajor" : "audioPage.musicKeyMinor",
+    { note },
+  );
+}
 
 function AutoSelect({
   id,
@@ -113,7 +141,10 @@ export const aceStepMusicalPanel: AudioToolPanel<AceStepMusicalValue> = {
             id="music-key"
             value={value.keyscale}
             onChange={(keyscale) => onChange({ ...value, keyscale })}
-            options={ACE_STEP_KEYS.map((key) => ({ value: key, label: key }))}
+            options={ACE_STEP_KEYS.map((key) => ({
+              value: key,
+              label: aceStepKeyLabel(key, t),
+            }))}
             disabled={disabled}
           />
         </Field>
@@ -164,7 +195,10 @@ export const yueCompositionPanel: AudioToolPanel<YueCompositionValue> = {
   Component: ({ value, onChange, disabled }) => {
     const t = useT();
     return (
-    <PanelSection title={t("audioPage.planning")} hint={YUE_COT_LABELS[value.cot].hint}>
+    <PanelSection
+      title={t("audioPage.planning")}
+      hint={t(YUE_COT_TRANSLATION_KEYS[value.cot].hint)}
+    >
       <PillTabs
         ariaLabel={t("audioPage.planning")}
         value={value.cot}
@@ -173,9 +207,9 @@ export const yueCompositionPanel: AudioToolPanel<YueCompositionValue> = {
         fit={true}
         compact={true}
         className="[&>button]:px-3"
-        tabs={(Object.keys(YUE_COT_LABELS) as YueCot[]).map((cot) => ({
+        tabs={YUE_COT_OPTIONS.map((cot) => ({
           value: cot,
-          label: YUE_COT_LABELS[cot].label,
+          label: t(YUE_COT_TRANSLATION_KEYS[cot].label),
         }))}
       />
     </PanelSection>

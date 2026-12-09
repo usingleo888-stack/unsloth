@@ -4409,7 +4409,7 @@ export function ComposerModelPicker({
     if (npu?.downloaded && npuCatalog) {
       return {
         title: t("chatPickerDetails.deleteNamed", { model: row.label }),
-        description: npuDeleteDescription(npu),
+        description: npuDeleteDescription(npu, t),
         successMessage: t("chatPickerDetails.deletedModel", { model: row.label }),
         disabled: row.loaded || source?.deleteDisabled,
         onConfirm: () => npuCatalog.remove(npu),
@@ -4461,6 +4461,8 @@ export function ComposerModelPicker({
         ? npuDownloadLabel(
             npuCatalog.downloads[row.npu.id],
             row.npu.id in npuCatalog.reconnecting,
+            undefined,
+            t,
           )
         : null;
     const quiet = (row.kind === "hub" && !row.onDevice) || npuOffer;
@@ -4559,7 +4561,7 @@ export function ComposerModelPicker({
             // Shared with the header picker's rows: the Playwright drivers select by these.
             data-model-picker-option=""
             data-model-picker-active-option={rowActive ? "true" : undefined}
-            title={row.npu ? (npuRowTooltip(row.npu) ?? undefined) : undefined}
+            title={row.npu ? (npuRowTooltip(row.npu, t) ?? undefined) : undefined}
             onMouseMove={() => {
               setActive(index);
               setHighlight(true);
@@ -4798,7 +4800,7 @@ export function ComposerModelPicker({
                   />
                   <ModelLoadSettingsAction
                     ariaLabel={t("chatPickerDetails.runSettingsFor", { model: row.label })}
-                    tooltip="Load settings"
+                    tooltip={t("settings.general.modelAliases.loadSettings")}
                     savedFor={savedTarget}
                     onConfigure={() => openSettings(row)}
                     className={cn(ACTION_ROUND, actionClass, TOUCH_IN_MENU)}
@@ -5050,7 +5052,7 @@ export function ComposerModelPicker({
         ) : null}
         <ModelLoadSettingsAction
           ariaLabel={t("chatPickerDetails.runSettingsFor", { model: `${row.label} ${variant.quant}` })}
-          tooltip="Load settings"
+          tooltip={t("settings.general.modelAliases.loadSettings")}
           savedFor={quantConfigTarget}
           onConfigure={() => openConfig(quantConfigTarget)}
           className={cn(button, reveal, TOUCH_ACTION)}

@@ -9,6 +9,7 @@ import { useWebUpdateCheck } from "@/hooks/use-web-update-check";
 import { isTauri } from "@/lib/api-base";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { AnimatePresence, motion } from "motion/react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { Download01Icon } from "@hugeicons/core-free-icons";
@@ -36,6 +37,7 @@ export function WebUpdateBanner({
   enabled = true,
   positioned = true,
 }: WebUpdateBannerProps): ReactElement | null {
+  const t = useT();
   const { status, dismiss, snooze } = useWebUpdateCheck({ enabled });
   const open = useNotificationGate("unsloth", status != null && !isTauri);
   const deviceType = usePlatformStore((s) => s.deviceType);
@@ -106,7 +108,7 @@ export function WebUpdateBanner({
               type="button"
               onClick={dismiss}
               className="absolute top-2.5 right-3 flex size-6 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground"
-              aria-label="Dismiss update notification"
+              aria-label={t("webUpdateBanner.dismiss")}
             >
               <svg
                 aria-hidden="true"
@@ -133,7 +135,7 @@ export function WebUpdateBanner({
               />
               <div className="min-w-0">
                 <p className="font-heading text-base font-medium text-foreground">
-                  New Unsloth version
+                  {t("webUpdateBanner.title")}
                 </p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {status.currentVersion} &rarr;{" "}
@@ -161,7 +163,9 @@ export function WebUpdateBanner({
                 aria-expanded={notesOpen}
                 data-testid="web-update-release-notes-toggle"
               >
-                {notesOpen ? "Hide release notes" : "Show release notes"}
+                {notesOpen
+                  ? t("webUpdateBanner.hideReleaseNotes")
+                  : t("webUpdateBanner.showReleaseNotes")}
               </Button>
               {/* wrap + right-align so buttons stack instead of clipping on very narrow banners */}
               <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-2">
@@ -172,7 +176,7 @@ export function WebUpdateBanner({
                   onClick={snooze}
                   data-testid="web-update-snooze-button"
                 >
-                  Remind me later
+                  {t("webUpdateBanner.remindMeLater")}
                 </Button>
                 <Button
                   size="sm"
@@ -181,7 +185,9 @@ export function WebUpdateBanner({
                   onClick={handleCopyCommand}
                   data-testid="web-update-copy-button"
                 >
-                  {copied ? "Copied" : "Copy command"}
+                  {copied
+                    ? t("webUpdateBanner.copied")
+                    : t("webUpdateBanner.copyCommand")}
                 </Button>
               </div>
             </div>

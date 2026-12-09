@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { useT } from "@/i18n";
 import { Edit03Icon, TimeQuarterPassIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { AudioGalleryClip } from "../api";
@@ -11,10 +12,10 @@ import { useAudioWorkspaceStore } from "../stores/audio-workspace-store";
 import { clipWorkflow } from "../workflows";
 
 // history is scoped per page, so these actions appear only on Music.
-const SEND_LABEL: Record<SendAction, string> = {
-  edit: "Edit",
-  extend: "Extend",
-};
+const SEND_LABEL_KEYS = {
+  edit: "audioPage.sendClipAction.edit",
+  extend: "audioPage.sendClipAction.extend",
+} as const;
 
 const SEND_ICON = {
   edit: Edit03Icon,
@@ -51,6 +52,7 @@ function useSendActions(clip: AudioGalleryClip): readonly SendAction[] {
 }
 
 export function MusicSendToMenuItems({ clip }: { clip: AudioGalleryClip }) {
+  const t = useT();
   const actions = useSendActions(clip);
   if (actions.length === 0) return null;
   return (
@@ -65,7 +67,7 @@ export function MusicSendToMenuItems({ clip }: { clip: AudioGalleryClip }) {
             strokeWidth={1.75}
             className="size-icon"
           />
-          {SEND_LABEL[action]}
+          {t(SEND_LABEL_KEYS[action])}
         </DropdownMenuItem>
       ))}
     </>

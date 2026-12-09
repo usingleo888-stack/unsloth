@@ -191,12 +191,16 @@ export function reloadNotice(
   rule: MusicModeRule,
   variations: number,
   modelName: string | null,
+  t: Translator = translateEnglish,
 ): string | null {
   const rules = rule.variations;
   if (!rules || rules.how !== "batch" || variations <= rules.loaded)
     return null;
-  const name = modelName?.trim() || "the model";
-  return `Reloads ${name} to make ${variations} variations at once, about 15 s the first time.`;
+  const name = modelName?.trim() || t("audioPage.thisModel");
+  return t("audioPage.musicReloadVariationsNotice", {
+    model: name,
+    count: variations,
+  });
 }
 
 export function musicExamples(t: Translator = translateEnglish) {
@@ -271,7 +275,10 @@ export interface MusicInputs {
   editProblem?: string | null;
 }
 
-export function musicBlocker(inputs: MusicInputs): string | null {
+export function musicBlocker(
+  inputs: MusicInputs,
+  t: Translator = translateEnglish,
+): string | null {
   const { rule } = inputs;
   if (rule.id === "song") {
     const instrumental = instrumentalChoice(
@@ -281,17 +288,19 @@ export function musicBlocker(inputs: MusicInputs): string | null {
     const description = inputs.description.trim();
     const lyrics = inputs.lyrics.trim();
     if (rule.description === "required" && !description)
-      return "Describe the music. This model needs a description.";
+      return t("audioPage.musicBlocker.descriptionRequired");
     if (rule.lyrics === "required" && !instrumental && !lyrics)
-      return "Write the lyrics. This model sings them.";
+      return t("audioPage.musicBlocker.lyricsRequired");
     if (!description && (!lyrics || instrumental))
       return instrumental
-        ? "Describe the music you want."
-        : "Describe the music or write lyrics.";
+        ? t("audioPage.musicBlocker.descriptionMissing")
+        : t("audioPage.musicBlocker.descriptionOrLyricsMissing");
     return null;
   }
   if (rule.id === "sfx") {
-    return inputs.sfx.prompt.trim() ? null : "Describe the sound you want.";
+    return inputs.sfx.prompt.trim()
+      ? null
+      : t("audioPage.musicBlocker.soundDescriptionMissing");
   }
   return inputs.editProblem ?? null;
 }

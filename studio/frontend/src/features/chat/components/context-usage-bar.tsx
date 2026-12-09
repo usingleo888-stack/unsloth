@@ -256,7 +256,9 @@ export const ContextUsageBar: FC<
           {percent !== null ? (
             <div className="flex items-center justify-between gap-4">
               <span className="text-muted-foreground">
-                {input.estimated ? "Estimated context usage" : "Context usage"}
+                {input.estimated
+                  ? t("chatUi.contextUsage.estimatedUsage")
+                  : t("chatUi.contextUsage.usage")}
               </span>
               <span className={cn("font-mono tabular-nums font-medium", severity.text)}>
                 {input.estimated ? "~" : ""}
@@ -266,7 +268,9 @@ export const ContextUsageBar: FC<
           ) : null}
           {promptTokens !== undefined && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Prompt tokens</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.promptTokens")}
+              </span>
               <span className="font-mono tabular-nums">
                 {formatTokenCountFull(promptTokens)}
               </span>
@@ -274,7 +278,9 @@ export const ContextUsageBar: FC<
           )}
           {completionTokens !== undefined && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Completion</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.completion")}
+              </span>
               <span className="font-mono tabular-nums">
                 {formatTokenCountFull(completionTokens)}
               </span>
@@ -282,7 +288,9 @@ export const ContextUsageBar: FC<
           )}
           {(input.compactionCount ?? 0) > 0 && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Compactions</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.compactions")}
+              </span>
               <span className="font-mono tabular-nums">
                 {input.compactionCount}
               </span>
@@ -293,7 +301,9 @@ export const ContextUsageBar: FC<
               className="flex items-center justify-between gap-4"
               data-slot="compaction-trigger-row"
             >
-              <span className="text-muted-foreground">Auto-compacts at</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.autoCompactsAt")}
+              </span>
               <span className="font-mono tabular-nums">
                 {formatTokenCountFull(input.compactAt)}
               </span>
@@ -301,7 +311,9 @@ export const ContextUsageBar: FC<
           )}
           {cached !== undefined && cached > 0 && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Cache hits</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.cacheHits")}
+              </span>
               <span className="font-mono tabular-nums">
                 {formatTokenCountFull(cached)}
               </span>
@@ -309,7 +321,9 @@ export const ContextUsageBar: FC<
           )}
           {cacheWrites !== undefined && cacheWrites > 0 && (
             <div className="flex items-center justify-between gap-4">
-              <span className="text-muted-foreground">Cache writes</span>
+              <span className="text-muted-foreground">
+                {t("chatUi.contextUsage.cacheWrites")}
+              </span>
               <span className="font-mono tabular-nums">
                 {formatTokenCountFull(cacheWrites)}
               </span>
@@ -343,50 +357,21 @@ export const ContextUsageBar: FC<
           ) : null}
           {input.estimated ? (
             <div className="mt-1 max-w-64 text-ui-11 leading-snug text-muted-foreground/90">
-              Estimated from the chat&apos;s text, without attachments. A
-              loaded model replaces it with an exact count.
+              {t("chatUi.contextUsage.estimatedDescription")}
             </div>
           ) : null}
           {advice !== "none" ? (
             <div className="mt-1 max-w-64 text-ui-11 leading-snug text-muted-foreground/90">
               {advice === "mlx-past-limit" ? (
-                <>
-                  Past the context limit. The chat keeps going rather than
-                  stopping here, but the model can no longer hold the whole
-                  conversation: answers get slower and less accurate, and a
-                  long enough chat can still run out of memory. Increase{" "}
-                  <span className="font-medium">Context</span> in the
-                  chat Settings panel to fit it all.
-                </>
+                t("chatUi.contextUsage.advice.mlxPastLimit")
               ) : advice === "mlx-near-limit" ? (
-                <>
-                  Close to the context limit. Past it the chat keeps going, but
-                  answers get slower and less accurate. Increase{" "}
-                  <span className="font-medium">Context</span> in the
-                  chat Settings panel to fit the whole conversation.
-                </>
+                t("chatUi.contextUsage.advice.mlxNearLimit")
               ) : advice === "mlx-refuses-past-limit" ? (
-                <>
-                  Close to the context limit. This model quantizes its cache
-                  instead of capping it, so{" "}
-                  <span className="font-medium">Context</span> is applied
-                  to each request rather than to the cache: past it the request
-                  is refused instead of the chat slowing down. Increase it in
-                  the chat Settings panel, or shorten the conversation.
-                </>
+                t("chatUi.contextUsage.advice.mlxRefusesPastLimit")
               ) : advice === "unenforced-limit" ? (
-                <>
-                  This model builds its own cache, so{" "}
-                  <span className="font-medium">Context</span> is the
-                  window it was sized for, not a limit on it: the cache keeps
-                  growing and lowering the setting will not save memory.
-                </>
+                t("chatUi.contextUsage.advice.unenforcedLimit")
               ) : (
-                <>
-                  Close to the context limit. Generation will stop at 100%.
-                  Increase <span className="font-medium">Context</span> in
-                  the chat Settings panel to keep going.
-                </>
+                t("chatUi.contextUsage.advice.generationStopsAtLimit")
               )}
             </div>
           ) : null}

@@ -16,6 +16,7 @@ import {
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
 import { MenuTickIcon } from "@/lib/tick-icon";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
@@ -36,8 +37,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title,
+  description,
   children,
   className,
   overlayClassName,
@@ -52,11 +53,14 @@ function CommandDialog({
   showCloseButton?: boolean;
   onCloseAutoFocus?: React.ComponentProps<typeof DialogContent>["onCloseAutoFocus"];
 }) {
+  const t = useT();
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle>{title ?? t("common.commandPaletteTitle")}</DialogTitle>
+        <DialogDescription>
+          {description ?? t("common.commandPaletteDescription")}
+        </DialogDescription>
       </DialogHeader>
       <DialogContent
         className={cn(

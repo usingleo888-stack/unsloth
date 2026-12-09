@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Tick02Icon } from "@/lib/tick-icon";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Copy01Icon } from "@/lib/copy-icon";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -20,6 +21,7 @@ export function PathInfoButton({
   path: string;
   className?: string;
 }) {
+  const t = useT();
   const { copied, copy } = useCopyFeedback();
 
   const handleCopy = async (event: MouseEvent<HTMLButtonElement>) => {
@@ -33,7 +35,7 @@ export function PathInfoButton({
       <TooltipTrigger asChild={true}>
         <button
           type="button"
-          aria-label="Copy on-device path"
+          aria-label={t("hubCatalogUi.downloadCard.copyPath")}
           onClick={handleCopy}
           className={cn(
             "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/dl:opacity-100",
@@ -48,7 +50,9 @@ export function PathInfoButton({
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="tooltip-compact">
-        {copied ? "Copied" : "Copy path"}
+        {copied
+          ? t("hubCatalogUi.downloadCard.copiedPath")
+          : t("hubCatalogUi.downloadCard.copyPath")}
       </TooltipContent>
     </Tooltip>
   );

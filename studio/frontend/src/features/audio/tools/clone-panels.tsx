@@ -153,7 +153,7 @@ const indexTts2EmotionPanel: AudioToolPanel<EmotionValue> = {
           value={value.source}
           onChange={(source) => onChange({ ...value, source })}
           onStatusChange={(status) => {
-            const sourceProblem = emotionSourceProblem(status);
+            const sourceProblem = emotionSourceProblem(status, t);
             if (sourceProblem !== (value.sourceProblem ?? null)) {
               onChange({ ...value, sourceProblem });
             }
@@ -317,7 +317,7 @@ const f5SpeedDialectPanel: AudioToolPanel<SpeedDialectValue> = {
             <SelectContent>
               {F5_DIALECTS.map((dialect) => (
                 <SelectItem key={dialect.value} value={dialect.value}>
-                  {dialect.label}
+                  {t(dialect.labelKey)}
                 </SelectItem>
               ))}
             </SelectContent>

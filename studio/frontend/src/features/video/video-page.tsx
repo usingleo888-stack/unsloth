@@ -4982,7 +4982,7 @@ function VideoGenerator({
                         if (next) dropContinuationClip(t("videoPage.aStartFrameReplacesIt"));
                       }}
                       label={t("videoPage.clickOrDrop")}
-                      removeLabel="Remove start frame"
+                      removeLabel={t("videoPage.removeStartFrame")}
                     />
                   </div>
                 )}
@@ -4997,7 +4997,7 @@ function VideoGenerator({
                         if (next) dropContinuationClip(t("videoPage.anEndFrameReplacesIt"));
                       }}
                       label={t("videoPage.clickOrDrop")}
-                      removeLabel="Remove end frame"
+                      removeLabel={t("videoPage.removeEndFrame")}
                     />
                   </div>
                 )}

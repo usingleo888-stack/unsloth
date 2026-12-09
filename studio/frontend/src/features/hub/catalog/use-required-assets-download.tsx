@@ -6,6 +6,7 @@ import type { DiffusionDownloadPlan } from "@/features/images/api";
 import { getAudioDownloadPlan } from "@/features/audio/api";
 import { diffusionFileKind } from "@/lib/diffusion-route-pick";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { useInventoryVersion } from "../stores/inventory-events";
 import { useHfTokenStore } from "../stores/hf-token-store";
 import { inFlightMediaDownloadPlan } from "../lib/media-download-plan";
@@ -29,6 +30,7 @@ export function useRequiredAssetsDownload({
   runtime?: AssetRuntime;
   modelLabel?: string;
 }) {
+  const t = useT();
   const token = useHfTokenStore((s) => s.token);
   const [checking, setChecking] = useState(false);
   const [pending, setPending] = useState<StagedDownloadEntry[] | null>(null);
@@ -52,13 +54,11 @@ export function useRequiredAssetsDownload({
           );
     const resultPlan: DiffusionDownloadPlan = result;
     if (resultPlan.plan_failed)
-      throw new Error(
-        "Required file information is incomplete. Please try again.",
-      );
+      throw new Error(t("hubCatalogUi.requiredAssetsDownload.incompleteFileInfo"));
     if (resultPlan.incompatible_reason)
       throw new Error(resultPlan.incompatible_reason);
     return resultPlan;
-  }, [repoId, filename, token, runtime]);
+  }, [repoId, filename, token, runtime, t]);
   const cached = useRef<{
     fetch: typeof fetchPlan;
     inventory: number;
@@ -142,8 +142,11 @@ export function useRequiredAssetsDownload({
       else fallback();
     } catch (e) {
       if (sequence.current !== id) return;
-      toast.error("Could not check required files", {
-        description: e instanceof Error ? e.message : "Please try again.",
+      toast.error(t("hubCatalogUi.requiredAssetsDownload.checkFailed"), {
+        description:
+          e instanceof Error
+            ? e.message
+            : t("hubCatalogUi.network.tryAgain"),
       });
     } finally {
       if (sequence.current === id) {

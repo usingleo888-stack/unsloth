@@ -30,6 +30,7 @@ import {
   listAllDocuments,
 } from "@/features/rag";
 import { isTauri } from "@/lib/api-base";
+import { useLocale, useT } from "@/i18n";
 import { downloadFile, isDownloadCancelled } from "@/lib/native-files";
 import { toast } from "@/lib/toast";
 import { TrashIcon } from "@/lib/hugeicons-derived";
@@ -42,24 +43,36 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useSettingsDialogStore } from "../stores/settings-dialog-store";
 
-function formatUploadedAt(value: string | number | null | undefined): string {
+function formatUploadedAt(
+  value: string | number | null | undefined,
+  locale: ReturnType<typeof useLocale>,
+): string {
   if (value === null || value === undefined || value === "") return "-";
   // Chat attachments use ms epochs; RAG documents use timezone-less SQLite strings.
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return String(value);
-  return parsed.toLocaleDateString(undefined, {
+  return parsed.toLocaleDateString(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 }
 
-function ragLocationLabel(doc: UploadedDocument): string {
-  if (doc.kbId) return doc.kbName ? `KB · ${doc.kbName}` : "Knowledge base";
-  if (doc.projectId) {
-    return doc.projectName ? `Project · ${doc.projectName}` : "Project";
+function ragLocationLabel(
+  doc: UploadedDocument,
+  t: ReturnType<typeof useT>,
+): string {
+  if (doc.kbId) {
+    return doc.kbName
+      ? t("settings.uploadedFilesView.knowledgeBaseNamed", { name: doc.kbName })
+      : t("settings.uploadedFilesView.knowledgeBase");
   }
-  if (doc.threadId) return "Chat files (RAG)";
+  if (doc.projectId) {
+    return doc.projectName
+      ? t("settings.uploadedFilesView.projectNamed", { name: doc.projectName })
+      : t("settings.uploadedFilesView.project");
+  }
+  if (doc.threadId) return t("settings.uploadedFilesView.chatFilesRag");
   return "-";
 }
 
@@ -174,6 +187,7 @@ function toSortTime(value: string | number | null | undefined): number {
 // The Tauri webview has no window.open and uses the OS opener.
 async function openResolvedUrl(
   resolve: () => Promise<string | null>,
+  t: ReturnType<typeof useT>,
 ): Promise<void> {
   if (isTauri) {
     const url = await resolve();
@@ -185,7 +199,7 @@ async function openResolvedUrl(
   const win = window.open("", "_blank");
   if (!win) {
     throw new Error(
-      "Your browser blocked the new tab. Allow popups and retry.",
+      t("settings.uploadedFilesView.popupBlocked"),
     );
   }
   win.opener = null;
@@ -203,19 +217,22 @@ async function openResolvedUrl(
   win.location.replace(url);
 }
 
-function ragRow(doc: UploadedDocument): UploadedFileRow {
+function ragRow(
+  doc: UploadedDocument,
+  t: ReturnType<typeof useT>,
+): UploadedFileRow {
   return {
     key: `rag-${doc.id}`,
     source: "rag",
     name: doc.filename,
-    location: ragLocationLabel(doc),
+    location: ragLocationLabel(doc, t),
     sizeBytes: doc.sizeBytes,
     createdAt: doc.createdAt,
     failed: doc.status === "failed",
     sortTime: toSortTime(doc.createdAt),
     typeLabel: fileTypeLabel(doc.filename),
     thumb: <FileIconThumb />,
-    open: () => openResolvedUrl(() => getDocumentFileUrl(doc.id)),
+    open: () => openResolvedUrl(() => getDocumentFileUrl(doc.id), t),
     remove: isLinkedFolderManaged(doc)
       ? undefined
       : async () => {
@@ -223,7 +240,7 @@ function ragRow(doc: UploadedDocument): UploadedFileRow {
         },
     deleteDescription: isLinkedFolderManaged(doc)
       ? undefined
-      : "The file and its indexed content are removed. This cannot be undone.",
+      : t("settings.uploadedFilesView.ragDeleteDescription"),
   };
 }
 
@@ -260,14 +277,19 @@ function savedAttachmentName(name: string, blobType: string): string {
   return ext ? `${name}.${ext}` : name;
 }
 
-function chatAttachmentRow(att: ChatAttachmentRecord): UploadedFileRow {
+function chatAttachmentRow(
+  att: ChatAttachmentRecord,
+  t: ReturnType<typeof useT>,
+): UploadedFileRow {
   const isImage =
     att.type === "image" || Boolean(att.contentType?.startsWith("image/"));
   return {
     key: `chat-${att.messageId}-${att.id}`,
     source: "chat",
     name: att.name,
-    location: att.threadTitle ? `Chat · ${att.threadTitle}` : "Chat",
+    location: att.threadTitle
+      ? t("settings.uploadedFilesView.chatNamed", { name: att.threadTitle })
+      : t("settings.uploadedFilesView.chat"),
     sizeBytes: att.sizeBytes,
     createdAt: att.createdAt,
     sortTime: toSortTime(att.createdAt),
@@ -300,7 +322,7 @@ function chatAttachmentRow(att: ChatAttachmentRecord): UploadedFileRow {
         const url = URL.createObjectURL(blob);
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         return url;
-      });
+      }, t);
     },
     remove: async () => {
       await prepareChatAttachmentDeletion(att.id);
@@ -311,8 +333,7 @@ function chatAttachmentRow(att: ChatAttachmentRecord): UploadedFileRow {
         attachmentId: att.id,
       });
     },
-    deleteDescription:
-      "The attachment is removed from its chat message; the message text is kept. This cannot be undone.",
+    deleteDescription: t("settings.uploadedFilesView.chatDeleteDescription"),
   };
 }
 
@@ -327,6 +348,8 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 export function UploadedFilesView() {
+  const t = useT();
+  const locale = useLocale();
   const [ragFiles, setRagFiles] = useState<SourceLoad<UploadedDocument[]>>({
     status: "loading",
     data: [],
@@ -342,8 +365,8 @@ export function UploadedFilesView() {
   const navigate = useNavigate();
 
   const rows = [
-    ...ragFiles.data.map(ragRow),
-    ...chatFiles.data.map(chatAttachmentRow),
+    ...ragFiles.data.map((doc) => ragRow(doc, t)),
+    ...chatFiles.data.map((attachment) => chatAttachmentRow(attachment, t)),
   ].sort((a, b) => b.sortTime - a.sortTime);
 
   // Close the settings dialog so the thread is visible.
@@ -368,7 +391,10 @@ export function UploadedFilesView() {
           setRagFiles({
             status: "error",
             data: [],
-            error: errorMessage(error, "Failed to load RAG documents"),
+            error: errorMessage(
+              error,
+              t("settings.uploadedFilesView.failedLoadRagDocuments"),
+            ),
           });
         }
       },
@@ -389,7 +415,10 @@ export function UploadedFilesView() {
           setChatFiles({
             status: "error",
             data: [],
-            error: errorMessage(error, "Failed to load chat attachments"),
+            error: errorMessage(
+              error,
+              t("settings.uploadedFilesView.failedLoadChatAttachments"),
+            ),
           });
         }
       },
@@ -397,7 +426,7 @@ export function UploadedFilesView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   function retryRagFiles() {
     setRagFiles((current) => ({ ...current, status: "loading", error: null }));
@@ -407,7 +436,10 @@ export function UploadedFilesView() {
         setRagFiles((current) => ({
           ...current,
           status: "error",
-          error: errorMessage(error, "Failed to load RAG documents"),
+          error: errorMessage(
+            error,
+            t("settings.uploadedFilesView.failedLoadRagDocuments"),
+          ),
         })),
     );
   }
@@ -439,7 +471,10 @@ export function UploadedFilesView() {
       setChatFiles((current) => ({
         ...current,
         status: "error",
-        error: errorMessage(error, "Failed to load chat attachments"),
+        error: errorMessage(
+          error,
+          t("settings.uploadedFilesView.failedLoadChatAttachments"),
+        ),
       }));
     } finally {
       setLoadingMore(false);
@@ -456,7 +491,7 @@ export function UploadedFilesView() {
       await row.open();
     } catch (err) {
       if (isDownloadCancelled(err)) return;
-      toast.error("Failed to open file", {
+      toast.error(t("settings.uploadedFilesView.failedOpenFile"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -484,9 +519,9 @@ export function UploadedFilesView() {
           current === null ? null : Math.max(0, current - 1),
         );
       }
-      toast.success("File deleted");
+      toast.success(t("settings.uploadedFilesView.fileDeleted"));
     } catch (err) {
-      toast.error("Failed to delete file", {
+      toast.error(t("settings.uploadedFilesView.failedDeleteFile"), {
         description: err instanceof Error ? err.message : undefined,
       });
     }
@@ -496,25 +531,33 @@ export function UploadedFilesView() {
     <div className="flex flex-col gap-4">
       {ragFiles.status === "error" ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
-          <span>RAG documents unavailable: {ragFiles.error}</span>
+          <span>
+            {t("settings.uploadedFilesView.ragUnavailable", {
+              error: ragFiles.error ?? "",
+            })}
+          </span>
           <button
             type="button"
             onClick={retryRagFiles}
             className="font-medium underline underline-offset-2"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       ) : null}
       {chatFiles.status === "error" ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
-          <span>Chat attachments unavailable: {chatFiles.error}</span>
+          <span>
+            {t("settings.uploadedFilesView.chatUnavailable", {
+              error: chatFiles.error ?? "",
+            })}
+          </span>
           <button
             type="button"
             onClick={retryChatFiles}
             className="font-medium underline underline-offset-2"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       ) : null}
@@ -528,14 +571,20 @@ export function UploadedFilesView() {
         ragFiles.status !== "error" &&
         chatFiles.status !== "error" ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No uploaded files.
+          {t("settings.uploadedFilesView.empty")}
         </p>
       ) : rows.length > 0 ? (
         <div>
           <div className="hidden items-center gap-3 border-b border-border/60 px-1 pb-2 text-xs font-semibold text-foreground sm:flex">
-            <span className="flex-1">Name</span>
-            <span className="w-36 shrink-0">Location</span>
-            <span className="w-24 shrink-0">Uploaded</span>
+            <span className="flex-1">
+              {t("settings.uploadedFilesView.name")}
+            </span>
+            <span className="w-36 shrink-0">
+              {t("settings.uploadedFilesView.location")}
+            </span>
+            <span className="w-24 shrink-0">
+              {t("settings.uploadedFilesView.uploaded")}
+            </span>
             <span className="w-16 shrink-0" />
           </div>
           {rows.map((row) => (
@@ -551,7 +600,13 @@ export function UploadedFilesView() {
                   row.threadId ? goToChat(row) : void handleOpen(row)
                 }
                 title={
-                  row.threadId ? `Go to ${row.location}` : `Open ${row.name}`
+                  row.threadId
+                    ? t("settings.uploadedFilesView.goToLocation", {
+                        location: row.location,
+                      })
+                    : t("settings.uploadedFilesView.openNamedFile", {
+                        name: row.name,
+                      })
                 }
                 className="group/name flex min-w-0 flex-1 basis-[calc(100%-5rem)] items-center gap-2.5 overflow-hidden text-left sm:basis-auto"
               >
@@ -572,7 +627,7 @@ export function UploadedFilesView() {
                     ) : null}
                     {row.failed ? (
                       <span className="shrink-0 text-xs text-destructive">
-                        failed
+                        {t("settings.uploadedFilesView.failed")}
                       </span>
                     ) : null}
                   </span>
@@ -585,7 +640,9 @@ export function UploadedFilesView() {
                 <button
                   type="button"
                   onClick={() => goToChat(row)}
-                  title={`Go to ${row.location}`}
+                  title={t("settings.uploadedFilesView.goToLocation", {
+                    location: row.location,
+                  })}
                   className="order-3 w-full truncate pl-10 text-left text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline sm:order-none sm:w-36 sm:pl-0"
                 >
                   {row.location}
@@ -599,14 +656,16 @@ export function UploadedFilesView() {
                 </span>
               )}
               <span className="order-4 w-full pl-10 text-muted-foreground tabular-nums sm:order-none sm:w-24 sm:pl-0">
-                {formatUploadedAt(row.createdAt)}
+                {formatUploadedAt(row.createdAt, locale)}
               </span>
               <span className="flex w-16 shrink-0 items-center justify-end gap-1">
                 <button
                   type="button"
                   onClick={() => void handleOpen(row)}
-                  aria-label={`Open ${row.name}`}
-                  title="Open"
+                  aria-label={t("settings.uploadedFilesView.openNamedFile", {
+                    name: row.name,
+                  })}
+                  title={t("common.open")}
                   className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <HugeiconsIcon
@@ -620,8 +679,10 @@ export function UploadedFilesView() {
                     type="button"
                     disabled={loadingMore}
                     onClick={() => setConfirmingDelete(row)}
-                    aria-label={`Delete ${row.name}`}
-                    title="Delete"
+                    aria-label={t("settings.uploadedFilesView.deleteNamedFile", {
+                      name: row.name,
+                    })}
+                    title={t("common.delete")}
                     className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-wait disabled:opacity-50"
                   >
                     <HugeiconsIcon
@@ -642,7 +703,9 @@ export function UploadedFilesView() {
                 onClick={() => void loadChatPage(chatNextOffset, true)}
                 className="btn-fill rounded-full px-3 py-1.5 text-sm font-medium disabled:cursor-wait disabled:opacity-60"
               >
-                {loadingMore ? "Loading..." : "Load more chat attachments"}
+                {loadingMore
+                  ? t("common.loading")
+                  : t("settings.uploadedFilesView.loadMoreChatAttachments")}
               </button>
             </div>
           ) : null}
@@ -657,17 +720,18 @@ export function UploadedFilesView() {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete file</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t("settings.uploadedFilesView.deleteFileTitle")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Delete{" "}
-              <span className="font-medium text-foreground">
-                &quot;{confirmingDelete?.name}&quot;
-              </span>
-              ? {confirmingDelete?.deleteDescription}
+              {t("settings.uploadedFilesView.deleteConfirmation", {
+                name: confirmingDelete?.name ?? "",
+                description: confirmingDelete?.deleteDescription ?? "",
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
@@ -676,7 +740,7 @@ export function UploadedFilesView() {
                 if (row) void handleDelete(row);
               }}
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

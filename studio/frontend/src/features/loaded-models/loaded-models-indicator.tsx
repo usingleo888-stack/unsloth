@@ -85,14 +85,17 @@ function canShowIndicator(pathname: string): boolean {
 type Translate = ReturnType<typeof useT>;
 
 function rowSubtitle(entry: LoadedModelEntry, t: Translate): string {
-  const kind = loadedModelKindLabel(entry);
+  const kind = loadedModelKindLabel(entry, t);
   const detail = entry.loading
     ? t("floatingPanels.loadedModels.loading")
     : entry.inactive
       ? t("floatingPanels.loadedModels.stillInMemory")
       : entry.servingCheckpoint
         ? t("floatingPanels.loadedModels.alsoServing")
-        : entry.detail;
+        : entry.detail
+            .split(" · ")
+            .map((part) => (part === "Vision" ? t("floatingPanels.loadedModels.vision") : part))
+            .join(" · ");
   return [kind, detail, formatResidentMib(entry.residentMib)]
     .filter(Boolean)
     .join(" · ");
@@ -141,7 +144,7 @@ function LoadedModelRow({
 }) {
   const t = useT();
   const label = loadedModelLabel(entry);
-  const target = loadedModelTarget(entry.source, entry.workflows);
+  const target = loadedModelTarget(entry.source, entry.workflows, undefined, t);
   return (
     <div className="flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(4%*var(--contrast-wash-gain,1)),transparent)]">
       {/* Only the label half is the link: the eject button cannot nest inside it. */}

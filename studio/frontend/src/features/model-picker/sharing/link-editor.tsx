@@ -19,6 +19,7 @@ import {
 import { useHfTokenStore, useInventoryVersion } from "@/features/hub";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n";
 import { type RunConfigRequest, runConfigInbox } from "./inbox";
 import {
   type RunConfigNavigation,
@@ -31,6 +32,7 @@ export function SharedRunConfigLinkEditor({
   pending,
   chatSearch,
 }: { pending: RunConfigRequest; chatSearch: ChatSearch | null }) {
+  const t = useT();
   const navigate = useNavigate();
   const location = useRouterState({ select: (state) => state.location });
   const routeReady = useRouterState({
@@ -116,12 +118,8 @@ export function SharedRunConfigLinkEditor({
     >
       <DialogContent className="content-start gap-5">
         <DialogHeader>
-          <DialogTitle>Choose a GGUF model</DialogTitle>
-          <DialogDescription>
-            This link contains settings without a model. Enter a Hugging Face
-            GGUF model ID, a local GGUF path on the machine running Unsloth, or
-            an Ollama reference to review the settings with that model.
-          </DialogDescription>
+          <DialogTitle>{t("runConfigSharing.chooseModel.title")}</DialogTitle>
+          <DialogDescription>{t("runConfigSharing.chooseModel.description")}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-5"
@@ -138,19 +136,19 @@ export function SharedRunConfigLinkEditor({
               htmlFor="shared-run-model"
               className="block text-sm font-medium"
             >
-              GGUF model ID or local path
+              {t("runConfigSharing.chooseModel.modelIdLabel")}
             </label>
             <Input
               id="shared-run-model"
               autoComplete="off"
-              placeholder="owner/model-GGUF or local GGUF path"
+              placeholder={t("runConfigSharing.chooseModel.modelIdPlaceholder")}
               value={modelInput}
               onChange={(event) => setModelInput(event.target.value)}
             />
           </div>
           <div className="flex justify-end">
             <Button type="submit" disabled={!validModel}>
-              Open run settings
+              {t("runConfigSharing.chooseModel.openSettings")}
             </Button>
           </div>
         </form>

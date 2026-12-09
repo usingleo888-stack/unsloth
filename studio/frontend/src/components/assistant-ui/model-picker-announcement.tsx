@@ -26,6 +26,7 @@ import {
 } from "@/features/hub";
 import { useHubFeed } from "@/features/hub/hooks/use-hub-feed";
 import { useOnboardingStore } from "@/features/onboarding/store";
+import { useT } from "@/i18n";
 import { browserAccountKey } from "@/lib/account-transition";
 import { BulbIcon } from "@/lib/bulb-icon";
 import {
@@ -118,21 +119,27 @@ const featureIcon = (icon: typeof StarIcon) => (
 const FEATURES = [
   {
     icon: featureIcon(DashboardCircleIcon),
-    label: "Find and switch models fast",
+    label: "modelPickerAnnouncement.features.findAndSwitch",
   },
-  { icon: featureIcon(Settings01Icon), label: "Run settings for each model" },
+  {
+    icon: featureIcon(Settings01Icon),
+    label: "modelPickerAnnouncement.features.runSettings",
+  },
   {
     icon: <BulbIcon className="size-4" />,
-    label: "Adjust thinking effort easily",
+    label: "modelPickerAnnouncement.features.thinkingEffort",
   },
-  { icon: featureIcon(StarIcon), label: "Star the ones you use most" },
+  {
+    icon: featureIcon(StarIcon),
+    label: "modelPickerAnnouncement.features.favorites",
+  },
 ] as const;
 
 const USE_STEPS = [
-  "Browse Discover for models that fit your device",
-  "Click the gear to tweak settings before loading",
-  "Star models to keep them in Favorites",
-  "When a model is loaded, click its row or the arrow to expand or collapse the picker",
+  "modelPickerAnnouncement.steps.browseDiscover",
+  "modelPickerAnnouncement.steps.adjustSettings",
+  "modelPickerAnnouncement.steps.favorites",
+  "modelPickerAnnouncement.steps.expandPicker",
 ] as const;
 
 const MOCK_ROWS = [
@@ -153,6 +160,7 @@ const MOCK_ROWS = [
 export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
   className,
 }) => {
+  const t = useT();
   const source = useComposerModelPickerSource();
   const dismissed = useSyncExternalStore(subscribe, readDismissed, () => true);
   // Beside the onboarding dialog's edge it read as a doubled border.
@@ -189,10 +197,10 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
             >
               <span className="relative flex min-w-0 flex-1 flex-col items-start gap-1">
                 <span className="font-heading font-semibold text-base text-foreground tracking-[-0.01em]">
-                  Meet the new model picker
+                  {t("modelPickerAnnouncement.meet")}
                 </span>
                 <span className="inline-flex items-center gap-1 font-medium text-primary text-xs">
-                  Learn more
+                  {t("modelPickerAnnouncement.learnMore")}
                   <HugeiconsIcon
                     icon={ChevronRightStandardIcon}
                     strokeWidth={2}
@@ -210,7 +218,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
             <button
               type="button"
               onClick={dismiss}
-              aria-label="Dismiss"
+              aria-label={t("modelPickerAnnouncement.dismiss")}
               className="glass-float-surface absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full text-muted-foreground bg-white shadow-[var(--composer-shadow)] dark:bg-card transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <HugeiconsIcon
@@ -242,7 +250,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
               className="absolute top-3 right-3 z-10 max-sm:fixed max-sm:top-[calc(0.75rem+var(--studio-window-chrome-top,0px))]"
             >
               <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t("common.close")}</span>
             </Button>
           </DialogClose>
           {page === 0 ? (
@@ -250,11 +258,10 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
               <div className="mt-4 flex flex-col items-center gap-2.5 px-4 text-center">
                 <NewBadge />
                 <DialogTitle className="text-balance font-heading font-semibold text-[1.65rem] leading-tight tracking-[-0.02em]">
-                  Meet the new model picker
+                  {t("modelPickerAnnouncement.meet")}
                 </DialogTitle>
                 <DialogDescription className="text-balance">
-                  The model picker now lives in the chat box, next to the send
-                  button.
+                  {t("modelPickerAnnouncement.introDescription")}
                 </DialogDescription>
               </div>
               <div className="mt-8">
@@ -270,7 +277,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                       {feature.icon}
                     </span>
                     <span className="whitespace-nowrap font-medium text-foreground text-[0.84rem] max-sm:whitespace-normal leading-snug">
-                      {feature.label}
+                      {t(feature.label)}
                     </span>
                   </li>
                 ))}
@@ -285,7 +292,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                     setOpen(false);
                   }}
                 >
-                  Open model picker
+                  {t("modelPickerAnnouncement.openPicker")}
                   <HugeiconsIcon
                     icon={ChevronRightStandardIcon}
                     strokeWidth={2}
@@ -299,10 +306,10 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
               <FoldHero />
               <div className="mt-7 flex flex-col items-center gap-2.5 px-4 text-center">
                 <DialogTitle className="text-balance font-heading font-semibold text-[1.65rem] leading-tight tracking-[-0.02em]">
-                  How to use it
+                  {t("modelPickerAnnouncement.howToUse")}
                 </DialogTitle>
                 <DialogDescription className="sr-only">
-                  Four ways to use the model picker.
+                  {t("modelPickerAnnouncement.howToUseDescription")}
                 </DialogDescription>
               </div>
               <ol className="mt-6 flex flex-col gap-2.5 rounded-[calc(22px*var(--ui-space-scale,1))] bg-muted dark:bg-muted/50 px-5 py-4 text-sm">
@@ -311,7 +318,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                     <span className="w-3 shrink-0 font-semibold text-primary">
                       {index + 1}
                     </span>
-                    <span className="text-foreground">{step}</span>
+                    <span className="text-foreground">{t(step)}</span>
                   </li>
                 ))}
               </ol>
@@ -324,7 +331,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                   setOpen(false);
                 }}
               >
-                Open model picker
+                {t("modelPickerAnnouncement.openPicker")}
                 <HugeiconsIcon
                   icon={ChevronRightStandardIcon}
                   strokeWidth={2}
@@ -344,7 +351,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                 strokeWidth={2}
                 className="size-4"
               />
-              Back
+              {t("modelPickerAnnouncement.back")}
             </Button>
             <div className="flex items-center">
               {[0, 1].map((dot) => (
@@ -352,7 +359,9 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
                   key={dot}
                   type="button"
                   onClick={() => setPage(dot)}
-                  aria-label={`Page ${dot + 1}`}
+                  aria-label={t("modelPickerAnnouncement.pageAriaLabel", {
+                    page: dot + 1,
+                  })}
                   aria-current={dot === page ? "step" : undefined}
                   className="group/dot grid size-6 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
@@ -372,7 +381,7 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
               className={cn("gap-1 text-[0.95rem]", page === 1 && "invisible")}
               onClick={() => setPage(1)}
             >
-              Next
+              {t("modelPickerAnnouncement.next")}
               <HugeiconsIcon
                 icon={ChevronRightStandardIcon}
                 strokeWidth={2}
@@ -386,12 +395,15 @@ export const ModelPickerAnnouncement: FC<{ className?: string }> = ({
   );
 };
 
-const NewBadge: FC = () => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 font-bold text-primary text-ui-11 uppercase tracking-wide">
-    <HugeiconsIcon icon={SparklesIcon} strokeWidth={2} className="size-3" />
-    New
-  </span>
-);
+const NewBadge: FC = () => {
+  const t = useT();
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 font-bold text-primary text-ui-11 uppercase tracking-wide">
+      <HugeiconsIcon icon={SparklesIcon} strokeWidth={2} className="size-3" />
+      {t("modelPickerAnnouncement.new")}
+    </span>
+  );
+};
 
 const LogoDot: FC<{ src: string; className?: string }> = ({
   src,
@@ -519,6 +531,7 @@ function useTrendingRows(): readonly HeroRow[] {
 }
 
 const DialogHero: FC = () => {
+  const t = useT();
   const rows = useTrendingRows();
   const chosen = rows[0];
   return (
@@ -528,7 +541,7 @@ const DialogHero: FC = () => {
     >
       <div className="absolute inset-x-0 bottom-4 flex flex-col gap-3 rounded-[calc(22px*var(--ui-space-scale,1))] bg-white px-3 pt-3 pb-2.5 shadow-[var(--composer-shadow)] dark:bg-card">
         <span className="px-1.5 text-muted-foreground text-xs">
-          Ask anything
+          {t("modelPickerAnnouncement.askAnything")}
         </span>
         <div className="flex items-center gap-1.5 text-muted-foreground">
           <span className="flex size-7 shrink-0 items-center justify-center text-foreground">
@@ -541,7 +554,9 @@ const DialogHero: FC = () => {
           <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-muted-foreground/10 py-1.5 pr-3 pl-2 font-medium text-foreground text-sm">
             <LogoDot src={chosen.logo} className="size-4" />
             <span className="min-w-0 truncate">{chosen.name}</span>
-            <span className="shrink-0 text-muted-foreground">Thinking</span>
+            <span className="shrink-0 text-muted-foreground">
+              {t("modelPickerAnnouncement.thinking")}
+            </span>
           </span>
           <MicIcon className="mx-1 size-4.5 shrink-0" />
           <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -584,7 +599,9 @@ const DialogHero: FC = () => {
             strokeWidth={1.75}
             className="size-3"
           />
-          <span className="flex-1">Search models to download</span>
+          <span className="flex-1">
+            {t("modelPickerAnnouncement.searchToDownload")}
+          </span>
           <HugeiconsIcon
             icon={FilterMailIcon}
             strokeWidth={1.75}
@@ -620,37 +637,43 @@ const MOCK_SURFACE =
 
 const EFFORT_STOPS = [0, 0.25, 0.5, 0.75, 1];
 
-const EffortMock: FC = () => (
-  <div className="flex flex-col gap-1.5 px-2 pb-1">
-    <div className="flex items-center justify-between text-ui-11">
-      <span className="font-medium text-muted-foreground tracking-wide">
-        EFFORT
-      </span>
-      <span className="text-foreground">Medium</span>
+const EffortMock: FC = () => {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-1.5 px-2 pb-1">
+      <div className="flex items-center justify-between text-ui-11">
+        <span className="font-medium text-muted-foreground tracking-wide">
+          {t("modelPickerAnnouncement.effort").toUpperCase()}
+        </span>
+        <span className="text-foreground">
+          {t("modelPickerAnnouncement.medium")}
+        </span>
+      </div>
+      <div className="relative h-3">
+        <span className="composer-effort-track absolute inset-x-0 top-[calc(1.5px*var(--ui-space-scale,1))] h-[calc(9px*var(--ui-space-scale,1))] rounded-full" />
+        <span className="composer-effort-fill absolute top-[calc(1.5px*var(--ui-space-scale,1))] left-0 h-[calc(9px*var(--ui-space-scale,1))] w-[calc(50%+4.5px*var(--ui-space-scale,1))] rounded-full" />
+        {EFFORT_STOPS.map((stop) =>
+          stop === 0.5 ? null : (
+            <span
+              key={stop}
+              style={{
+                left: `calc(4.5px * var(--ui-space-scale, 1) + ${stop} * (100% - 9px * var(--ui-space-scale, 1)))`,
+              }}
+              className={cn(
+                "absolute top-1/2 size-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
+                stop < 0.5 ? "composer-effort-dot-on" : "composer-effort-dot-off",
+              )}
+            />
+          ),
+        )}
+        <span className="composer-effort-thumb absolute top-0 left-1/2 size-3 -translate-x-1/2 rounded-full" />
+      </div>
     </div>
-    <div className="relative h-3">
-      <span className="composer-effort-track absolute inset-x-0 top-[calc(1.5px*var(--ui-space-scale,1))] h-[calc(9px*var(--ui-space-scale,1))] rounded-full" />
-      <span className="composer-effort-fill absolute top-[calc(1.5px*var(--ui-space-scale,1))] left-0 h-[calc(9px*var(--ui-space-scale,1))] w-[calc(50%+4.5px*var(--ui-space-scale,1))] rounded-full" />
-      {EFFORT_STOPS.map((stop) =>
-        stop === 0.5 ? null : (
-          <span
-            key={stop}
-            style={{
-              left: `calc(4.5px * var(--ui-space-scale, 1) + ${stop} * (100% - 9px * var(--ui-space-scale, 1)))`,
-            }}
-            className={cn(
-              "absolute top-1/2 size-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
-              stop < 0.5 ? "composer-effort-dot-on" : "composer-effort-dot-off",
-            )}
-          />
-        ),
-      )}
-      <span className="composer-effort-thumb absolute top-0 left-1/2 size-3 -translate-x-1/2 rounded-full" />
-    </div>
-  </div>
-);
+  );
+};
 
 const FoldHero: FC = () => {
+  const t = useT();
   const rows = useTrendingRows();
   const model = rows[0];
   return (
@@ -722,7 +745,9 @@ const FoldHero: FC = () => {
             strokeWidth={1.75}
             className="size-3"
           />
-          <span className="flex-1">Search on device models</span>
+          <span className="flex-1">
+            {t("modelPickerAnnouncement.searchOnDevice")}
+          </span>
           <HugeiconsIcon
             icon={FilterMailIcon}
             strokeWidth={1.75}

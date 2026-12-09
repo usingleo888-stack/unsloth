@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
+import { useT } from "@/i18n";
 import { Tick02Icon } from "@/lib/tick-icon";
 import { cn } from "@/lib/utils";
 import { Copy01Icon } from "@/lib/copy-icon";
@@ -24,6 +25,7 @@ export function CopyableErrorChip({
   message,
   className,
 }: CopyableErrorChipProps) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -62,11 +64,15 @@ export function CopyableErrorChip({
         className="w-[min(36rem,calc(100vw-1rem))] gap-2"
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-medium text-destructive">Error</span>
+          <span className="text-xs font-medium text-destructive">
+            {t("common.error")}
+          </span>
           <button
             type="button"
             onClick={handleCopy}
-            aria-label={copied ? "Copied" : "Copy error message"}
+            aria-label={
+              copied ? t("common.copied") : t("common.copyErrorMessage")
+            }
             className={cn(
               "btn-fill inline-flex items-center gap-1 rounded-full px-2 py-1 text-ui-11 text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
               copied && "text-emerald-600 dark:text-emerald-500",
@@ -76,7 +82,7 @@ export function CopyableErrorChip({
               icon={copied ? Tick02Icon : Copy01Icon}
               className="size-3.5"
             />
-            {copied ? "Copied" : "Copy"}
+            {copied ? t("common.copied") : t("common.copy")}
           </button>
         </div>
         <p className="max-h-64 overflow-y-auto select-text whitespace-pre-wrap break-words text-xs text-destructive">

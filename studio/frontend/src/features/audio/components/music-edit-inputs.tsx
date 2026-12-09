@@ -10,8 +10,8 @@ import type { AudioSourceStatus } from "../hooks/audio-source-state";
 import {
   EXTEND_MAX_S,
   EXTEND_MIN_S,
-  MUSIC_EDIT_ACTION_HINT,
-  MUSIC_EDIT_ACTION_LABEL,
+  MUSIC_EDIT_ACTION_HINT_KEYS,
+  MUSIC_EDIT_ACTION_LABEL_KEYS,
   MUSIC_EDIT_DEFAULT_STRENGTH,
   editActions,
   editBeyondEndS,
@@ -75,13 +75,14 @@ export function MusicEditInputs({
   const usesRanges = editUsesRanges(action);
   const maxRanges = editMaxRanges(rule, action);
   const beyondEndS = editBeyondEndS(action);
-  const tooLong = editSourceTooLong(rule, sourceDurationS);
+  const tooLong = editSourceTooLong(rule, sourceDurationS, t);
   const rangeProblem =
     draft.source && !tooLong
       ? editRangeProblem(
           rule,
           { action, ranges: draft.ranges },
           sourceDurationS,
+          t,
         )
       : null;
   const extendedBy =
@@ -99,7 +100,7 @@ export function MusicEditInputs({
         label={t("audioPage.clipToEdit")}
         hint={
           rule.max_source_s
-            ? t("audioPage.musicEditSourceLimit", { duration: formatEditLimit(rule.max_source_s) })
+            ? t("audioPage.musicEditSourceLimit", { duration: formatEditLimit(rule.max_source_s, t) })
             : undefined
         }
         value={draft.source}
@@ -115,7 +116,7 @@ export function MusicEditInputs({
         allowSavedVoice={false}
         usesFirstSeconds={null}
         expiredMessage={t("audioPage.clipExpired")}
-        recordHint="Play or sing the part you want to change."
+        recordHint={t("audioPage.musicEditRecordHint")}
         handleRef={sourceHandleRef}
         onStatusChange={onSourceStatusChange}
         renderWaveform={(preview) =>
@@ -175,12 +176,12 @@ export function MusicEditInputs({
             className="[&>button]:px-3"
             tabs={actions.map((value) => ({
               value,
-              label: MUSIC_EDIT_ACTION_LABEL[value],
+              label: t(MUSIC_EDIT_ACTION_LABEL_KEYS[value]),
             }))}
           />
           {action ? (
             <p className="text-ui-12 leading-normal text-muted-foreground">
-              {MUSIC_EDIT_ACTION_HINT[action]}
+              {t(MUSIC_EDIT_ACTION_HINT_KEYS[action])}
             </p>
           ) : null}
           {usesRanges && rangeProblem ? (

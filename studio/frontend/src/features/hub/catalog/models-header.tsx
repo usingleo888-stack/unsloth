@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { useSettingsDialogStore } from "@/features/settings";
+import { useT } from "@/i18n";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { cn } from "@/lib/utils";
@@ -57,20 +58,25 @@ export function ModelsHeader({
   coreLabel: string;
   onTitleClick: () => void;
 }) {
+  const t = useT();
   const openSettings = useSettingsDialogStore((s) => s.openDialog);
   const mobile = useIsMobile();
   const [deviceOpen, setDeviceOpen] = useState(false);
   const deviceId = useId();
   const subtitle = isDataset
-    ? "Discover and download datasets locally."
-    : "Discover and download models locally.";
+    ? t("hubCatalogUi.modelsHeader.discoverDatasets")
+    : t("hubCatalogUi.modelsHeader.discoverModels");
   const gpuMemoryValue = gpuSharedLabel
     ? `${gpuLabel} VRAM + ${gpuSharedLabel}`
     : gpuLabel;
   return (
     <header className="font-heading flex flex-wrap items-center justify-between gap-3">
       <PageHeading
-        title={isDataset ? "Datasets" : "Model hub"}
+        title={
+          isDataset
+            ? t("hubCatalogUi.modelsHeader.datasets")
+            : t("hubCatalogUi.modelsHeader.modelHub")
+        }
         onTitleClick={onTitleClick}
         subtitle={mobile ? undefined : subtitle}
       />
@@ -85,7 +91,7 @@ export function ModelsHeader({
           className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-ui-13 font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <HugeiconsIcon icon={CpuIcon} className="size-4" />
-          Device
+          {t("hubCatalogUi.modelsHeader.device")}
           <HugeiconsIcon
             icon={ChevronDownStandardIcon}
             className={cn("size-3.5", deviceOpen && "rotate-180")}
@@ -106,17 +112,21 @@ export function ModelsHeader({
         {isDataset ? null : <DownloadLocationPicker />}
         <StatPill
           icon={PackageIcon}
-          label="Cache"
+          label={t("hubCatalogUi.modelsHeader.cache")}
           value={String(cachedCount)}
         />
         <StatPill
           icon={Database02Icon}
-          label="Local"
+          label={t("hubCatalogUi.modelsHeader.local")}
           value={String(localCount)}
         />
         <StatPill
           icon={ChipIcon}
-          label={gpuSharedLabel ? "shared" : "VRAM"}
+          label={
+            gpuSharedLabel
+              ? t("hubCatalogUi.modelsHeader.shared")
+              : "VRAM"
+          }
           value={gpuMemoryValue}
         />
         <StatPill icon={RamMemoryIcon} label="RAM" value={ramLabel} />

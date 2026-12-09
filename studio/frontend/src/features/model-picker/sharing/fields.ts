@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { formatExtraArgs } from "../model-config/llama-extra-args";
+import type { TranslationKey } from "@/i18n";
 import {
   type PerModelConfig,
   CACHE_RAM_MAX,
@@ -67,65 +68,65 @@ export type SharedConfigKey = Exclude<
   // A named drafter can be a local directory.
   | "specDraftModel"
 >;
-type Field = { label: string; valid: Validator; error?: string };
+type Field = { label: TranslationKey; valid: Validator; error?: TranslationKey };
 
 export const SHARED_CONFIG_FIELDS: Record<SharedConfigKey, Field> = {
   customContextLength: {
-    label: "Context",
+    label: "runConfigSharing.fields.context",
     valid: nullable((value) =>
       integer(value, CONTEXT_LENGTH_MIN, 2_147_483_647),
     ),
   },
-  kvCacheDtype: { label: "KV cache type", valid: cacheType },
+  kvCacheDtype: { label: "runConfigSharing.fields.kvCacheType", valid: cacheType },
   speculativeType: {
-    label: "Speculative decoding",
+    label: "runConfigSharing.fields.speculativeDecoding",
     valid: nullable((value) => choice(value, SPECULATIVE_TYPES)),
   },
   specDraftNMax: {
-    label: "Draft tokens",
+    label: "runConfigSharing.fields.draftTokens",
     valid: nullable((value) => integer(value, 1, 16)),
   },
-  specDraftCacheDtype: { label: "Draft KV cache type", valid: cacheType },
+  specDraftCacheDtype: { label: "runConfigSharing.fields.draftKvCacheType", valid: cacheType },
   nParallel: {
-    label: "Parallel slots",
+    label: "runConfigSharing.fields.parallelSlots",
     valid: nullable((value) => integer(value, N_PARALLEL_MIN, N_PARALLEL_MAX)),
   },
   reasoningBudget: {
-    label: "Reasoning budget",
+    label: "runConfigSharing.fields.reasoningBudget",
     valid: (value) => integer(value, -1, 2_147_483_647),
   },
   reasoningBudgetMessage: {
-    label: "Reasoning budget message",
+    label: "runConfigSharing.fields.reasoningBudgetMessage",
     valid: (value) => value === "",
     error:
-      "Custom reasoning messages cannot be shared through links. Configure them locally instead.",
+      "runConfigSharing.fields.reasoningBudgetMessageCannotBeShared",
   },
   nBatch: {
-    label: "Batch size",
+    label: "runConfigSharing.fields.batchSize",
     valid: nullable((value) => integer(value, N_BATCH_MIN, N_BATCH_MAX)),
   },
   nUbatch: {
-    label: "Micro-batch size",
+    label: "runConfigSharing.fields.microBatchSize",
     valid: nullable((value) => integer(value, N_BATCH_MIN, N_BATCH_MAX)),
   },
   loadMode: {
-    label: "Load mode",
+    label: "runConfigSharing.fields.loadMode",
     valid: nullable((value) => choice(value, LOAD_MODES)),
   },
   ctxCheckpoints: {
-    label: "Context checkpoints",
+    label: "runConfigSharing.fields.contextCheckpoints",
     valid: nullable((value) =>
       integer(value, CTX_CHECKPOINTS_MIN, CTX_CHECKPOINTS_MAX),
     ),
   },
   cacheRam: {
-    label: "Prompt cache RAM",
+    label: "runConfigSharing.fields.promptCacheRam",
     valid: nullable((value) => integer(value, CACHE_RAM_MIN, CACHE_RAM_MAX)),
   },
-  tensorParallel: { label: "Tensor parallel", valid: boolean },
-  disableVision: { label: "Disable vision", valid: boolean },
+  tensorParallel: { label: "runConfigSharing.fields.tensorParallel", valid: boolean },
+  disableVision: { label: "runConfigSharing.fields.disableVision", valid: boolean },
   engramPrecision: {
-    label: "Engram table",
+    label: "runConfigSharing.fields.engramTable",
     // A link spells null as "null", which must not read as a precision of that name.
     valid: nullable(
       (value) =>
@@ -135,25 +136,25 @@ export const SHARED_CONFIG_FIELDS: Record<SharedConfigKey, Field> = {
     ),
   },
   llamaExtraArgs: {
-    label: "Extra arguments",
+    label: "runConfigSharing.fields.extraArguments",
     valid: nullable(validSharedExtraArgs),
     error:
-      "Shared extra arguments require supported inference options and valid values. File, network, tool and template options cannot be shared.",
+      "runConfigSharing.fields.extraArgumentsCannotBeShared",
   },
   gpuMemoryMode: {
-    label: "GPU memory mode",
+    label: "runConfigSharing.fields.gpuMemoryMode",
     valid: (value) => value === "auto" || value === "manual",
   },
   gpuLayers: {
-    label: "GPU layers",
+    label: "runConfigSharing.fields.gpuLayers",
     valid: (value) => integer(value, -1, 2_147_483_647),
   },
   nCpuMoe: {
-    label: "CPU MoE layers",
+    label: "runConfigSharing.fields.cpuMoeLayers",
     valid: (value) => integer(value, 0, 2_147_483_647),
   },
   selectedGpuIds: {
-    label: "GPU devices",
+    label: "runConfigSharing.fields.gpuDevices",
     valid: nullable(
       (value) =>
         Array.isArray(value) &&
@@ -164,7 +165,7 @@ export const SHARED_CONFIG_FIELDS: Record<SharedConfigKey, Field> = {
     ),
   },
   selectedGpuIndexKind: {
-    label: "GPU device index type",
+    label: "runConfigSharing.fields.gpuDeviceIndexType",
     valid: nullable(
       (value) =>
         value === "physical" || value === "vulkan" || value === "cuda_device",
@@ -183,13 +184,14 @@ export function isSharedConfigKey(key: string): key is SharedConfigKey {
 export function formatSharedConfigValue(
   key: SharedConfigKey,
   config: Partial<PerModelConfig>,
+  t: (key: TranslationKey) => string,
 ): string {
   if (key === "llamaExtraArgs") {
-    return formatExtraArgs(config.llamaExtraArgs) || "No extra arguments";
+    return formatExtraArgs(config.llamaExtraArgs) || t("runConfigSharing.noExtraArguments");
   }
   const value = config[key];
   return value == null
-    ? "Default"
+    ? t("chatRunSettings.modelConfig.default")
     : typeof value === "string" && value !== ""
       ? value
       : JSON.stringify(value);

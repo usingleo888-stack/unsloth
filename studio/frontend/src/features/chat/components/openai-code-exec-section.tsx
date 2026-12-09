@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TrashIcon } from "@/lib/hugeicons-derived";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useT } from "@/i18n";
 import {
   createOpenAIContainer,
   deleteOpenAIContainer,
@@ -68,7 +69,7 @@ export function OpenAICodeExecSection({
   activeThreadId,
   onProviderChange,
 }: OpenAICodeExecSectionProps) {
-
+  const t = useT();
   const hasCredential = Boolean(apiKey || provider.hasApiKey);
   const [containers, setContainers] = useState<OpenAIContainerSummary[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -174,12 +175,17 @@ export function OpenAICodeExecSection({
       });
     } catch (err) {
       toast.error(
-        `Failed to list containers: ${err instanceof Error ? err.message : "Unknown"}`,
+        t("chatRunSettings.containerListFailed", {
+          reason:
+            err instanceof Error
+              ? err.message
+              : t("chatRunSettings.containerUnknownError"),
+        }),
       );
     } finally {
       setIsLoading(false);
     }
-  }, [apiKey, hasCredential, provider.baseUrl, provider.id]);
+  }, [apiKey, hasCredential, provider.baseUrl, provider.id, t]);
 
   useEffect(() => {
     void refresh();
@@ -250,11 +256,16 @@ export function OpenAICodeExecSection({
         openaiCodeExecContainerId: value,
       });
       if (!updated) {
-        toast.error("Could not update thread.");
+        toast.error(t("chatRunSettings.containerThreadUpdateUnavailable"));
       }
     } catch (err) {
       toast.error(
-        `Could not update thread: ${err instanceof Error ? err.message : "Unknown"}`,
+        t("chatRunSettings.containerThreadUpdateFailed", {
+          reason:
+            err instanceof Error
+              ? err.message
+              : t("chatRunSettings.containerUnknownError"),
+        }),
       );
     }
   };
@@ -263,7 +274,7 @@ export function OpenAICodeExecSection({
     if (!hasCredential) return;
     const name = createName.trim();
     if (!name) {
-      toast.error("Container name is required");
+      toast.error(t("chatRunSettings.containerNameRequired"));
       return;
     }
     const ttlMinutes =
@@ -274,7 +285,7 @@ export function OpenAICodeExecSection({
         { providerId: provider.id, apiKey, baseUrl: provider.baseUrl || null },
         { name, ttlMinutes },
       );
-      toast.success(`Created container ${name}`);
+      toast.success(t("chatRunSettings.containerCreated", { name }));
       setCreateName("");
       setCreateOpen(false);
       setContainers((prev) =>
@@ -308,7 +319,12 @@ export function OpenAICodeExecSection({
       }
     } catch (err) {
       toast.error(
-        `Create failed: ${err instanceof Error ? err.message : "Unknown"}`,
+        t("chatRunSettings.containerCreateFailed", {
+          reason:
+            err instanceof Error
+              ? err.message
+              : t("chatRunSettings.containerUnknownError"),
+        }),
       );
     } finally {
       setCreating(false);
@@ -340,10 +356,15 @@ export function OpenAICodeExecSection({
           updateStoredChatThread(t.id, { openaiCodeExecContainerId: null }),
         ),
       );
-      toast.success(`Deleted container ${name || id}`);
+      toast.success(t("chatRunSettings.containerDeleted", { name: name || id }));
     } catch (err) {
       toast.error(
-        `Delete failed: ${err instanceof Error ? err.message : "Unknown"}`,
+        t("chatRunSettings.containerDeleteFailed", {
+          reason:
+            err instanceof Error
+              ? err.message
+              : t("chatRunSettings.containerUnknownError"),
+        }),
       );
     } finally {
       setDeleting(false);
@@ -362,11 +383,10 @@ export function OpenAICodeExecSection({
             htmlFor="openai-container-ttl"
             className="min-w-0 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg"
           >
-            Idle timeout
+            {t("chatRunSettings.containerIdleTimeout")}
           </label>
           <InfoHint>
-            Minutes a newly-created container stays alive between calls.
-            OpenAI caps this at 20.
+            {t("chatRunSettings.containerIdleTimeoutHint")}
           </InfoHint>
         </div>
         <Input
@@ -383,7 +403,7 @@ export function OpenAICodeExecSection({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-ui-11 uppercase tracking-wider text-muted-foreground">
-            Containers
+            {t("chatRunSettings.containerList")}
           </span>
           <Button
             size="sm"
@@ -391,7 +411,7 @@ export function OpenAICodeExecSection({
             className="-mr-1 h-6 w-6 p-0 text-muted-foreground"
             onClick={() => void refresh()}
             disabled={isLoading || !hasCredential}
-            aria-label="Refresh container list"
+            aria-label={t("chatRunSettings.containerRefresh")}
           >
             <RefreshGlyph
               className={`size-3.5 ${isLoading ? "animate-spin" : ""}`}
@@ -402,7 +422,7 @@ export function OpenAICodeExecSection({
           // Quiet placeholder with the same muted border as row cards so an empty section does not look
           // like an active control. The first container is lazy-created on first send.
           <div className="flex h-9 w-full items-center rounded-full border border-dashed border-border/60 bg-muted/20 px-2 text-xs text-muted-foreground">
-            None yet - one will be created on first send.
+            {t("chatRunSettings.containerNoneYet")}
           </div>
         ) : (
           <ul className="flex max-h-52 flex-col gap-1 overflow-auto">
@@ -413,7 +433,11 @@ export function OpenAICodeExecSection({
               const ttlMinutes = c.expiresAfterMinutes ?? DEFAULT_TTL_MINUTES;
               const canActivate =
                 activeThreadId != null && !isActive && running;
-              const statusLabel = !running ? (c.status ?? "expired") : null;
+              const statusLabel = !running
+                ? c.status === "expired"
+                  ? t("chatRunSettings.containerExpired")
+                  : t("chatRunSettings.containerUnknownStatus")
+                : null;
               return (
                 <li
                   key={c.id}
@@ -439,24 +463,26 @@ export function OpenAICodeExecSection({
                   aria-pressed={isActive}
                   title={
                     canActivate
-                      ? "Use this container for the active thread"
+                      ? t("chatRunSettings.containerUseForThread")
                       : !running
-                        ? `Container is ${statusLabel}`
+                        ? t("chatRunSettings.containerStatusTitle", {
+                            status: statusLabel,
+                          })
                         : undefined
                   }
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <span className="min-w-0 truncate font-medium">
-                        {c.name ?? "(unnamed)"}
+                        {c.name ?? t("chatRunSettings.containerUnnamed")}
                       </span>
                       {isPending ? (
                         <span className="shrink-0 rounded-full bg-muted px-1 py-px text-ui-9 font-medium uppercase tracking-wider text-muted-foreground">
-                          Creating
+                          {t("chatRunSettings.containerCreating")}
                         </span>
                       ) : isActive ? (
                         <span className="shrink-0 rounded-full bg-primary/15 px-1 py-px text-ui-9 font-medium uppercase tracking-wider text-primary">
-                          Active
+                          {t("chatRunSettings.containerActive")}
                         </span>
                       ) : statusLabel ? (
                         <span className="shrink-0 rounded-full bg-muted px-1 py-px text-ui-9 font-medium uppercase tracking-wider text-muted-foreground">
@@ -472,7 +498,7 @@ export function OpenAICodeExecSection({
                         {shortContainerId(c.id)}
                       </span>
                       <span className="shrink-0 text-ui-10 uppercase tracking-wider">
-                        · {ttlMinutes}m
+                        {t("chatRunSettings.containerMinutes", { count: ttlMinutes })}
                       </span>
                     </div>
                   </div>
@@ -484,7 +510,9 @@ export function OpenAICodeExecSection({
                       e.stopPropagation();
                       setPendingDelete(c);
                     }}
-                    aria-label={`Delete container ${c.name ?? c.id}`}
+                    aria-label={t("chatRunSettings.containerDeleteAria", {
+                      name: c.name ?? c.id,
+                    })}
                   >
                     <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-3.5" />
                   </Button>
@@ -499,7 +527,7 @@ export function OpenAICodeExecSection({
         <div className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/20 px-1.5 py-1">
           <Input
             autoFocus
-            placeholder="Name"
+            placeholder={t("chatRunSettings.containerName")}
             value={createName}
             onChange={(e) => setCreateName(e.target.value)}
             onKeyDown={(e) => {
@@ -526,7 +554,7 @@ export function OpenAICodeExecSection({
             }}
             disabled={creating}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -534,7 +562,9 @@ export function OpenAICodeExecSection({
             onClick={() => void onCreate()}
             disabled={creating || !createName.trim() || !hasCredential}
           >
-            {creating ? "Creating…" : "Create"}
+            {creating
+              ? t("chatRunSettings.containerCreatingAction")
+              : t("chatRunSettings.containerCreate")}
           </Button>
         </div>
       ) : (
@@ -545,7 +575,7 @@ export function OpenAICodeExecSection({
           disabled={!hasCredential}
         >
           <HugeiconsIcon icon={PlusSignIcon} className="size-3.5 mr-1" />
-          New container
+          {t("chatRunSettings.containerNew")}
         </Button>
       )}
 
@@ -559,19 +589,20 @@ export function OpenAICodeExecSection({
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete{" "}
-              <span className="font-mono">
-                {pendingDelete?.name ?? "container"}
-              </span>
-              ?
+              {t("chatRunSettings.containerDeleteTitle", {
+                name:
+                  pendingDelete?.name ??
+                  t("chatRunSettings.containerGenericName"),
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Threads using this container will fall back to auto-create on
-              their next turn. This cannot be undone.
+              {t("chatRunSettings.containerDeleteDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>
+              {t("common.cancel")}
+            </AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               disabled={deleting}
@@ -580,7 +611,9 @@ export function OpenAICodeExecSection({
                 void confirmDelete();
               }}
             >
-              {deleting ? "Deleting…" : "Delete"}
+              {deleting
+                ? t("chatRunSettings.containerDeletingAction")
+                : t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

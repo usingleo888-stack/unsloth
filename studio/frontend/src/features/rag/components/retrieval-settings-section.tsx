@@ -18,12 +18,7 @@ import {
 } from "@/features/chat/stores/chat-runtime-store";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { cn } from "@/lib/utils";
-
-const MODE_LABEL: Record<RagMode, string> = {
-  hybrid: "Hybrid",
-  dense: "Semantic only",
-  lexical: "BM25 only",
-};
+import { useT } from "@/i18n";
 
 function SliderRow({
   label,
@@ -73,6 +68,7 @@ function SliderRow({
 }
 
 export function RetrievalSettingsSection() {
+  const t = useT();
   const ragMode = useChatRuntimeStore((s) => s.ragMode);
   const setRagMode = useChatRuntimeStore((s) => s.setRagMode);
   const ragTopK = useChatRuntimeStore((s) => s.ragTopK);
@@ -96,7 +92,7 @@ export function RetrievalSettingsSection() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <span className="text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-          Search mode
+          {t("chatRunSettings.retrievalSearchMode")}
         </span>
         <Select
           value={ragMode}
@@ -106,14 +102,14 @@ export function RetrievalSettingsSection() {
             icon={ChevronDownStandardIcon}
             iconClassName="size-3.5"
             className="panel-select-trigger w-full"
-            aria-label="Search mode"
+            aria-label={t("chatRunSettings.retrievalSearchMode")}
           >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="hybrid">{MODE_LABEL.hybrid}</SelectItem>
-            <SelectItem value="dense">{MODE_LABEL.dense}</SelectItem>
-            <SelectItem value="lexical">{MODE_LABEL.lexical}</SelectItem>
+            <SelectItem value="hybrid">{t("chatRunSettings.retrievalModeHybrid")}</SelectItem>
+            <SelectItem value="dense">{t("chatRunSettings.retrievalModeSemantic")}</SelectItem>
+            <SelectItem value="lexical">{t("chatRunSettings.retrievalModeBm25")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -121,7 +117,7 @@ export function RetrievalSettingsSection() {
       <div className="flex flex-col gap-2">
         <div className="flex min-h-8 items-center justify-between">
           <span className="text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-            Passages (top K)
+            {t("chatRunSettings.retrievalPassagesTopK")}
           </span>
           <span className="text-ui-13 tabular-nums text-muted-foreground">
             {ragTopK}
@@ -133,37 +129,35 @@ export function RetrievalSettingsSection() {
           max={20}
           step={1}
           onValueChange={([value]) => setRagTopK(value)}
-          aria-label="Number of passages to retrieve"
+          aria-label={t("chatRunSettings.retrievalPassageCount")}
         />
       </div>
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-col">
           <span className="flex items-center gap-1.5 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-            Auto-retrieve documents
+            {t("chatRunSettings.retrievalAutoTitle")}
             <InfoHint>
-              Auto turns retrieval on for smaller models (9B and below), which
-              tend to answer from memory instead of searching, and leaves it to
-              larger ones. On and Off force it either way.
+              {t("chatRunSettings.retrievalAutoHint")}
             </InfoHint>
           </span>
           <span className="text-ui-12 leading-[1.3] text-muted-foreground">
-            Search attached documents before answering.
+            {t("chatRunSettings.retrievalAutoDescription")}
           </span>
         </div>
         <SegmentedControl
           value={ragAutoInject}
           options={[
-            { value: "auto", label: "Auto" },
-            { value: "on", label: "On" },
-            { value: "off", label: "Off" },
+            { value: "auto", label: t("chatRunSettings.retrievalModeAuto") },
+            { value: "on", label: t("chatRunSettings.retrievalModeOn") },
+            { value: "off", label: t("chatRunSettings.retrievalModeOff") },
           ]}
           onValueChange={setRagAutoInject}
-          ariaLabel="Auto-retrieve documents"
+          ariaLabel={t("chatRunSettings.retrievalAutoTitle")}
           size="compact"
         />
         <SliderRow
-          label="Auto-retrieve threshold"
+          label={t("chatRunSettings.retrievalAutoThreshold")}
           value={ragAutoInjectMinScore}
           min={0}
           max={1}
@@ -177,22 +171,19 @@ export function RetrievalSettingsSection() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <span className="flex items-center gap-1.5 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-            OCR scanned pages
+            {t("chatRunSettings.retrievalOcrTitle")}
             <InfoHint>
-              Read scanned or image-only PDF pages at upload time using the
-              loaded vision model or local Tesseract OCR. Local OCR requires
-              installed language data. Selectable headers alone may not cover a
-              scanned page's body.
+              {t("chatRunSettings.retrievalOcrHint")}
             </InfoHint>
           </span>
           <span className="text-ui-12 leading-[1.3] text-muted-foreground">
-            Transcribe image-only PDF pages when attaching.
+            {t("chatRunSettings.retrievalOcrDescription")}
           </span>
         </div>
         <Switch
           checked={ragOcrScanned}
           onCheckedChange={setRagOcrScanned}
-          aria-label="OCR scanned pages"
+          aria-label={t("chatRunSettings.retrievalOcrTitle")}
           className="mt-[calc(var(--text-ui-13)*0.2615)]"
         />
       </div>
@@ -200,21 +191,19 @@ export function RetrievalSettingsSection() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col">
           <span className="flex items-center gap-1.5 text-ui-13 font-medium leading-[1.25] tracking-nav text-nav-fg">
-            Describe figures &amp; charts
+            {t("chatRunSettings.retrievalDescribeFiguresTitle")}
             <InfoHint>
-              Caption PDF figures, charts, tables and diagrams at upload with
-              the loaded model's vision, so their content becomes searchable.
-              Needs a vision model; adds vision calls for detected figures.
+              {t("chatRunSettings.retrievalDescribeFiguresHint")}
             </InfoHint>
           </span>
           <span className="text-ui-12 leading-[1.3] text-muted-foreground">
-            Optional vision pass; can take several minutes.
+            {t("chatRunSettings.retrievalDescribeFiguresDescription")}
           </span>
         </div>
         <Switch
           checked={ragCaptionFigures}
           onCheckedChange={setRagCaptionFigures}
-          aria-label="Describe figures and charts"
+          aria-label={t("chatRunSettings.retrievalDescribeFiguresTitle")}
           className="mt-[calc(var(--text-ui-13)*0.2615)]"
         />
       </div>

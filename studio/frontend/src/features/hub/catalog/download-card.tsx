@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { TrashIcon } from "@/lib/hugeicons-derived";
 import {
   Refresh01Icon,
@@ -99,10 +100,17 @@ export function ModelRunActionButton({
   onClick: () => void;
   loading?: boolean;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={loading ? `${label}. Opening configuration.` : label}
+      aria-label={
+        loading
+          ? t("hubCatalogUi.downloadCard.openingNamedConfiguration", {
+              label,
+            })
+          : label
+      }
       aria-busy={loading}
       disabled={loading}
       onClick={onClick}
@@ -111,12 +119,14 @@ export function ModelRunActionButton({
       {loading ? (
         <>
           <Spinner />
-          Opening…
+          {t("hubCatalogUi.downloadCard.opening")}
         </>
       ) : (
         <>
           <PlayIcon strokeWidth={2} className="[&_path]:fill-current" />
-          <span className="hub-run-action-label">Run</span>
+          <span className="hub-run-action-label">
+            {t("hubCatalogUi.downloadCard.run")}
+          </span>
         </>
       )}
     </button>
@@ -130,6 +140,7 @@ export function CardDeleteButton({
   label: string;
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -150,7 +161,7 @@ export function CardDeleteButton({
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        Delete from device
+        {t("hubCatalogUi.downloadCard.deleteFromDevice")}
       </TooltipContent>
     </Tooltip>
   );
@@ -166,6 +177,7 @@ export function CardUpdateButton({
   /** Shows a tinted amber "update available" pill instead of the quiet icon. */
   emphasized?: boolean;
 }) {
+  const t = useT();
   if (emphasized) {
     return (
       <Tooltip>
@@ -184,11 +196,11 @@ export function CardUpdateButton({
               strokeWidth={2}
               className="size-3.5"
             />
-            Update
+            {t("hubCatalogUi.downloadCard.update")}
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={4}>
-          A newer version is available on Hugging Face
+          {t("hubCatalogUi.downloadCard.newerVersionAvailable")}
         </TooltipContent>
       </Tooltip>
     );
@@ -213,7 +225,7 @@ export function CardUpdateButton({
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        Update from Hugging Face
+        {t("hubCatalogUi.downloadCard.updateFromHuggingFace")}
       </TooltipContent>
     </Tooltip>
   );
@@ -242,12 +254,14 @@ export function DownloadActionButton({
   onClick: () => void;
   className?: string;
 }) {
+  const t = useT();
+  const ariaLabel = downloadActionAriaLabel(downloading, cancelling, stopMode);
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      aria-label={downloadActionAriaLabel(downloading, cancelling, stopMode)}
+      aria-label={ariaLabel ? t(ariaLabel) : undefined}
       className={cn(
         "hub-action-btn w-28",
         (loading || cancelling) && "opacity-70",
@@ -260,7 +274,7 @@ export function DownloadActionButton({
       {cancelling ? (
         <span className="inline-flex items-center gap-2 text-muted-foreground">
           <Spinner />
-          Cancelling…
+                {t("hubCatalogUi.downloads.cancelling")}
         </span>
       ) : downloading ? (
         <>
@@ -270,12 +284,12 @@ export function DownloadActionButton({
       ) : loading ? (
         <>
           <Spinner />
-          Loading…
+          {t("hubCatalogUi.downloadCard.loading")}
         </>
       ) : (
         <>
           <HugeiconsIcon icon={Download01Icon} strokeWidth={1.75} />
-          {downloadActionLabel(isPartial, partialResumable)}
+          {t(downloadActionLabel(isPartial, partialResumable))}
         </>
       )}
     </button>
@@ -300,6 +314,7 @@ export function DeleteConfirmDialog({
   blocked?: boolean;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent size="sm">
@@ -308,7 +323,9 @@ export function DeleteConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleting}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             disabled={deleting || blocked}
@@ -317,7 +334,9 @@ export function DeleteConfirmDialog({
               onConfirm();
             }}
           >
-            {deleting ? "Deleting…" : "Delete"}
+            {deleting
+              ? t("hubCatalogUi.downloadCard.deleting")
+              : t("hubCatalogUi.downloadCard.delete")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -340,6 +359,7 @@ export function UpdateConfirmDialog({
   updating: boolean;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent size="sm">
@@ -348,7 +368,9 @@ export function UpdateConfirmDialog({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={updating}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={updating}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction
             variant="default"
             disabled={updating}
@@ -357,7 +379,9 @@ export function UpdateConfirmDialog({
               onConfirm();
             }}
           >
-            {updating ? "Updating…" : "Update"}
+            {updating
+              ? t("hubCatalogUi.downloadCard.updating")
+              : t("hubCatalogUi.downloadCard.update")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

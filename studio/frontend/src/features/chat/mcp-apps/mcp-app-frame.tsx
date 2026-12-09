@@ -4,6 +4,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
 import { useTheme } from "@/features/settings/stores/theme-store";
 import { apiUrl, isTauri } from "@/lib/api-base";
 import { openLink } from "@/lib/open-link";
@@ -98,6 +99,7 @@ export interface McpAppFrameProps {
 
 export function McpAppFrame(props: McpAppFrameProps) {
   const { serverId, toolName, ui, threadId, sessionId, className } = props;
+  const t = useT();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const { resolved: theme } = useTheme();
   const [resource, setResource] = useState<
@@ -453,7 +455,7 @@ export function McpAppFrame(props: McpAppFrameProps) {
         referrerPolicy="no-referrer"
         onLoad={onLoad}
         style={{ height }}
-        title={`${toolName} app`}
+        title={t("assistantUi.toolRequest.frameTitle", { name: toolName })}
         className={cn(
           "mt-2 block w-full rounded-xl border border-border bg-background",
           className,
@@ -462,16 +464,20 @@ export function McpAppFrame(props: McpAppFrameProps) {
       {asking ? (
         <div
           role="group"
-          aria-label="Tool request from this app"
+          aria-label={t("assistantUi.toolRequest.groupLabel")}
           className="mt-1 rounded-lg border border-border bg-muted/30 px-3 py-2 text-ui-12p5"
         >
           <div>
-            {asking.link ? "This app wants to open " : "This app wants to run "}
-            <span className="font-mono break-all">
-              {forReview(asking.name)}
-            </span>
+            {t(
+              asking.link
+                ? "assistantUi.toolRequest.openRequest"
+                : "assistantUi.toolRequest.runRequest",
+              { name: forReview(asking.name) },
+            )}
             {pendingCalls.length > 1
-              ? ` (+${pendingCalls.length - 1} more waiting)`
+              ? ` ${t("assistantUi.toolRequest.moreWaiting", {
+                  count: pendingCalls.length - 1,
+                })}`
               : ""}
           </div>
           {asking.argsPreview ? (
@@ -481,7 +487,7 @@ export function McpAppFrame(props: McpAppFrameProps) {
           ) : null}
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button size="xs" onClick={() => answer(true)}>
-              {asking.link ? "Open" : "Allow"}
+              {asking.link ? t("common.open") : t("browser.agent.allow")}
             </Button>
             {asking.link ? null : (
               <Button
@@ -489,7 +495,7 @@ export function McpAppFrame(props: McpAppFrameProps) {
                 variant="outline"
                 onClick={() => answer(true, true)}
               >
-                Always allow
+                {t("assistantUi.toolRequest.alwaysAllow")}
               </Button>
             )}
             <Button
@@ -497,7 +503,7 @@ export function McpAppFrame(props: McpAppFrameProps) {
               variant="destructive"
               onClick={() => answer(false)}
             >
-              {asking.link ? "Cancel" : "Deny"}
+              {asking.link ? t("common.cancel") : t("browser.agent.deny")}
             </Button>
           </div>
         </div>

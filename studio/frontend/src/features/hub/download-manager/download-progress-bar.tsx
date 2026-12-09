@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { formatBytes, formatEta, formatRate } from "@/features/hub/lib/format";
+import { useT } from "@/i18n";
 import { isIndeterminateProgress } from "./progress-reconcile";
 
 export interface DownloadProgress {
@@ -24,6 +25,7 @@ export function DownloadProgressBar({
   etaSeconds?: number;
   activity?: string;
 }) {
+  const t = useT();
   const exactPercent = Math.min(Math.max(progress.fraction, 0), 1) * 100;
   const indeterminate = isIndeterminateProgress(progress, cancelling);
   const totalLabel =
@@ -52,7 +54,7 @@ export function DownloadProgressBar({
       <div className="flex items-center justify-between gap-2 text-ui-10p5 text-muted-foreground tabular-nums">
         <span>
           {indeterminate
-            ? (activity ?? "Transferring…")
+            ? (activity ?? t("hubCatalogUi.downloadProgress.transferring"))
             : formatBytes(progress.downloadedBytes)}
           {totalLabel && ` / ${totalLabel}`}
         </span>

@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { isTauri } from "@/lib/api-base";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { useId, useMemo, useState } from "react";
 import type { ModelPickTarget } from "../components/model-selector/types";
 import {
@@ -52,7 +53,11 @@ const SHARING_DEFAULTS: PerModelConfig = {
 
 const loopbackHostname = /^(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])$/;
 
-function linkPreview(value: SharedRunConfig, destination: string) {
+function linkPreview(
+  value: SharedRunConfig,
+  destination: string,
+  t: ReturnType<typeof useT>,
+) {
   try {
     return {
       link: createRunConfigLink(
@@ -65,7 +70,7 @@ function linkPreview(value: SharedRunConfig, destination: string) {
     return {
       link: "",
       error:
-        cause instanceof Error ? cause.message : "Could not create this link.",
+        cause instanceof Error ? cause.message : t("runConfigSharing.couldNotCreateLink"),
     };
   }
 }
@@ -79,6 +84,7 @@ export function ShareRunConfigDialog({
   config: PerModelConfig;
   onClose: () => void;
 }) {
+  const t = useT();
   const id = useId();
   const config = useMemo(
     () => ({
@@ -94,22 +100,21 @@ export function ShareRunConfigDialog({
       SHARED_CONFIG_KEYS.filter((key) => config[key] !== undefined).map(
         (key) => {
           const error =
-            key === "llamaExtraArgs" && config[key] !== null
-              ? sharedExtraArgsError(config[key])
+            key === "llamaExtraArgs" && config[key] !== null && sharedExtraArgsError(config[key])
+              ? t("runConfigSharing.fields.extraArgumentsCannotBeShared")
               : SHARED_CONFIG_FIELDS[key].valid(config[key])
                 ? null
-                : (SHARED_CONFIG_FIELDS[key].error ??
-                  "This value cannot be shared.");
+                : t(SHARED_CONFIG_FIELDS[key].error ?? "runConfigSharing.valueCannotBeShared");
           const detail =
             error === null
-              ? formatSharedConfigValue(key, config)
+              ? formatSharedConfigValue(key, config, t)
               : key === "llamaExtraArgs"
-                ? `Excluded: ${error} Edit Extra Arguments in Run settings to share them.`
+                ? t("runConfigSharing.extraArgumentsExcluded", { reason: error })
                 : error;
           return { key, valid: error === null, detail };
         },
       ),
-    [config],
+    [config, t],
   );
   const [includeModel, setIncludeModel] = useState(shareableModel);
   const [includeVariant, setIncludeVariant] = useState(
@@ -149,6 +154,7 @@ export function ShareRunConfigDialog({
           ),
         },
         destination,
+        t,
       ),
     [
       config,
@@ -158,6 +164,7 @@ export function ShareRunConfigDialog({
       includeVariant,
       target.ggufVariant,
       destination,
+      t,
     ],
   );
   const choice = (
@@ -217,26 +224,22 @@ export function ShareRunConfigDialog({
     >
       <DialogContent className="grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-5 sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Share run settings</DialogTitle>
-          <DialogDescription>
-            Choose what to include. Omitted settings use the recipient’s
-            existing defaults. Opening a link shows the settings before running.
-          </DialogDescription>
+          <DialogTitle>{t("runConfigSharing.title")}</DialogTitle>
+          <DialogDescription>{t("runConfigSharing.description")}</DialogDescription>
         </DialogHeader>
         <div className="@container flex min-h-0 flex-col border-y border-border/60">
           <div className="border-b border-border/60 py-2">
             {shareableModel ? (
-              choice("model", "Model", includeModel, setIncludeModel, model)
+              choice("model", t("runConfigSharing.model"), includeModel, setIncludeModel, model)
             ) : (
               <p className="py-1.5 text-ui-12 leading-snug text-muted-foreground">
-                This model uses a local path. The recipient can choose their own
-                model.
+                {t("runConfigSharing.localModelHint")}
               </p>
             )}
             {target.ggufVariant &&
               choice(
                 "variant",
-                "GGUF variant",
+                t("runConfigSharing.ggufVariant"),
                 includeVariant,
                 setIncludeVariant,
                 target.ggufVariant,
@@ -247,7 +250,7 @@ export function ShareRunConfigDialog({
               {fields.map(({ key, valid, detail }) =>
                 choice(
                   key,
-                  SHARED_CONFIG_FIELDS[key].label,
+                  t(SHARED_CONFIG_FIELDS[key].label),
                   selected.has(key),
                   (checked) =>
                     setSelected(
@@ -270,9 +273,9 @@ export function ShareRunConfigDialog({
             <div className="flex min-h-9 items-center justify-between gap-4">
               {isTauri ? (
                 <>
-                  <span className="text-ui-13 font-medium">Open in</span>
+                  <span className="text-ui-13 font-medium">{t("runConfigSharing.openIn")}</span>
                   <span className="text-ui-13 text-muted-foreground">
-                    Desktop
+                    {t("runConfigSharing.desktop")}
                   </span>
                 </>
               ) : (
@@ -281,15 +284,15 @@ export function ShareRunConfigDialog({
                     htmlFor={`${id}-destination`}
                     className="text-ui-13 font-medium"
                   >
-                    Open in
+                    {t("runConfigSharing.openIn")}
                   </label>
                   <Select value={destination} onValueChange={setDestination}>
                     <SelectTrigger id={`${id}-destination`} className="w-32">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="desktop">Desktop</SelectItem>
-                      <SelectItem value="browser">Web</SelectItem>
+                      <SelectItem value="desktop">{t("runConfigSharing.desktop")}</SelectItem>
+                      <SelectItem value="browser">{t("runConfigSharing.web")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </>
@@ -303,10 +306,10 @@ export function ShareRunConfigDialog({
               }
             >
               {destination !== "browser"
-                ? "The recipient needs Unsloth Desktop installed."
+                ? t("runConfigSharing.recipientNeedsDesktop")
                 : remoteAddress
-                  ? "This link contains this Unsloth server's network address. Anyone with it and your password can sign in and control this computer. Share it only with people who should use this Unsloth server; otherwise share a Desktop link."
-                  : "This link contains your Unsloth Web address. Recipients need access to that address. A localhost address opens Unsloth Web on their own computer."}
+                  ? t("runConfigSharing.remoteAddressWarning")
+                  : t("runConfigSharing.webAddressWarning")}
             </p>
           </div>
           <div className="space-y-1.5">
@@ -315,7 +318,7 @@ export function ShareRunConfigDialog({
                 htmlFor={`${id}-link`}
                 className="flex h-9 min-w-0 flex-1 cursor-text items-center rounded-full border border-border bg-background px-3.5 transition-colors focus-within:border-ring dark:border-transparent dark:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))] dark:focus-within:bg-[rgb(255_255_255_/_calc(0.12*var(--contrast-wash-gain,1)))]"
               >
-                <span className="sr-only">Shareable link</span>
+                <span className="sr-only">{t("runConfigSharing.shareableLink")}</span>
                 <Textarea
                   id={`${id}-link`}
                   readOnly={true}
@@ -337,10 +340,10 @@ export function ShareRunConfigDialog({
                   setCopying(true);
                   try {
                     if (await copyToClipboard(link)) {
-                      toast.success("Run settings link copied");
+                      toast.success(t("runConfigSharing.linkCopied"));
                     } else {
                       toast.error(
-                        "Could not copy the link. Select and copy it from the link field.",
+                        t("runConfigSharing.copyLinkFailed"),
                       );
                     }
                   } finally {
@@ -348,7 +351,7 @@ export function ShareRunConfigDialog({
                   }
                 }}
               >
-                Copy link
+                {t("runConfigSharing.copyLink")}
               </Button>
             </div>
             {error && (
@@ -359,14 +362,15 @@ export function ShareRunConfigDialog({
             {destination === "desktop" &&
               link.length > DESKTOP_RUN_CONFIG_URL_WARNING_LENGTH && (
                 <output className="block text-ui-12 text-amber-700 dark:text-amber-300">
-                  Long Desktop links may not open on Windows. Include fewer
-                  settings{!isTauri && " or open in Web"}.
+                  {t("runConfigSharing.longDesktopLinkWarning", {
+                    webOption: !isTauri
+                      ? t("runConfigSharing.longDesktopLinkWebOption")
+                      : "",
+                  })}
                 </output>
               )}
             <p className="text-ui-12 leading-snug text-muted-foreground">
-              Anyone with the link can read the included settings. Custom text,
-              template code and file, network or tool arguments cannot be
-              shared.
+              {t("runConfigSharing.sharingLimits")}
             </p>
           </div>
         </div>

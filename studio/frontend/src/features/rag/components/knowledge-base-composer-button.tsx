@@ -21,6 +21,7 @@ import { useIsAccountOwner } from "@/features/auth";
 import { useRagToolDisabled } from "@/features/chat/hooks/use-rag-tool-disabled";
 import { useSettingsDialogStore } from "@/features/settings";
 import { useChatRuntimeStore } from "@/features/chat/stores/chat-runtime-store";
+import { useT } from "@/i18n";
 
 import {
   listKnowledgeBases,
@@ -39,6 +40,7 @@ export function KnowledgeBaseComposerButton({
   /** False in Compare, which renders no files panel to show. */
   hasFilesPanel?: boolean;
 } = {}) {
+  const t = useT();
   const ragEnabled = useChatRuntimeStore((s) => s.ragEnabled);
   const setRagEnabled = useChatRuntimeStore((s) => s.setRagEnabled);
   const ragDisabled = useRagToolDisabled();
@@ -115,13 +117,13 @@ export function KnowledgeBaseComposerButton({
           <button
             type="button"
             className="composer-pill-btn"
-            data-pill-label="Files"
+            data-pill-label={t("ragUi.filesPanel.files")}
             data-active={ragDisabled ? "false" : "true"}
-            aria-label="Retrieval source"
+            aria-label={t("ragUi.filesPanel.retrievalSource")}
           >
             <span
               role="button"
-              aria-label="Turn off retrieval"
+              aria-label={t("ragUi.filesPanel.turnOffRetrieval")}
               tabIndex={-1}
               onPointerDown={(e) => {
                 if (e.currentTarget.closest('[data-pill-compact="true"]')) return;
@@ -141,7 +143,7 @@ export function KnowledgeBaseComposerButton({
               />
               <HugeiconsIcon icon={Cancel01Icon} className="composer-pill-x" />
             </span>
-            <span>Files</span>
+            <span>{t("ragUi.filesPanel.files")}</span>
             <HugeiconsIcon icon={ChevronDownStandardIcon} strokeWidth={1.5} className="composer-pill-caret size-[calc(15px*var(--ui-space-scale,1))]" />
           </button>
         </DropdownMenuTrigger>
@@ -166,7 +168,7 @@ export function KnowledgeBaseComposerButton({
               <>
                 <DropdownMenuItem onSelect={() => setRagPanelHidden(false)} className="gap-2.5">
                   <FileGlyph strokeWidth={1.75} />
-                  <span className="truncate">Show files</span>
+                  <span className="truncate">{t("ragUi.filesPanel.showFiles")}</span>
                   {ragPanelFileCount > 0 ? (
                     <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-muted px-1.5 text-ui-12 font-medium tabular-nums text-muted-foreground">
                       {ragPanelFileCount}
@@ -177,7 +179,7 @@ export function KnowledgeBaseComposerButton({
               </>
             ) : null}
             <DropdownMenuLabel className="flex items-center justify-between gap-3">
-              <span className="shrink-0">Retrieve from</span>
+              <span className="shrink-0">{t("ragUi.filesPanel.retrieveFrom")}</span>
               {isOwner ? <EmbeddingModelMenuChip onOpen={() => setView("embedding")} /> : null}
             </DropdownMenuLabel>
             <DropdownMenuItem
@@ -188,7 +190,7 @@ export function KnowledgeBaseComposerButton({
                   : "relative"
               }
             >
-              <span className="truncate">This thread's documents</span>
+              <span className="truncate">{t("ragUi.filesPanel.threadDocuments")}</span>
               {ragSource.type === "thread" ? (
                 <HugeiconsIcon
                   icon={Tick02Icon}
@@ -227,7 +229,7 @@ export function KnowledgeBaseComposerButton({
                 setDialogOpen(true);
               }}
             >
-              Manage knowledge bases…
+              {t("ragUi.knowledgeBases.manage")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => {
@@ -235,7 +237,7 @@ export function KnowledgeBaseComposerButton({
                 useSettingsDialogStore.getState().openDialog("knowledge");
               }}
             >
-              Open Knowledge in Settings
+              {t("ragUi.knowledgeBases.openSettings")}
             </DropdownMenuItem>
             </>
           )}

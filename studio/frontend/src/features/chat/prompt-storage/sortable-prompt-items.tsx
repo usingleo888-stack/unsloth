@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { MarkdownPreview } from "@/components/markdown/markdown-preview";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { autoscrollDelta, clipSpan } from "./autoscroll";
 import { flipShifts, insertionIndex, ownsDrag } from "./reorder";
@@ -122,6 +123,7 @@ export function SortablePromptItems({
   minItems?: number;
   preview?: boolean;
 }): ReactElement {
+  const t = useT();
   const [uids, setUids] = useState<string[]>(() => items.map(() => nextUid()));
   const [draggingUid, setDraggingUid] = useState<string | null>(null);
 
@@ -321,7 +323,7 @@ export function SortablePromptItems({
           >
             <button
               type="button"
-              aria-label={`Reorder prompt ${i + 1}`}
+              aria-label={t("promptStorageUi.reorderPrompt", { index: i + 1 })}
               onPointerDown={(e) => handlePointerDown(uid, e)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowUp") {
@@ -352,7 +354,7 @@ export function SortablePromptItems({
                 <AutoTextarea
                   value={item}
                   onChange={(v) => onChange(items.map((x, idx) => (idx === i ? v : x)))}
-                  placeholder={`Prompt ${i + 1}...`}
+                  placeholder={t("promptStorageUi.promptPlaceholder", { index: i + 1 })}
                 />
               )}
             </div>
@@ -365,7 +367,7 @@ export function SortablePromptItems({
                 }}
                 disabled={items.length <= minItems}
                 className="mt-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                title="Remove"
+                title={t("common.remove")}
               >
                 <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" />
               </button>

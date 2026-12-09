@@ -9,6 +9,7 @@ import {
   compactHaystackHasTerms,
 } from "@/lib/search-match";
 import { readSseJsonEvents } from "@/lib/sse-json-events";
+import { translateEnglish, type Translator } from "@/i18n/message-format";
 import type { NpuCompat } from "./compat";
 import { npuSearchText } from "./display-name";
 
@@ -126,20 +127,33 @@ export interface NpuCapability {
   label: string;
 }
 
-export function npuCapabilities(model: NpuModel): NpuCapability[] {
+export function npuCapabilities(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): NpuCapability[] {
   const out: NpuCapability[] = [];
-  if (model.supports_vision) out.push({ key: "vision", label: "Vision" });
+  if (model.supports_vision)
+    out.push({ key: "vision", label: t("hubCatalogUi.capabilities.vision") });
   if (model.supports_reasoning)
-    out.push({ key: "reasoning", label: "Reasoning" });
-  if (model.supports_tools) out.push({ key: "tools", label: "Tools" });
+    out.push({
+      key: "reasoning",
+      label: t("hubCatalogUi.capabilities.reasoning"),
+    });
+  if (model.supports_tools)
+    out.push({ key: "tools", label: t("hubCatalogUi.capabilities.toolUse") });
   return out;
 }
 
-export function npuContextLabel(tokens: number | null): string | null {
+export function npuContextLabel(
+  tokens: number | null,
+  t: Translator = translateEnglish,
+): string | null {
   if (tokens == null || tokens <= 0) return null;
   return tokens >= 1024 && tokens % 1024 === 0
-    ? `${tokens / 1024}K context`
-    : `${tokens.toLocaleString("en-US")} context`;
+    ? t("hubCatalogUi.npu.contextK", { count: tokens / 1024 })
+    : t("hubCatalogUi.npu.context", {
+        count: tokens.toLocaleString("en-US"),
+      });
 }
 
 export function npuSizeLabel(sizeGb: number | null): string | null {
@@ -150,61 +164,87 @@ export function npuSizeLabel(sizeGb: number | null): string | null {
 }
 
 /** Row tag for a model the backend says is larger than the NPU memory window. */
-export function npuMemoryTag(model: NpuModel): string | null {
-  return model.fits_memory === false ? "May not fit NPU memory" : null;
+export function npuMemoryTag(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string | null {
+  return model.fits_memory === false
+    ? t("hubCatalogUi.npu.mayNotFitMemory")
+    : null;
 }
 
 /** The full warning for such a model, or null. It only warns: the window is an estimate. */
 export function npuMemoryWarning(
   model: NpuModel,
   status: Pick<NpuStatus, "memory_window_gb">,
+  t: Translator = translateEnglish,
 ): string | null {
   if (model.fits_memory !== false) return null;
   const needed = model.memory_needed_gb;
   const window = status.memory_window_gb;
   if (needed == null || window == null) {
-    return "This model may need more NPU memory than this PC can give the NPU.";
+    return t("hubCatalogUi.npu.memoryWarningUnknown");
   }
-  return `Needs about ${Math.round(needed)} GB of NPU memory; this PC can give the NPU about ${Math.round(window)} GB.`;
+  return t("hubCatalogUi.npu.memoryWarning", {
+    needed: Math.round(needed),
+    available: Math.round(window),
+  });
 }
 
 /** FastFlowLM pins repos by branch, which moves; only a commit revision matches the hash-checked files. */
-export function npuReadmeNote(model: NpuModel): string | null {
+export function npuReadmeNote(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string | null {
   return model.hf_repo && !/^[0-9a-f]{40}$/i.test(model.hf_revision ?? "")
-    ? "Latest on Hugging Face (may be newer than the installed files)"
+    ? t("hubCatalogUi.npu.latestOnHuggingFace")
     : null;
 }
 
-export function npuResumeLabel(model: NpuModel): string | null {
+export function npuResumeLabel(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string | null {
   return model.resume_percent == null
     ? null
-    : `${model.resume_percent}% downloaded`;
+    : t("hubCatalogUi.npu.downloadedPercent", {
+        percent: model.resume_percent,
+      });
 }
 
-export function npuRowDetails(model: NpuModel): string[] {
+export function npuRowDetails(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string[] {
   return [
     "NPU",
-    model.local ? "Converted" : null,
+    model.local ? t("hubCatalogUi.npu.converted") : null,
     npuSizeLabel(model.size_gb),
-    npuMemoryTag(model),
-    npuResumeLabel(model),
+    npuMemoryTag(model, t),
+    npuResumeLabel(model, t),
   ].filter((part): part is string => Boolean(part));
 }
 
-export function npuRowTooltip(model: NpuModel): string | null {
+export function npuRowTooltip(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string | null {
   if (!model.local) return null;
   const { folder, problem } = model.local;
   // A folder saved outside the exports root comes as its full path.
   const where = /^(\/|[A-Za-z]:\/)/.test(folder) ? folder : `exports/${folder}`;
   return problem
-    ? `Can't load ${folder}: ${problem}`
-    : `Converted on the Export page, from ${where}`;
+    ? t("hubCatalogUi.npu.cannotLoadFolder", { folder, problem })
+    : t("hubCatalogUi.npu.convertedOn", { folder: where });
 }
 
-export function npuDeleteDescription(model: NpuModel): string {
+export function npuDeleteDescription(
+  model: NpuModel,
+  t: Translator = translateEnglish,
+): string {
   return model.local
-    ? "This removes the model from the NPU list. Your exported folder stays on disk."
-    : "This removes the model's NPU files from this device.";
+    ? t("hubCatalogUi.npu.deleteLocalDescription")
+    : t("hubCatalogUi.npu.deleteDescription");
 }
 
 /** Rehashing kept files before a resume, or Lemonade registering the files after the download. */
@@ -214,11 +254,14 @@ export function npuDownloadLabel(
   percent: number | null | undefined,
   reconnecting = false,
   phase?: NpuDownloadPhase,
+  t: Translator = translateEnglish,
 ): string {
   const done = percent == null ? "" : ` ${Math.round(percent)}%`;
-  if (reconnecting) return `Reconnecting${done}`;
-  if (phase === "finishing") return "Finishing";
-  return phase === "verifying" ? `Verifying${done}` : `Downloading${done}`;
+  if (reconnecting) return t("hubCatalogUi.npu.reconnecting", { percent: done });
+  if (phase === "finishing") return t("hubCatalogUi.npu.finishing");
+  return phase === "verifying"
+    ? t("hubCatalogUi.npu.verifying", { percent: done })
+    : t("hubCatalogUi.npu.downloading", { percent: done });
 }
 
 export interface NpuDownloadEvent {

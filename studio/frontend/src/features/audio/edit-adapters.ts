@@ -16,26 +16,39 @@ import {
   diffWords,
 } from "./edit-diff";
 import type { AudioModelContext } from "./tools/types";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 
 export const FIRERED_MAX_CHANGES = 5;
 /** The route's limit on one FireRedAudio instruction. */
 const FIRERED_INSTRUCTION_MAX_CHARS = 300;
 
-export const EDIT_TOO_LONG = `Keep the transcript under ${EDIT_DIFF_MAX_WORDS} words.`;
-export const FIRERED_TOO_MANY_CHANGES = `FireRedAudio applies at most ${FIRERED_MAX_CHANGES} changes. Make fewer changes, or use DotTTS Edit.`;
-export const FIRERED_INSERT_AT_END =
-  "FireRedAudio can only insert before another word. Move the new words, or use DotTTS Edit.";
-export const FIRERED_CHANGE_TOO_LONG =
-  "Make each change shorter for FireRedAudio, or use DotTTS Edit.";
-export const DOTS_BAD_CHARACTERS =
-  "Remove quotes and angle brackets from the changed words for DotTTS Edit.";
-export const DOTS_ANGLE_BRACKETS =
-  "Remove angle brackets from the transcript for DotTTS Edit.";
+export const EDIT_TOO_LONG = translateEnglish("audioPage.editAdapter.transcriptTooLong", {
+  count: EDIT_DIFF_MAX_WORDS,
+});
+export const FIRERED_TOO_MANY_CHANGES = translateEnglish(
+  "audioPage.editAdapter.tooManyChanges",
+  { count: FIRERED_MAX_CHANGES },
+);
+export const FIRERED_INSERT_AT_END = translateEnglish(
+  "audioPage.editAdapter.insertBeforeWord",
+);
+export const FIRERED_CHANGE_TOO_LONG = translateEnglish(
+  "audioPage.editAdapter.changeTooLong",
+);
+export const DOTS_BAD_CHARACTERS = translateEnglish(
+  "audioPage.editAdapter.badChangedWords",
+);
+export const DOTS_ANGLE_BRACKETS = translateEnglish(
+  "audioPage.editAdapter.badTranscriptCharacters",
+);
 /** Mirrors `AudioRunEdit.markup` (max_length = 8000) so the cap is a hint here, not a 422. */
 export const DOTS_MARKUP_MAX_CHARS = 8000;
-export const DOTS_MARKUP_TOO_LONG =
-  "Make fewer changes at once for DotTTS Edit, or shorten the transcript.";
-export const DELIVERY_NEEDS_FIRERED = "Delivery changes need FireRedAudio.";
+export const DOTS_MARKUP_TOO_LONG = translateEnglish(
+  "audioPage.editAdapter.markupTooLong",
+);
+export const DELIVERY_NEEDS_FIRERED = translateEnglish(
+  "audioPage.editAdapter.deliveryNeedsFireRed",
+);
 
 export type EditMode = "words" | "delivery";
 
@@ -66,9 +79,13 @@ export interface EditAdapter {
     speed: readonly [number, number, number];
     pitchSteps: readonly [number, number];
   } | null;
-  howItEdits: (changes: number) => string;
+  howItEdits: (changes: number, t?: Translator) => string;
   /** Zero changes is not an error here: editBlocker reports it with its own action. */
-  validateWords: (original: string, edited: string) => string | null;
+  validateWords: (
+    original: string,
+    edited: string,
+    t?: Translator,
+  ) => string | null;
   buildEdit: (
     input: Pick<EditRunInput, "transcript" | "edited" | "mode" | "delivery">,
   ) => AudioRunEditPart;
@@ -146,9 +163,6 @@ const STRUCTURAL_CLAIMS = [
   "instruction",
 ] as const;
 
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
-
 export const EDIT_ADAPTERS: Readonly<Record<string, EditAdapter>> = {
   dots_tts: {
     family: "dots_tts",
@@ -157,23 +171,26 @@ export const EDIT_ADAPTERS: Readonly<Record<string, EditAdapter>> = {
     claims: STRUCTURAL_CLAIMS,
     maxChanges: null,
     delivery: null,
-    howItEdits: (changes) =>
+    howItEdits: (changes, t = translateEnglish) =>
       changes > 1
-        ? `Redoes the ${plural(changes, "changed word group")} in one pass and keeps the rest of the recording.`
-        : "Redoes only the changed words in one pass and keeps the rest of the recording.",
-    validateWords: (original, edited) => {
+        ? t("audioPage.editAdapter.redoesChangedGroups", { count: changes })
+        : t("audioPage.editAdapter.redoesChangedWords"),
+    validateWords: (original, edited, t = translateEnglish) => {
       const changes = changesBetween(original, edited);
-      if (changes === null) return EDIT_TOO_LONG;
+      if (changes === null)
+        return t("audioPage.editAdapter.transcriptTooLong", {
+          count: EDIT_DIFF_MAX_WORDS,
+        });
       if (
         changes.some((change) =>
           [...change.old, ...change.new].some((word) => /["<>]/.test(word)),
         )
       )
-        return DOTS_BAD_CHARACTERS;
+        return t("audioPage.editAdapter.badChangedWords");
       if (/[<>]/.test(original) || /[<>]/.test(edited))
-        return DOTS_ANGLE_BRACKETS;
+        return t("audioPage.editAdapter.badTranscriptCharacters");
       if ((markupFor(original, edited)?.length ?? 0) > DOTS_MARKUP_MAX_CHARS)
-        return DOTS_MARKUP_TOO_LONG;
+        return t("audioPage.editAdapter.markupTooLong");
       return null;
     },
     buildEdit: ({ transcript, edited }) => {
@@ -189,10 +206,14 @@ export const EDIT_ADAPTERS: Readonly<Record<string, EditAdapter>> = {
     claims: STRUCTURAL_CLAIMS,
     maxChanges: null,
     delivery: null,
-    howItEdits: () =>
-      "Speaks the whole edited sentence again in the recording's voice, in one pass.",
-    validateWords: (original, edited) =>
-      changesBetween(original, edited) === null ? EDIT_TOO_LONG : null,
+    howItEdits: (_changes, t = translateEnglish) =>
+      t("audioPage.editAdapter.repeatsEditedSentence"),
+    validateWords: (original, edited, t = translateEnglish) =>
+      changesBetween(original, edited) === null
+        ? t("audioPage.editAdapter.transcriptTooLong", {
+            count: EDIT_DIFF_MAX_WORDS,
+          })
+        : null,
     // Vevo2 reads the edited `text` itself.
     buildEdit: () => ({ mode: "words" }),
   },
@@ -203,22 +224,29 @@ export const EDIT_ADAPTERS: Readonly<Record<string, EditAdapter>> = {
     claims: ["template_name", "instruction"],
     maxChanges: FIRERED_MAX_CHANGES,
     delivery: { speed: [0.5, 2, 0.1], pitchSteps: [1, 6] },
-    howItEdits: (changes) =>
+    howItEdits: (changes, t = translateEnglish) =>
       changes > 1
-        ? `Applies ${plural(changes, "change")}, one pass each, every pass editing the last one's result.`
-        : "Applies each change in its own pass, every pass editing the last one's result.",
-    validateWords: (original, edited) => {
+        ? t("audioPage.editAdapter.appliesChanges", { count: changes })
+        : t("audioPage.editAdapter.appliesChange"),
+    validateWords: (original, edited, t = translateEnglish) => {
       const changes = changesBetween(original, edited);
-      if (changes === null) return EDIT_TOO_LONG;
-      if (changes.length > FIRERED_MAX_CHANGES) return FIRERED_TOO_MANY_CHANGES;
+      if (changes === null)
+        return t("audioPage.editAdapter.transcriptTooLong", {
+          count: EDIT_DIFF_MAX_WORDS,
+        });
+      if (changes.length > FIRERED_MAX_CHANGES)
+        return t("audioPage.editAdapter.tooManyChanges", {
+          count: FIRERED_MAX_CHANGES,
+        });
       const lines = changes.map(fireredInstruction);
-      if (lines.some((line) => line === null)) return FIRERED_INSERT_AT_END;
+      if (lines.some((line) => line === null))
+        return t("audioPage.editAdapter.insertBeforeWord");
       if (
         lines.some(
           (line) => (line?.length ?? 0) > FIRERED_INSTRUCTION_MAX_CHARS,
         )
       )
-        return FIRERED_CHANGE_TOO_LONG;
+        return t("audioPage.editAdapter.changeTooLong");
       return null;
     },
     buildEdit: ({ transcript, edited, mode, delivery }) => {

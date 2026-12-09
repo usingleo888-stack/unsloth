@@ -313,8 +313,9 @@ export function useSpeechGeneration({
         { text: prompt },
         toolContext,
         audioOptionSpecs,
+        t,
       ),
-    [toolPanels, toolValues, prompt, toolContext, audioOptionSpecs],
+    [toolPanels, toolValues, prompt, toolContext, audioOptionSpecs, t],
   );
   const claimedOptions = useMemo(
     () => claimedOptionNames(toolPanels),

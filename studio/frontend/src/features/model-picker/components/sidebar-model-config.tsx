@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { memo, useMemo } from "react";
+import { useT } from "@/i18n";
 import { modelConfigInstanceKey } from "../model-config/config-signature";
 import {
   modelConfigTarget,
@@ -79,6 +80,7 @@ export const SidebarFailedLoadConfig = memo(function SidebarFailedLoadConfig({
   meta,
   onLoad,
 }: SidebarFailedLoadConfigProps) {
+  const t = useT();
   const target = useMemo(() => {
     const keyed = settingsKeyedPick(id, meta);
     return modelConfigTarget(keyed.id, keyed.meta, displayName);
@@ -99,7 +101,7 @@ export const SidebarFailedLoadConfig = memo(function SidebarFailedLoadConfig({
           {target.displayName}
         </p>
         <p className="mt-0.5 text-ui-11 text-muted-foreground">
-          Last load failed. Adjust its settings below and load again.
+          {t("chatRunSettings.modelConfig.lastLoadFailed")}
         </p>
       </div>
       <ModelConfigPage

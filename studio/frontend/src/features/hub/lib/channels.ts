@@ -9,6 +9,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import type { ModelFormatFilter } from "../types";
+import type { TranslationKey } from "@/i18n";
 
 export type ChannelId =
   | "unsloth-trending"
@@ -17,9 +18,9 @@ export type ChannelId =
 
 export interface ChannelPreset {
   id: ChannelId;
-  label: string;
+  labelKey: TranslationKey;
   icon: IconSvgElement;
-  hint: string;
+  hintKey: TranslationKey;
   owner?: string;
   tags?: readonly string[];
   query?: string;
@@ -32,9 +33,9 @@ export interface ChannelPreset {
 export const CHANNEL_PRESETS: readonly ChannelPreset[] = [
   {
     id: "unsloth-trending",
-    label: "Unsloth Trending",
+    labelKey: "hubCatalogUi.channels.labelTrending",
     icon: SparklesIcon,
-    hint: "Most trending models published by Unsloth.",
+    hintKey: "hubCatalogUi.channels.hintTrending",
     owner: "unsloth",
     tags: ["gguf"],
     format: "recommended",
@@ -42,9 +43,9 @@ export const CHANNEL_PRESETS: readonly ChannelPreset[] = [
   },
   {
     id: "unsloth-latest",
-    label: "Latest Unsloth",
+    labelKey: "hubCatalogUi.channels.labelLatest",
     icon: NewReleasesIcon,
-    hint: "Freshly released models from the Unsloth channel.",
+    hintKey: "hubCatalogUi.channels.hintLatest",
     owner: "unsloth",
     format: "all",
     // Trending weighed against creation date (lib/fresh-ranking.ts).
@@ -52,9 +53,9 @@ export const CHANNEL_PRESETS: readonly ChannelPreset[] = [
   },
   {
     id: "unsloth-safetensors",
-    label: "Fine-tune ready",
+    labelKey: "hubCatalogUi.channels.labelFineTune",
     icon: SlidersHorizontalIcon,
-    hint: "Checkpoints ready to fine-tune.",
+    hintKey: "hubCatalogUi.channels.hintFineTune",
     owner: "unsloth",
     format: "checkpoint",
     sort: "lastModified",
@@ -81,8 +82,11 @@ export const CHANNEL_TO_SECTION: Record<ChannelId, HubSection> = {
   "unsloth-safetensors": "finetune",
 };
 
-export const HUB_SECTION_TITLE: Record<HubSection, string> = {
-  trending: "Trending Now",
-  latest: "Latest Unsloth Models",
-  finetune: "Fine-tune Ready",
+export const HUB_SECTION_TITLE: Record<
+  HubSection,
+  TranslationKey
+> = {
+  trending: "hubCatalogUi.channels.sectionTrending",
+  latest: "hubCatalogUi.channels.sectionLatest",
+  finetune: "hubCatalogUi.channels.sectionFineTune",
 };

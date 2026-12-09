@@ -45,6 +45,7 @@ import {
 } from "./catalog-states";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useUiSpaceScale } from "@/hooks/use-ui-space-scale";
+import { useT } from "@/i18n";
 import {
   CATALOG_COLUMN_GAP_PX,
   InventoryRow,
@@ -72,19 +73,25 @@ export function InventoryWarningRow({
   isDataset: boolean;
   onRetry: () => void;
 }) {
+  const t = useT();
   return (
     <div className="mx-5 mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-ui-12p5 text-muted-foreground">
       <div className="flex items-center justify-between gap-3">
         <span>
-          Some on-device sources couldn't be scanned. Showing available{" "}
-          {isDataset ? "datasets" : "models"}.
+          {t("hubCatalogUi.emptyState.someSourcesUnavailable", {
+            type: t(
+              isDataset
+                ? "hubCatalogUi.modelsHeader.datasets"
+                : "hubCatalogUi.modelsHeader.models",
+            ).toLowerCase(),
+          })}
         </span>
         <button
           type="button"
           className="shrink-0 text-ui-12 font-medium text-foreground transition-colors hover:text-primary"
           onClick={onRetry}
         >
-          Retry
+          {t("hubCatalogUi.emptyState.retry")}
         </button>
       </div>
     </div>
@@ -144,6 +151,7 @@ export function DiscoverList({
   columns: number;
   showFormatDots?: boolean;
 }) {
+  const t = useT();
   const isSplit = view === "split";
   const isMobile = useIsMobile();
   const rowHeight = isSplit
@@ -230,13 +238,21 @@ export function DiscoverList({
             icon={query.trim() ? Search01Icon : CubeIcon}
             title={
               query.trim()
-                ? `No matching ${isDataset ? "datasets" : "models"}`
-                : `No ${isDataset ? "datasets" : "models"} available`
+                ? t(
+                    isDataset
+                      ? "hubCatalogUi.emptyState.noMatchingDatasets"
+                      : "hubCatalogUi.emptyState.noMatchingModels",
+                  )
+                : t(
+                    isDataset
+                      ? "hubCatalogUi.emptyState.noDatasetsAvailable"
+                      : "hubCatalogUi.emptyState.noModelsAvailable",
+                  )
             }
             body={
               query.trim()
-                ? "Try a broader search or remove some filters."
-                : "The current filters are excluding every result."
+                ? t("hubCatalogUi.emptyState.broaderSearch")
+                : t("hubCatalogUi.emptyState.currentFiltersExcludeAll")
             }
           />
         )
@@ -295,6 +311,7 @@ export function DownloadedList({
   onInventoryChange?: () => void;
   showFormatDots?: boolean;
 }) {
+  const t = useT();
   const pinnedIds = usePinnedModelsStore((s) => s.pinned);
   const movePinned = usePinnedModelsStore((s) => s.movePinned);
   const beginPinnedDrag = usePinnedModelsStore((s) => s.beginPinnedDrag);
@@ -418,7 +435,7 @@ export function DownloadedList({
     return (
       <div className="flex min-h-[calc(240px*var(--ui-space-scale,1))] items-center justify-center gap-3 text-ui-13 text-muted-foreground">
         <Spinner className="size-4" />
-        Loading local inventory...
+        {t("hubCatalogUi.emptyState.loadingInventory")}
       </div>
     );
   }
@@ -437,8 +454,10 @@ export function DownloadedList({
       return (
         <EmptyState
           icon={Search01Icon}
-          title="No matching models on device"
-          body="No downloaded or local model matches the selected type filter."
+          title={t("hubCatalogUi.emptyState.noMatchingModelsOnDevice")}
+          body={t(
+            "hubCatalogUi.emptyState.noMatchingModelsOnDeviceDescription",
+          )}
           action={
             onClearFilters && (
               <button
@@ -446,7 +465,7 @@ export function DownloadedList({
                 onClick={onClearFilters}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 text-ui-12 font-medium text-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(4%*var(--contrast-wash-gain,1)),transparent)] dark:hover:bg-[rgb(255_255_255_/_calc(0.05*var(--contrast-wash-gain,1)))]"
               >
-                Show all types
+                {t("hubCatalogUi.emptyState.showAllTypes")}
               </button>
             )
           }
@@ -456,13 +475,21 @@ export function DownloadedList({
     return (
       <EmptyState
         icon={query.trim() ? Search01Icon : Download01Icon}
-        title={query.trim() ? "No matches on device" : "Nothing on device yet"}
+        title={
+          query.trim()
+            ? t("hubCatalogUi.emptyState.noMatchesOnDevice")
+            : t("hubCatalogUi.emptyState.nothingOnDeviceYet")
+        }
         body={
           query.trim()
-            ? `Clear the search or try a different query. No cached or local ${isDataset ? "dataset" : "model"} matches it.`
+            ? t(
+                isDataset
+                  ? "hubCatalogUi.emptyState.clearSearchDataset"
+                  : "hubCatalogUi.emptyState.clearSearchModel",
+              )
             : isDataset
-              ? "Downloaded datasets, recipe outputs, and uploaded files will appear here."
-              : "Downloaded repositories and indexed local folders will appear here."
+              ? t("hubCatalogUi.emptyState.downloadedDatasets")
+              : t("hubCatalogUi.emptyState.downloadedModels")
         }
       />
     );
@@ -478,7 +505,7 @@ export function DownloadedList({
               strokeWidth={1.75}
               className="size-3.5"
             />
-            Pinned
+            {t("hubCatalogUi.modelsTable.pinned")}
           </div>
           {/* Pinned rows are few, so render them as a plain grid matching the
               virtualized list's lane count and row spacing. */}

@@ -3,7 +3,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { getLocale } from "@/i18n";
+import { getLocale, translate, useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { useAui } from "@assistant-ui/react";
 import { YoutubeIcon } from "@hugeicons/core-free-icons";
@@ -44,15 +44,21 @@ function transcriptFileName(transcript: YoutubeTranscript): string {
 
 function transcriptFileText(transcript: YoutubeTranscript): string {
   const header = [
-    transcript.title ? `Title: ${transcript.title}` : null,
-    transcript.author ? `Channel: ${transcript.author}` : null,
-    transcript.lengthSeconds > 0
-      ? `Duration: ${formatDuration(transcript.lengthSeconds)}`
+    transcript.title
+      ? `${translate("chatUi.youtubeTranscript.titleLabel")}: ${transcript.title}`
       : null,
-    `URL: ${transcript.url}`,
-    transcript.language ? `Captions: ${transcript.language}` : null,
+    transcript.author
+      ? `${translate("chatUi.youtubeTranscript.channelLabel")}: ${transcript.author}`
+      : null,
+    transcript.lengthSeconds > 0
+      ? `${translate("chatUi.youtubeTranscript.durationLabel")}: ${formatDuration(transcript.lengthSeconds)}`
+      : null,
+    `${translate("chatUi.youtubeTranscript.urlLabel")}: ${transcript.url}`,
+    transcript.language
+      ? `${translate("chatUi.youtubeTranscript.captionsLabel")}: ${transcript.language}`
+      : null,
     transcript.truncated
-      ? "Note: this transcript was truncated and stops before the video ends."
+      ? translate("chatUi.youtubeTranscript.truncatedNote")
       : null,
   ].filter((line): line is string => line !== null);
   return `${header.join("\n")}\n\n${transcript.text}\n`;
@@ -75,6 +81,7 @@ export function YoutubeTranscriptPrompt({
   onClose: () => void;
 }) {
   const aui = useAui();
+  const t = useT();
   const [fetching, setFetching] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -109,16 +116,19 @@ export function YoutubeTranscriptPrompt({
     } catch (error) {
       if (controller.signal.aborted) return;
       setFetching(false);
-      toast.error("Could not attach the transcript", {
-        description: error instanceof Error ? error.message : "Unknown error",
+      toast.error(t("chatUi.youtubeTranscript.attachFailed"), {
+        description:
+          error instanceof Error
+            ? error.message
+            : t("chatUi.youtubeTranscript.unknownError"),
       });
     }
-  }, [aui, fetching, onClose, url]);
+  }, [aui, fetching, onClose, url, t]);
 
   return (
     <div
       className="relative z-0 mx-7 mb-[calc(-8px*var(--ui-space-scale,1))] rounded-t-xl rounded-b-none border border-border/45 bg-background/90 px-5 py-2 text-muted-foreground shadow-none backdrop-blur-md dark:bg-card/85"
-      aria-label="Attach YouTube transcript"
+      aria-label={t("chatUi.youtubeTranscript.attachAriaLabel")}
     >
       <div className="grid h-10 grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -129,8 +139,8 @@ export function YoutubeTranscriptPrompt({
           />
           <div className="truncate text-sm">
             {fetching
-              ? "Fetching the transcript…"
-              : "Attach this video's transcript?"}
+              ? t("chatUi.youtubeTranscript.fetching")
+              : t("chatUi.youtubeTranscript.confirm")}
           </div>
         </div>
         {fetching ? (
@@ -144,7 +154,7 @@ export function YoutubeTranscriptPrompt({
               className="h-7 px-2 text-xs text-muted-foreground"
               onClick={onClose}
             >
-              Dismiss
+              {t("chatUi.youtubeTranscript.dismiss")}
             </Button>
             <Button
               type="button"
@@ -152,7 +162,7 @@ export function YoutubeTranscriptPrompt({
               className="text-xs"
               onClick={() => void attach()}
             >
-              Attach transcript
+              {t("chatUi.youtubeTranscript.attach")}
             </Button>
           </div>
         )}

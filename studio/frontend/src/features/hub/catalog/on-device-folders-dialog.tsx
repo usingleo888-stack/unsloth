@@ -55,6 +55,7 @@ import {
 import { FolderAddIcon, FolderExportIcon, FolderOpenIcon, FolderSearchIcon } from "@/lib/folder-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useT } from "@/i18n";
 import { setDownloadDir, useDownloadDir } from "../download-manager";
 
 type Pending = "add" | `remove:${number}` | `recursive:${number}` | null;
@@ -63,14 +64,19 @@ function formatError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function formatFreeSpace(bytes: number | null): string | null {
+function formatFreeSpace(
+  bytes: number | null,
+  t: ReturnType<typeof useT>,
+): string | null {
   if (bytes === null || !Number.isFinite(bytes)) return null;
-  return `${formatBytes(bytes)} free`;
+  return t("hubCatalogUi.folders.freeSpace", { size: formatBytes(bytes) });
 }
 
-function modelCountLabel(count: number): string {
-  if (count === 0) return "No models found";
-  return count === 1 ? "1 model" : `${count} models`;
+function modelCountLabel(count: number, t: ReturnType<typeof useT>): string {
+  if (count === 0) return t("hubCatalogUi.folders.noModelsCount");
+  return t(count === 1
+    ? "hubCatalogUi.folders.oneModel"
+    : "hubCatalogUi.folders.manyModels", { count });
 }
 
 export function OnDeviceFoldersDialog({
@@ -83,6 +89,7 @@ export function OnDeviceFoldersDialog({
   /** For lists outside the shared inventory (the Images LoRA list); the inventory itself refreshes on its own. */
   onInventoryChange?: () => void;
 }) {
+  const t = useT();
   const isOwner = useIsAccountOwner();
   const { folders, loaded, loading, error: listError } = useScanFolders(open);
   const { localModels } = useDeviceInventorySources(["localModels"], {
@@ -154,17 +161,17 @@ export function OnDeviceFoldersDialog({
     try {
       const settings = await updateHuggingFaceCacheSettings(nextPath);
       setDownloadCache(settings);
-      toast.success("Models folder updated", {
+      toast.success(t("hubCatalogUi.folders.modelsFolderUpdated"), {
         description: settings.cacheHome,
       });
     } catch (err) {
-      toast.error("Couldn't change the Models folder", {
+      toast.error(t("hubCatalogUi.folders.changeModelsFolderFailed"), {
         description: formatError(err),
       });
     } finally {
       setDownloadSaving(false);
     }
-  }, []);
+  }, [t]);
 
   const changeDownloadLocation = useCallback(async () => {
     if (!isTauri) {
@@ -175,11 +182,11 @@ export function OnDeviceFoldersDialog({
       const picked = await pickHuggingFaceCacheDir();
       if (picked) await saveDownloadLocation(picked);
     } catch (err) {
-      toast.error("Couldn't open the folder picker", {
+      toast.error(t("hubCatalogUi.folders.openFolderPickerFailed"), {
         description: formatError(err),
       });
     }
-  }, [saveDownloadLocation]);
+  }, [saveDownloadLocation, t]);
 
   const handleAdd = useCallback(
     async (rawPath: string, source: "input" | "browse") => {
@@ -191,24 +198,28 @@ export function OnDeviceFoldersDialog({
         const { folder, alreadyAdded } = await addScanFolderToStore(nextPath);
         setPath("");
         if (alreadyAdded) {
-          toast.info("Already in your folders", {
+          toast.info(t("hubCatalogUi.folders.alreadyInFolders"), {
             description: folderDisplayName(folder.path),
           });
           return;
         }
-        toast.success("Folder added", {
+        toast.success(t("hubCatalogUi.folders.folderAdded"), {
           description: folderDisplayName(folder.path),
         });
         onInventoryChange?.();
       } catch (err) {
         const message = formatError(err);
         if (source === "input") setInputError(message);
-        else toast.error("Couldn't add folder", { description: message });
+        else {
+          toast.error(t("hubCatalogUi.folders.addFolderFailed"), {
+            description: message,
+          });
+        }
       } finally {
         setPending(null);
       }
     },
-    [onInventoryChange, pending],
+    [onInventoryChange, pending, t],
   );
 
   const browseLocations = useCallback(async () => {
@@ -217,19 +228,21 @@ export function OnDeviceFoldersDialog({
       if (picked === undefined) setBrowserOpen(true);
       else if (picked) await handleAdd(picked, "browse");
     } catch (err) {
-      toast.error("Couldn't open the folder picker", {
+      toast.error(t("hubCatalogUi.folders.openFolderPickerFailed"), {
         description: formatError(err),
       });
     }
-  }, [handleAdd, isOwner]);
+  }, [handleAdd, isOwner, t]);
 
   const handleOpen = useCallback(async (folder: ScanFolderInfo) => {
     try {
       await openModelsDir(folder.path);
     } catch (err) {
-      toast.error("Couldn't open folder", { description: formatError(err) });
+      toast.error(t("hubCatalogUi.folders.openFolderFailed"), {
+        description: formatError(err),
+      });
     }
-  }, []);
+  }, [t]);
 
   const handleRecursive = useCallback(
     async (folder: ScanFolderInfo, recursive: boolean) => {
@@ -239,14 +252,14 @@ export function OnDeviceFoldersDialog({
         await setScanFolderRecursive(folder, recursive);
         onInventoryChange?.();
       } catch (err) {
-        toast.error("Couldn't change the folder", {
+        toast.error(t("hubCatalogUi.folders.changeFolderFailed"), {
           description: formatError(err),
         });
       } finally {
         setPending(null);
       }
     },
-    [onInventoryChange, pending],
+    [onInventoryChange, pending, t],
   );
 
   const handleRemove = useCallback(
@@ -257,15 +270,15 @@ export function OnDeviceFoldersDialog({
         await removeScanFolderFromStore(folder.id);
         onInventoryChange?.();
         // Removing only stops the scan, so an undo is safer than a confirm step.
-        toast.success("Folder removed", {
+        toast.success(t("hubCatalogUi.folders.folderRemoved"), {
           description: folderDisplayName(folder.path),
           action: {
-            label: "Undo",
+            label: t("chatPicker.undo"),
             onClick: () => {
               addScanFolderToStore(folder.path, Boolean(folder.recursive))
                 .then(() => onInventoryChange?.())
                 .catch((err) =>
-                  toast.error("Couldn't restore folder", {
+                  toast.error(t("hubCatalogUi.folders.restoreFolderFailed"), {
                     description: formatError(err),
                   }),
                 );
@@ -273,17 +286,17 @@ export function OnDeviceFoldersDialog({
           },
         });
       } catch (err) {
-        toast.error("Couldn't remove folder", {
+        toast.error(t("hubCatalogUi.folders.removeFolderFailed"), {
           description: formatError(err),
         });
       } finally {
         setPending(null);
       }
     },
-    [onInventoryChange, pending],
+    [onInventoryChange, pending, t],
   );
 
-  const freeSpace = formatFreeSpace(downloadCache?.freeBytes ?? null);
+  const freeSpace = formatFreeSpace(downloadCache?.freeBytes ?? null, t);
 
   return (
     <>
@@ -293,10 +306,11 @@ export function OnDeviceFoldersDialog({
           overlayClassName="bg-black/20 backdrop-blur-none"
         >
           <DialogHeader className="shrink-0 border-b border-border/60 px-5 py-4">
-            <DialogTitle className="text-ui-15">Model folders</DialogTitle>
+            <DialogTitle className="text-ui-15">
+              {t("hubCatalogUi.folders.title")}
+            </DialogTitle>
             <DialogDescription className="text-ui-12 text-muted-foreground">
-              Unsloth lists models from your Models folder and from any custom
-              folders you add. Nothing is moved or copied.
+              {t("hubCatalogUi.folders.description")}
             </DialogDescription>
           </DialogHeader>
 
@@ -314,19 +328,21 @@ export function OnDeviceFoldersDialog({
                   strokeWidth={1.75}
                   className="size-3.5 text-muted-foreground"
                 />
-                Models folder
+                {t("hubCatalogUi.folders.modelsFolder")}
                 <span className="font-normal text-muted-foreground">
-                  New downloads are saved here
+                  {t("hubCatalogUi.folders.newDownloadsSavedHere")}
                 </span>
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <Input
                   readOnly={true}
-                  aria-label="Models folder"
+                  aria-label={t("hubCatalogUi.folders.modelsFolder")}
                   value={
                     downloadCache?.cacheHome ??
-                    (downloadCacheLoaded ? "Unavailable" : "Loading...")
+                    (downloadCacheLoaded
+                      ? t("hubCatalogUi.folders.unavailable")
+                      : t("hubCatalogUi.folders.loading"))
                   }
                   title={downloadCache?.cacheHome}
                   className="field-soft h-control min-w-0 flex-1 rounded-full px-3 font-mono text-ui-12"
@@ -349,7 +365,7 @@ export function OnDeviceFoldersDialog({
                         className="size-3.5"
                       />
                     )}
-                    Change
+                    {t("hubCatalogUi.folders.change")}
                   </Button>
                   {downloadCache?.isCustom &&
                   downloadCache.source !== "environment" ? (
@@ -361,7 +377,7 @@ export function OnDeviceFoldersDialog({
                       disabled={downloadSaving}
                       className="h-9 rounded-full px-3 text-ui-12p5 text-muted-foreground"
                     >
-                      Use default
+                      {t("hubCatalogUi.folders.useDefault")}
                     </Button>
                   ) : null}
                 </div>
@@ -369,11 +385,11 @@ export function OnDeviceFoldersDialog({
 
               <p className="mt-2 text-ui-10p5 text-muted-foreground">
                 {downloadCache?.source === "environment"
-                  ? `Set by the ${
-                      downloadCache.environmentVariable ?? "HF_HOME"
-                    } environment variable. Unset it to choose a folder here.`
+                  ? t("hubCatalogUi.folders.environmentPath", {
+                      variable: downloadCache.environmentVariable ?? "HF_HOME",
+                    })
                   : [
-                      "Models you already downloaded stay where they are.",
+                      t("hubCatalogUi.folders.existingModelsStay"),
                       freeSpace,
                     ]
                       .filter(Boolean)
@@ -381,20 +397,15 @@ export function OnDeviceFoldersDialog({
               </p>
               {isOwner && browserDownloadDir ? (
                 <p className="mt-1.5 text-ui-10p5 text-muted-foreground">
-                  Downloads from this browser go to{" "}
-                  <span
-                    className="font-mono text-foreground"
-                    title={browserDownloadDir}
-                  >
-                    {folderDisplayName(browserDownloadDir)}
-                  </span>{" "}
-                  instead (Download to menu).{" "}
+                  {t("hubCatalogUi.folders.browserDownloadsGoTo", {
+                    path: folderDisplayName(browserDownloadDir),
+                  })}{" "}
                   <button
                     type="button"
                     onClick={() => setDownloadDir(null)}
                     className="font-medium text-foreground underline-offset-2 hover:underline"
                   >
-                    Use the Models folder
+                    {t("hubCatalogUi.folders.useModelsFolder")}
                   </button>
                 </p>
               ) : null}
@@ -410,7 +421,7 @@ export function OnDeviceFoldersDialog({
                     id="custom-folders-heading"
                     className="text-ui-12 font-medium text-foreground"
                   >
-                    Custom folders
+                    {t("hubCatalogUi.folders.customFolders")}
                   </span>
                   {loaded && folders.length > 0 ? (
                     <span className="text-ui-11 text-muted-foreground">
@@ -421,7 +432,7 @@ export function OnDeviceFoldersDialog({
                     <TooltipTrigger asChild={true}>
                       <button
                         type="button"
-                        aria-label="What can a custom folder hold?"
+                        aria-label={t("hubCatalogUi.folders.customFolderHelpLabel")}
                         className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <HugeiconsIcon
@@ -435,10 +446,7 @@ export function OnDeviceFoldersDialog({
                       side="bottom"
                       className="tooltip-compact max-w-xs"
                     >
-                      GGUF files, Hugging Face model folders or caches, LM
-                      Studio and Ollama libraries, LoRA adapters, and ComfyUI
-                      installs (diffusion_models, unet, checkpoints and
-                      extra_model_paths.yaml).
+                      {t("hubCatalogUi.folders.customFolderHelp")}
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -446,7 +454,7 @@ export function OnDeviceFoldersDialog({
                   <TooltipTrigger asChild={true}>
                     <button
                       type="button"
-                      aria-label="Refresh folders"
+                      aria-label={t("hubCatalogUi.folders.refreshFolders")}
                       onClick={() =>
                         void refreshScanFolders().catch(() => undefined)
                       }
@@ -461,7 +469,7 @@ export function OnDeviceFoldersDialog({
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="tooltip-compact">
-                    Refresh
+                    {t("hubCatalogUi.folders.refresh")}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -480,12 +488,12 @@ export function OnDeviceFoldersDialog({
                       setPath(event.target.value);
                       if (inputError) setInputError(null);
                     }}
-                    aria-label="Folder path"
+                    aria-label={t("hubCatalogUi.folders.folderPath")}
                     aria-invalid={inputError ? true : undefined}
                     aria-describedby={
                       inputError ? "custom-folder-error" : undefined
                     }
-                    placeholder="Paste a folder path"
+                    placeholder={t("hubCatalogUi.folders.pasteFolderPath")}
                     spellCheck={false}
                     autoComplete="off"
                     className="field-soft h-control min-w-0 flex-1 rounded-full px-3 font-mono text-ui-12 placeholder:font-sans"
@@ -504,7 +512,7 @@ export function OnDeviceFoldersDialog({
                         data-icon="inline-start"
                         className="size-3.5"
                       />
-                      Browse...
+                      {t("hubCatalogUi.folders.browse")}
                     </Button>
                     <Button
                       type="submit"
@@ -521,7 +529,7 @@ export function OnDeviceFoldersDialog({
                           className="size-3.5"
                         />
                       )}
-                      Add
+                      {t("hubCatalogUi.folders.add")}
                     </Button>
                   </div>
                 </form>
@@ -540,7 +548,7 @@ export function OnDeviceFoldersDialog({
                 {!loaded && loading ? (
                   <div className="flex h-24 items-center justify-center gap-2 text-ui-12 text-muted-foreground">
                     <Spinner className="size-3.5" />
-                    Loading folders...
+                    {t("hubCatalogUi.folders.loadingFolders")}
                   </div>
                 ) : !loaded && listError ? (
                   <div className="flex h-24 items-center justify-center px-4 text-center text-ui-12 text-destructive">
@@ -554,11 +562,10 @@ export function OnDeviceFoldersDialog({
                       className="size-5 text-muted-foreground/60"
                     />
                     <p className="text-ui-12 font-medium text-foreground">
-                      No custom folders yet
+                      {t("hubCatalogUi.folders.noCustomFolders")}
                     </p>
                     <p className="max-w-sm text-ui-11 text-muted-foreground">
-                      Add a folder where you keep models, such as an LM Studio,
-                      Ollama or ComfyUI folder, or an external drive.
+                      {t("hubCatalogUi.folders.noCustomFoldersDescription")}
                     </p>
                   </div>
                 ) : (
@@ -593,8 +600,8 @@ export function OnDeviceFoldersDialog({
         onOpenChange={setDownloadBrowserOpen}
         onSelect={(selectedPath) => void saveDownloadLocation(selectedPath)}
         initialPath={downloadCache?.cacheHome}
-        title="Choose the Models folder"
-        confirmLabel="Use for new downloads"
+        title={t("hubCatalogUi.folders.chooseModelsFolder")}
+        confirmLabel={t("hubCatalogUi.folders.useForNewDownloads")}
         showModelHints={false}
       />
     </>
@@ -616,8 +623,9 @@ function FolderRow({
   onRecursive: (folder: ScanFolderInfo, recursive: boolean) => void;
   onRemove: (folder: ScanFolderInfo) => void;
 }) {
+  const t = useT();
   const name = folderDisplayName(folder.path);
-  const problem = scanFolderStatusCopy(folder.status);
+  const problem = scanFolderStatusCopy(folder.status, t);
   const removing = pending === `remove:${folder.id}`;
   const toggling = pending === `recursive:${folder.id}`;
   const switchId = `scan-folder-recursive-${folder.id}`;
@@ -640,7 +648,7 @@ function FolderRow({
           </p>
           {modelCount !== null && !problem ? (
             <span className="shrink-0 text-ui-10p5 text-muted-foreground">
-              {modelCountLabel(modelCount)}
+              {modelCountLabel(modelCount, t)}
             </span>
           ) : null}
         </div>
@@ -666,7 +674,9 @@ function FolderRow({
               htmlFor={switchId}
               className="flex cursor-pointer items-center gap-1.5 rounded-full px-1.5 py-1 text-ui-11 text-muted-foreground"
             >
-              <span className="hidden sm:inline">Sub-folders</span>
+              <span className="hidden sm:inline">
+                {t("hubCatalogUi.folders.subFolders")}
+              </span>
               {toggling ? (
                 <Spinner className="size-3.5" />
               ) : (
@@ -676,13 +686,13 @@ function FolderRow({
                   checked={Boolean(folder.recursive)}
                   onCheckedChange={(checked) => onRecursive(folder, checked)}
                   disabled={pending !== null}
-                  aria-label={`Also scan sub-folders of ${name}`}
+                  aria-label={t("hubCatalogUi.folders.scanSubFoldersOf", { name })}
                 />
               )}
             </label>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="tooltip-compact">
-            Also scan sub-folders
+            {t("hubCatalogUi.folders.alsoScanSubFolders")}
           </TooltipContent>
         </Tooltip>
         {isTauri ? (
@@ -690,7 +700,7 @@ function FolderRow({
             <TooltipTrigger asChild={true}>
               <button
                 type="button"
-                aria-label={`Open ${name} in file manager`}
+                aria-label={t("hubCatalogUi.folders.openFolderInFileManager", { name })}
                 onClick={() => onOpen(folder)}
                 className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
@@ -702,7 +712,7 @@ function FolderRow({
               </button>
             </TooltipTrigger>
             <TooltipContent side="left" className="tooltip-compact">
-              Open in file manager
+              {t("hubCatalogUi.folders.openInFileManager")}
             </TooltipContent>
           </Tooltip>
         ) : null}
@@ -710,7 +720,7 @@ function FolderRow({
           <TooltipTrigger asChild={true}>
             <button
               type="button"
-              aria-label={`Remove ${name}`}
+              aria-label={t("hubCatalogUi.folders.removeFolder", { name })}
               onClick={() => onRemove(folder)}
               disabled={pending !== null}
               className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"

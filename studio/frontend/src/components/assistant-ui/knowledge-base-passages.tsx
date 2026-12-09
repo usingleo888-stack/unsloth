@@ -6,6 +6,7 @@
 import { attachmentFileKind } from "@/features/chat";
 import { RagDocumentTrigger } from "@/features/rag";
 import { FileGlyph } from "@/lib/file-icon";
+import { useT } from "@/i18n";
 import { useMemo, useState } from "react";
 import {
   type Citation,
@@ -28,6 +29,7 @@ function PassageItem({
   /** Off when the search drew on one document: its chip already names it. */
   showFilename: boolean;
 }) {
+  const t = useT();
   const { citation, number } = passage;
   const text = passageDisplayText(citation.text, citation.filename);
   const clampable = passageNeedsClamp(text);
@@ -44,7 +46,7 @@ function PassageItem({
       <div className="flex min-w-0 items-center gap-2 text-xs">
         <span
           className="shrink-0 tabular-nums"
-          title="Its number in the search result the model was given"
+          title={t("assistantUi.knowledgePassages.numberTitle")}
         >
           #{number}
         </span>
@@ -66,7 +68,9 @@ function PassageItem({
               type="button"
               className="shrink-0 underline-offset-2 hover:text-foreground hover:underline"
             >
-              {location ? `Open at ${location}` : "Open document"}
+              {location
+                ? t("assistantUi.knowledgePassages.openAt", { location })
+                : t("assistantUi.knowledgePassages.openDocument")}
             </button>
           </RagDocumentTrigger>
         ) : location ? (
@@ -87,7 +91,9 @@ function PassageItem({
           onClick={() => setExpanded((v) => !v)}
           className="self-start text-xs underline-offset-2 hover:text-foreground hover:underline"
         >
-          {expanded ? "Show less" : "Show more"}
+          {expanded
+            ? t("assistantUi.knowledgePassages.showLess")
+            : t("assistantUi.knowledgePassages.showMore")}
         </button>
       ) : null}
     </li>
@@ -99,6 +105,7 @@ export function KnowledgeBasePassages({
 }: {
   citations: readonly Citation[];
 }) {
+  const t = useT();
   const total = useMemo(() => citations.filter(isPassage).length, [citations]);
   const [showAll, setShowAll] = useState(false);
   const shown = useMemo(
@@ -132,8 +139,11 @@ export function KnowledgeBasePassages({
           onClick={() => setShowAll(true)}
           className="self-start text-xs underline-offset-2 hover:text-foreground hover:underline"
         >
-          Show {total - shownCount} more passage
-          {total - shownCount === 1 ? "" : "s"}
+          {total - shownCount === 1
+            ? t("assistantUi.knowledgePassages.oneMorePassage")
+            : t("assistantUi.knowledgePassages.morePassages", {
+                count: total - shownCount,
+              })}
         </button>
       ) : null}
     </div>

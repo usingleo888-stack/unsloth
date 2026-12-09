@@ -2,21 +2,23 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { DownloadJob, DownloadPresentation } from "../download-manager";
+import type { TranslationKey } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DownloadStopMode } from "./download-cancel-indicator";
 
 /** Never "Redownload": finished files are kept. `partialResumable` is the backend's verdict
  * on THIS partial, not on the installed writer. */
-export function partialResumeLabel(partialResumable = false): string {
-  return partialResumable ? "Resume" : "Continue";
+export function partialResumeLabel(partialResumable = false): TranslationKey {
+  return partialResumable
+    ? "hubCatalogUi.downloadCard.resume"
+    : "hubCatalogUi.downloadCard.continue";
 }
 
 /** Leads with the restart because the unit is the file: one-file quants keep nothing. */
-export function partialDownloadHint(partialResumable = false): string {
-  const label = partialResumeLabel(partialResumable);
+export function partialDownloadHint(partialResumable = false): TranslationKey {
   return partialResumable
-    ? `Partial download. Click ${label} to pick up where it stopped.`
-    : `Partial download. Click ${label} to finish it. The interrupted file starts over; other files already on disk are kept.`;
+    ? "hubCatalogUi.downloadCard.partialResumeHint"
+    : "hubCatalogUi.downloadCard.partialRestartHint";
 }
 
 /** Uses the running job's transport, not the partial's, which may describe neither. */
@@ -44,17 +46,21 @@ export function downloadActionAriaLabel(
   downloading: boolean,
   cancelling: boolean,
   stopMode: DownloadStopMode = "cancel",
-): string | undefined {
-  if (cancelling) return "Cancelling…";
+): TranslationKey | undefined {
+  if (cancelling) return "hubCatalogUi.downloads.cancelling";
   if (!downloading) return undefined;
-  return stopMode === "pause" ? "Pause download" : "Cancel download";
+  return stopMode === "pause"
+    ? "hubCatalogUi.downloadCard.pauseDownload"
+    : "hubCatalogUi.downloadCard.cancelDownload";
 }
 
 export function downloadActionLabel(
   isPartial: boolean,
   partialResumable = false,
-): string {
-  return isPartial ? partialResumeLabel(partialResumable) : "Download";
+): TranslationKey {
+  return isPartial
+    ? partialResumeLabel(partialResumable)
+    : "hubCatalogUi.downloadCard.download";
 }
 
 export function useDownloadCardState({

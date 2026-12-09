@@ -39,6 +39,7 @@ import {
   getExternalReasoningCapabilities,
 } from "@/features/chat/provider-capabilities";
 import { useState, useSyncExternalStore } from "react";
+import { useT } from "@/i18n";
 import { useModelReasoningEffortStore } from "./model-reasoning-effort";
 
 /** A Select cannot carry an empty value, so absence needs a name. */
@@ -71,6 +72,7 @@ export function ConnectedModelSettingsDialog({
   /** The connection's own output cap, which lowers the model's documented one. */
   connectionMaxOutputTokens?: number | null;
 }) {
+  const t = useT();
   const remembered = useChatRuntimeStore(
     (state) => state.paramsByModel[checkpointId],
   );
@@ -165,23 +167,19 @@ export function ConnectedModelSettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{displayName} settings</DialogTitle>
-          <DialogDescription>
-            Model defaults. Chats with their own system prompt keep it.
-          </DialogDescription>
+          <DialogTitle>{t("runConfigSharing.connectedModel.title", { name: displayName })}</DialogTitle>
+          <DialogDescription>{t("runConfigSharing.connectedModel.description")}</DialogDescription>
         </DialogHeader>
 
         {rememberParamsPerModel ? null : (
           <p className="rounded-md border border-border bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            "Remember settings per model" is off in Settings → Chat, so the
-            prompt and output cap below are stored but never restored. Reasoning
-            effort is kept separately and still applies.
+            {t("runConfigSharing.connectedModel.rememberDisabled")}
           </p>
         )}
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="connected-model-system-prompt">System prompt</Label>
+            <Label htmlFor="connected-model-system-prompt">{t("runConfigSharing.connectedModel.systemPrompt")}</Label>
             <Textarea
               id="connected-model-system-prompt"
               value={systemPrompt}
@@ -192,7 +190,7 @@ export function ConnectedModelSettingsDialog({
 
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="connected-model-max-tokens">
-              Max output tokens
+              {t("runConfigSharing.connectedModel.maxOutputTokens")}
               <span className="ml-1 font-normal text-muted-foreground">
                 ({minCap.toLocaleString()} to {maxCap.toLocaleString()})
               </span>
@@ -211,13 +209,13 @@ export function ConnectedModelSettingsDialog({
 
           {efforts.length > 0 ? (
             <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="connected-model-effort">Reasoning effort</Label>
+              <Label htmlFor="connected-model-effort">{t("runConfigSharing.connectedModel.reasoningEffort")}</Label>
               <Select value={effort} onValueChange={setEffortDraft}>
                 <SelectTrigger id="connected-model-effort" className="w-40">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={FOLLOW_CHAT}>Follow chat</SelectItem>
+                  <SelectItem value={FOLLOW_CHAT}>{t("runConfigSharing.connectedModel.followChat")}</SelectItem>
                   {efforts.map((level) => (
                     <SelectItem key={level} value={level}>
                       {level}
@@ -231,9 +229,9 @@ export function ConnectedModelSettingsDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
-          <Button onClick={save}>Save</Button>
+          <Button onClick={save}>{t("common.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

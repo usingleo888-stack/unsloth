@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { useT } from "@/i18n";
 import type { NativeDocumentFolderSelection } from "@/features/native-intents";
 import {
   type ServerFolderSelection,
@@ -55,8 +56,8 @@ function currentRoute(): string {
 export function NewProjectDialog({
   open,
   onOpenChange,
-  title = "Create project",
-  submitLabel = "Create project",
+  title,
+  submitLabel,
   onCreated,
 }: {
   open: boolean;
@@ -68,6 +69,9 @@ export function NewProjectDialog({
     context: { stayedOnRoute: boolean },
   ) => void | Promise<void>;
 }) {
+  const t = useT();
+  const resolvedTitle = title ?? t("chatUi.newProject.title");
+  const resolvedSubmitLabel = submitLabel ?? t("chatUi.newProject.create");
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [staged, setStaged] = useState<StagedSource[]>([]);
@@ -121,14 +125,14 @@ export function NewProjectDialog({
       () => {
         if (sentLeases.current.has(token)) return;
         setWorkingFolder((current) => (current?.token === token ? null : current));
-        toast.info("The chosen working folder expired", {
-          description: "Choose it again to use it.",
+        toast.info(t("chatUi.newProject.folderExpired"), {
+          description: t("chatUi.newProject.chooseFolderAgain"),
         });
       },
       Math.max(0, expiresAt - EXPIRY_GRACE_MS - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [workingFolder]);
+  }, [workingFolder, t]);
 
   function reset() {
     setName("");
@@ -231,7 +235,7 @@ export function NewProjectDialog({
         }
         if (appliedLease.current !== token) setNeedsReselect(true);
       }
-      toast.error("Failed to create project", {
+      toast.error(t("chatUi.newProject.createFailed"), {
         description: err instanceof Error ? err.message : undefined,
       });
     } finally {
@@ -252,7 +256,7 @@ export function NewProjectDialog({
     >
       <DialogContent className="corner-squircle dialog-soft-surface grid-cols-[minmax(0,1fr)] gap-5 sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="text-ui-21">{title}</DialogTitle>
+          <DialogTitle className="text-ui-21">{resolvedTitle}</DialogTitle>
         </DialogHeader>
         <div className="flex items-stretch overflow-hidden rounded-full border border-border bg-background transition-colors focus-within:border-ring has-[input:disabled]:opacity-50 dark:border-transparent dark:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))]">
           <span className="flex shrink-0 items-center pl-5 text-muted-foreground">
@@ -281,8 +285,8 @@ export function NewProjectDialog({
             autoFocus={true}
             disabled={busy || !!createdProject}
             maxLength={120}
-            placeholder="Project name"
-            aria-label="Project name"
+            placeholder={t("chatUi.newProject.projectName")}
+            aria-label={t("chatUi.newProject.projectName")}
             className="min-w-0 flex-1 bg-transparent py-4 pr-4 pl-3.5 text-base outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
           />
         </div>
@@ -318,7 +322,7 @@ export function NewProjectDialog({
             disabled={busy || pickingWorkingFolder}
             onClick={close}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             variant="dark"
@@ -334,12 +338,12 @@ export function NewProjectDialog({
             }
           >
             {busy
-              ? "Creating…"
+              ? t("chatUi.newProject.creating")
               : pickingWorkingFolder
-                ? "Choosing folder…"
+                ? t("chatUi.newProject.choosingFolder")
                 : stagingDrop || pickingFolder
-                  ? "Adding sources…"
-                  : submitLabel}
+                  ? t("chatUi.newProject.addingSources")
+                  : resolvedSubmitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { SegmentedPill } from "@/components/segmented-control";
+import { type TranslationKey, useT } from "@/i18n";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -56,22 +57,47 @@ type FormatMenuValue = ModelFormatFilter | "finetune";
 
 const SORT_OPTIONS: ReadonlyArray<{
   value: HfSortKey;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { value: "fresh", label: "Latest" },
-  { value: "createdAt", label: "Newest" },
-  { value: "trendingScore", label: "Trending" },
-  { value: "downloads", label: "Most downloads" },
-  { value: "lastModified", label: "Recently updated" },
-  { value: "likes", label: "Most likes" },
+  { value: "fresh", labelKey: "hubCatalogUi.searchToolbar.latest" },
+  { value: "createdAt", labelKey: "hubCatalogUi.searchToolbar.newest" },
+  { value: "trendingScore", labelKey: "hubCatalogUi.searchToolbar.trending" },
+  { value: "downloads", labelKey: "hubCatalogUi.searchToolbar.mostDownloads" },
+  { value: "lastModified", labelKey: "hubCatalogUi.searchToolbar.recentlyUpdated" },
+  { value: "likes", labelKey: "hubCatalogUi.searchToolbar.mostLikes" },
 ];
 
-const INVENTORY_SORT_OPTIONS: HubOption<InventorySort>[] = [
-  { value: "recent", label: "Recent" },
-  { value: "name", label: "Name" },
-  { value: "size", label: "Size" },
-  { value: "format", label: "Format" },
+const INVENTORY_SORT_OPTIONS: ReadonlyArray<{
+  value: InventorySort;
+  labelKey: TranslationKey;
+}> = [
+  { value: "recent", labelKey: "hubCatalogUi.searchToolbar.recent" },
+  { value: "name", labelKey: "hubCatalogUi.searchToolbar.name" },
+  { value: "size", labelKey: "hubCatalogUi.searchToolbar.size" },
+  { value: "format", labelKey: "hubCatalogUi.searchToolbar.format" },
 ];
+
+function formatFilterLabel(
+  value: ModelFormatFilter,
+  t: ReturnType<typeof useT>,
+): string {
+  switch (value) {
+    case "all":
+      return t("hubCatalogUi.searchToolbar.allFormats");
+    case "recommended":
+      return t("hubCatalogUi.searchToolbar.recommended");
+    case "gguf":
+      return "GGUF";
+    case "checkpoint":
+      return t("hubCatalogUi.searchToolbar.safetensors");
+    case "mlx":
+      return "MLX";
+    case "npu":
+      return "NPU";
+    case "unsloth":
+      return t("hubCatalogUi.searchToolbar.exportsAndFineTunes");
+  }
+}
 
 export const ModelsToolbar = memo(function ModelsToolbar({
   tab,
@@ -150,6 +176,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
   onOpenFineTune: () => void;
   npuAvailable?: boolean;
 }) {
+  const t = useT();
   const mobile = useIsMobile();
   const viewPillId = useId();
   const tabClass = mobile
@@ -201,7 +228,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           : option.value !== "recommended" || tab === "discover",
     ).map((option) => ({
       value: option.value,
-      triggerLabel: option.label,
+      triggerLabel: formatFilterLabel(option.value, t),
       label: (
         <>
           <span className="flex size-3.5 shrink-0 items-center justify-center">
@@ -225,7 +252,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
               <span className="size-1.5 rounded-full bg-primary" />
             )}
           </span>
-          {option.label}
+          {formatFilterLabel(option.value, t)}
         </>
       ),
     }));
@@ -246,7 +273,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
     if (tab === "discover") {
       options.push({
         value: "finetune",
-        triggerLabel: "Fine-tune ready",
+        triggerLabel: t("hubCatalogUi.searchToolbar.fineTuneReady"),
         label: (
           <>
             <HugeiconsIcon
@@ -254,13 +281,13 @@ export const ModelsToolbar = memo(function ModelsToolbar({
               strokeWidth={1.75}
               className="size-3.5 shrink-0 text-muted-foreground"
             />
-            Fine-tune ready
+            {t("hubCatalogUi.searchToolbar.fineTuneReady")}
           </>
         ),
       });
     }
     return options;
-  }, [tab, npuAvailable]);
+  }, [tab, npuAvailable, t]);
   const onDeviceFilters = useMemo<OnDeviceFilters | undefined>(
     () =>
       tab === "downloaded"
@@ -292,9 +319,17 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           (hubSource !== "modelscope" || option.value !== "createdAt"),
       ).map((option) => ({
         value: option.value,
-        label: option.label,
+        label: t(option.labelKey),
       })),
-    [hubSource, isDataset],
+    [hubSource, isDataset, t],
+  );
+  const inventorySortOptions = useMemo<HubOption<InventorySort>[]>(
+    () =>
+      INVENTORY_SORT_OPTIONS.map((option) => ({
+        value: option.value,
+        label: t(option.labelKey),
+      })),
+    [t],
   );
   // pl-4 / pr-3.5: the model picker's dropdown insets, so the two read alike.
   const triggerBase = cn(
@@ -313,7 +348,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           mobile ? "gap-4 border-b border-border" : "hub-tab-toggle h-9 rounded-full",
         )}
         role="radiogroup"
-        aria-label="View"
+        aria-label={t("hubCatalogUi.searchToolbar.view")}
       >
         <button
           type="button"
@@ -329,7 +364,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           )}
         >
           {!mobile && tab === "discover" && <SegmentedPill group={viewPillId} />}
-          Discover
+          {t("hubCatalogUi.searchToolbar.discover")}
         </button>
         <button
           type="button"
@@ -345,7 +380,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           )}
         >
           {!mobile && tab === "downloaded" && <SegmentedPill group={viewPillId} />}
-          On Device
+          {t("hubCatalogUi.searchToolbar.onDevice")}
         </button>
       </div>
 
@@ -389,10 +424,14 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           }}
           placeholder={
             tab === "downloaded"
-              ? `Search on-device ${isDataset ? "datasets" : "models"}`
+              ? t(
+                  isDataset
+                    ? "hubCatalogUi.searchToolbar.searchOnDeviceDatasets"
+                    : "hubCatalogUi.searchToolbar.searchOnDeviceModels",
+                )
               : isDataset
-                ? "Search datasets"
-                : "Search all models"
+                ? t("hubCatalogUi.searchToolbar.searchDatasets")
+                : t("hubCatalogUi.searchToolbar.searchAllModels")
           }
           className={cn(
             "field-soft h-9 rounded-full !border-0 pl-10 text-ui-13 max-md:h-11 max-md:rounded-xl max-md:text-base placeholder:text-muted-foreground/80 focus-visible:!ring-0",
@@ -402,7 +441,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
         {query ? (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={t("hubCatalogUi.searchToolbar.clearSearch")}
             // Keep focus on the input so clearing reveals recent searches.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onQueryChange("")}
@@ -464,7 +503,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                 <button
                   type="button"
                   onClick={onManageLocalFolders}
-                  aria-label="Model folders"
+                  aria-label={t("hubCatalogUi.searchToolbar.modelFolders")}
                   className={cn(
                     triggerBase,
                     "field-filter relative inline-flex size-9 shrink-0 items-center justify-center rounded-full p-0 max-md:size-11 max-md:rounded-xl",
@@ -478,7 +517,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
-                Model folders
+                {t("hubCatalogUi.searchToolbar.modelFolders")}
               </TooltipContent>
             </Tooltip>
           )}
@@ -490,7 +529,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                   type="button"
                   onClick={onFreeUpSpace}
                   data-testid="free-up-space-trigger"
-                  aria-label="Free up space"
+                  aria-label={t("hubCatalogUi.searchToolbar.freeUpSpace")}
                   className={cn(
                     triggerBase,
                     "field-filter relative inline-flex size-9 shrink-0 items-center justify-center rounded-full p-0 max-md:size-11 max-md:rounded-xl",
@@ -504,7 +543,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={6}>
-                Free up space: remove shared assets no installed model needs
+                {t("hubCatalogUi.searchToolbar.freeUpSpaceTooltip")}
               </TooltipContent>
             </Tooltip>
           )}
@@ -520,7 +559,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                   onFormatFilterChange(value);
                 }
               }}
-              ariaLabel="Format filter"
+              ariaLabel={t("hubCatalogUi.searchToolbar.formatFilter")}
               className={cn(
                 triggerBase,
                 "w-[calc(160px*var(--ui-space-scale,1))] max-md:h-11 max-md:min-w-0 max-md:flex-1 max-md:gap-1 max-md:px-2.5",
@@ -531,9 +570,9 @@ export const ModelsToolbar = memo(function ModelsToolbar({
           {tab === "downloaded" && (
             <HubOptionMenu<InventorySort>
               value={inventorySort}
-              options={INVENTORY_SORT_OPTIONS}
+              options={inventorySortOptions}
               onValueChange={onInventorySortChange}
-              ariaLabel="Sort on-device models"
+              ariaLabel={t("hubCatalogUi.searchToolbar.sortOnDeviceModels")}
               className={cn(
                 triggerBase,
                 "w-[calc(160px*var(--ui-space-scale,1))] max-md:h-11 max-md:min-w-0 max-md:flex-1 max-md:gap-1 max-md:px-2.5",
@@ -546,7 +585,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                     className="size-3.5 shrink-0"
                   />
                   <span className="truncate">
-                    {INVENTORY_SORT_OPTIONS.find(
+                    {inventorySortOptions.find(
                       (option) => option.value === inventorySort,
                     )?.label ?? inventorySort}
                   </span>
@@ -560,7 +599,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
               value={sortBy}
               options={sortOptions}
               onValueChange={onSortChange}
-              ariaLabel="Sort models"
+              ariaLabel={t("hubCatalogUi.searchToolbar.sortModels")}
               className={cn(
                 triggerBase,
                 "w-[calc(160px*var(--ui-space-scale,1))] max-md:h-11 max-md:min-w-0 max-md:flex-1 max-md:gap-1 max-md:px-2.5",
@@ -573,7 +612,7 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                     className="size-3.5 shrink-0"
                   />
                   <span className="truncate">
-                    {SORT_OPTIONS.find((option) => option.value === sortBy)
+                    {sortOptions.find((option) => option.value === sortBy)
                       ?.label ?? sortBy}
                   </span>
                 </span>
@@ -595,12 +634,11 @@ export const ModelsToolbar = memo(function ModelsToolbar({
                           aria-hidden={true}
                           className="pointer-events-none size-3.5 rounded-full [&_svg]:!size-2.5"
                         />
-                        Only show models that fit
+                        {t("hubCatalogUi.searchToolbar.onlyShowModelsThatFit")}
                       </button>
                     </TooltipTrigger>
                     <TooltipContent side="bottom">
-                      Hides models larger than this device's memory budget.
-                      Downloaded models stay visible.
+                      {t("hubCatalogUi.searchToolbar.memoryBudgetTooltip")}
                     </TooltipContent>
                   </Tooltip>
                 )

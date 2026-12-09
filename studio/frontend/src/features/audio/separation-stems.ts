@@ -4,6 +4,7 @@
 // Free of app imports so the node test runner can load it directly.
 
 import type { AudioGalleryClip } from "./api";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 
 /** Display order. Mirrors _STEM_ORDER in studio/backend/routes/inference.py. */
 export const STEM_ORDER: readonly string[] = [
@@ -16,21 +17,21 @@ export const STEM_ORDER: readonly string[] = [
   "instrumental",
 ];
 
-const STEM_LABELS: Record<string, string> = {
-  vocals: "Vocals",
-  drums: "Drums",
-  bass: "Bass",
-  guitar: "Guitar",
-  piano: "Piano",
-  other: "Other",
-  instrumental: "Instrumental",
+const STEM_LABEL_KEYS: Record<string, Parameters<Translator>[0]> = {
+  vocals: "audioPage.separationStem.vocals",
+  drums: "audioPage.separationStem.drums",
+  bass: "audioPage.separationStem.bass",
+  guitar: "audioPage.separationStem.guitar",
+  piano: "audioPage.separationStem.piano",
+  other: "audioPage.separationStem.other",
+  instrumental: "audioPage.separationStem.instrumental",
 };
 
-export function stemLabel(id: string): string {
-  const known = STEM_LABELS[id];
-  if (known) return known;
+export function stemLabel(id: string, t: Translator = translateEnglish): string {
+  const key = STEM_LABEL_KEYS[id];
+  if (key) return t(key);
   const words = id.replace(/[_-]+/g, " ").trim();
-  return words ? words[0].toUpperCase() + words.slice(1) : "Stem";
+  return words ? words[0].toUpperCase() + words.slice(1) : t("audioPage.separationStem.generic");
 }
 
 export const SEPARATION_STEMS_BY_FAMILY: Readonly<
@@ -77,12 +78,16 @@ function settingsStems(clip: AudioGalleryClip): string[] | null {
 /** A row's summary: "4 stems", "2 of 4 stems", or a lone output's name ("Voice"). */
 export function separationGroupSummary(
   group: Pick<SeparationGroup, "stems" | "complete" | "expectedStems">,
+  t: Translator = translateEnglish,
 ): string {
   if (!group.complete) {
-    return `${group.stems.length} of ${group.expectedStems} stems`;
+    return t("audioPage.separationStem.groupProgress", {
+      count: group.stems.length,
+      expected: group.expectedStems,
+    });
   }
-  if (group.stems.length === 1) return stemLabel(group.stems[0]?.role ?? "");
-  return `${group.stems.length} stems`;
+  if (group.stems.length === 1) return stemLabel(group.stems[0]?.role ?? "", t);
+  return t("audioPage.separationStem.groupCount", { count: group.stems.length });
 }
 
 export function groupSeparationClips(

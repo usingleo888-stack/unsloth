@@ -96,13 +96,16 @@ export function FolderBrowser({
   onOpenChange,
   onSelect,
   initialPath,
-  title = "Select folder to detect models",
+  title,
   description,
-  confirmLabel = "Use this folder",
+  confirmLabel,
   showModelHints = true,
   acceptUnbrowsable = false,
 }: FolderBrowserProps) {
   const t = useT();
+  const resolvedTitle = title ?? t("chatPicker.folderBrowser.title");
+  const resolvedConfirmLabel =
+    confirmLabel ?? t("chatPicker.folderBrowser.useThisFolder");
   const listId = useId();
   const [data, setData] = useState<BrowseFoldersResponse | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -205,6 +208,20 @@ export function FolderBrowser({
       })),
     [data],
   );
+  function localizedPlaceLabel(kind: string, fallback: string): string {
+    switch (kind) {
+      case "home":
+        return t("chatPicker.folderBrowser.home");
+      case "user":
+        return t("chatPicker.folderBrowser.user");
+      case "drive":
+        return t("chatPicker.folderBrowser.drive");
+      case "models":
+        return t("chatPicker.folderBrowser.models");
+      default:
+        return fallback;
+    }
+  }
 
   const crumbs = useMemo(
     () => collapseCrumbs(current ? splitBreadcrumb(current) : []),
@@ -318,17 +335,15 @@ export function FolderBrowser({
         }}
       >
         <DialogHeader className="px-6 pt-6 pb-4">
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>{resolvedTitle}</DialogTitle>
           <DialogDescription className="sr-only">
-            {description ?? title}. Type to filter the folders or enter a path,
-            use the arrow keys to move, Enter to open a folder and Backspace to
-            go up.
+            {description ?? t("chatPicker.folderBrowser.instruction")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex h-[calc(27rem*var(--ui-space-scale,1))] min-h-0 border-t border-border">
           <nav
-            aria-label="Places"
+            aria-label={t("chatPicker.folderBrowser.places")}
             className="hidden w-44 shrink-0 flex-col gap-3 overflow-y-auto border-r border-border p-2 sm:flex"
             data-testid="folder-browser-places"
           >
@@ -348,14 +363,16 @@ export function FolderBrowser({
                     strokeWidth={1.75}
                     className="size-4 shrink-0"
                   />
-                  <span className="truncate">{place.label}</span>
+                  <span className="truncate">
+                    {localizedPlaceLabel(place.kind, place.label)}
+                  </span>
                 </button>
               ))}
             </div>
             {recents.length > 0 && (
               <div className="flex flex-col gap-0.5">
                 <p className="px-2 pb-0.5 text-ui-11 font-medium text-muted-foreground/80">
-                  Recent
+                  {t("chatPicker.folderBrowser.recent")}
                 </p>
                 {recents.map((path) => (
                   <button
@@ -395,7 +412,7 @@ export function FolderBrowser({
                       className="rounded-md px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
                       onClick={() => navigate(undefined, showHidden)}
                     >
-                      Go to home folder
+                      {t("chatPicker.folderBrowser.goToHomeFolder")}
                     </button>
                   )
                 ) : (
@@ -406,7 +423,7 @@ export function FolderBrowser({
                           type="button"
                           className="shrink-0 rounded-md px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
                           disabled={loading}
-                          aria-label="Earlier folders"
+                          aria-label={t("chatPicker.folderBrowser.earlierFolders")}
                           title={crumbs.hidden[crumbs.hidden.length - 1].value}
                           onClick={() =>
                             navigate(
@@ -463,7 +480,7 @@ export function FolderBrowser({
                 size="sm"
                 className="shrink-0 gap-1.5 rounded-full px-2.5 text-ui-13 text-muted-foreground"
                 disabled={!current || loading}
-                aria-label="New folder"
+                aria-label={t("chatPicker.folderBrowser.newFolder")}
                 onClick={() => {
                   if (naming) nameRef.current?.focus();
                   else setNewName("");
@@ -474,7 +491,9 @@ export function FolderBrowser({
                   strokeWidth={1.75}
                   className="size-4"
                 />
-                <span className="hidden sm:inline">New folder</span>
+                <span className="hidden sm:inline">
+                  {t("chatPicker.folderBrowser.newFolder")}
+                </span>
               </Button>
             </div>
 
@@ -489,7 +508,7 @@ export function FolderBrowser({
                     className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-ui-12 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
                     title={place.path}
                   >
-                    {place.label}
+                    {localizedPlaceLabel(place.kind, place.label)}
                   </button>
                 ))}
               </div>
@@ -501,7 +520,7 @@ export function FolderBrowser({
                   ref={inputRef}
                   type="text"
                   role="combobox"
-                  aria-label="Filter folders or type a path"
+                  aria-label={t("chatPicker.folderBrowser.filterFolders")}
                   aria-expanded={true}
                   aria-controls={listId}
                   aria-activedescendant={
@@ -519,13 +538,13 @@ export function FolderBrowser({
                     setError(null);
                   }}
                   onKeyDown={onInputKeyDown}
-                  placeholder="Filter, or type a path like ~/models"
+                  placeholder={t("chatPicker.folderBrowser.filterPlaceholder")}
                   className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                   data-testid="folder-browser-input"
                 />
                 {typedPath && (
                   <span className="shrink-0 text-ui-11 text-muted-foreground">
-                    Enter to open
+                    {t("chatPicker.folderBrowser.enterToOpen")}
                   </span>
                 )}
               </div>
@@ -559,7 +578,9 @@ export function FolderBrowser({
                         }}
                         data-testid="folder-browser-add-unbrowsable"
                       >
-                        Add {unbrowsable} anyway
+                        {t("chatPicker.folderBrowser.addPathAnyway", {
+                          path: unbrowsable,
+                        })}
                       </Button>
                     )}
                   </div>
@@ -583,14 +604,14 @@ export function FolderBrowser({
                     <input
                       ref={nameRef}
                       type="text"
-                      aria-label="New folder name"
+                      aria-label={t("chatPicker.folderBrowser.newFolderName")}
                       autoComplete="off"
                       spellCheck={false}
                       maxLength={255}
                       value={newName}
                       disabled={creating}
                       onChange={(event) => setNewName(event.target.value)}
-                      placeholder="Folder name"
+                      placeholder={t("chatPicker.folderBrowser.folderName")}
                       className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                       data-testid="folder-browser-new-name"
                     />
@@ -601,7 +622,9 @@ export function FolderBrowser({
                       className="h-7 shrink-0 rounded-full px-2.5 text-ui-13"
                       disabled={creating || !newName.trim()}
                     >
-                      {creating ? "Creating…" : "Create"}
+                      {creating
+                        ? t("chatPicker.folderBrowser.creating")
+                        : t("chatPicker.folderBrowser.create")}
                     </Button>
                   </form>
                 )}
@@ -627,29 +650,33 @@ export function FolderBrowser({
                         )) && (
                         <div className="px-2.5 py-6 text-center text-ui-13 text-muted-foreground">
                           {data.entries.length === 0
-                            ? "No folders in here."
-                            : `No folder matches "${query.trim()}".`}
+                            ? t("chatPicker.folderBrowser.noFolders")
+                            : t("chatPicker.folderBrowser.noFolderMatches", {
+                                query: query.trim(),
+                              })}
                         </div>
                       )}
                     {showModelHints &&
                       data.model_files_here !== undefined &&
                       data.model_files_here > 0 && (
                         <div className="px-2.5 py-1.5 text-ui-12 text-muted-foreground">
-                          {data.model_files_here} model file
-                          {data.model_files_here === 1 ? "" : "s"} in this
-                          folder. Click "{confirmLabel}" to scan it.
+                          {t("chatPicker.folderBrowser.modelFilesInFolder", {
+                            count: data.model_files_here,
+                            action: resolvedConfirmLabel,
+                          })}
                         </div>
                       )}
                     {data.truncated === true && (
                       <div className="px-2.5 py-1.5 text-ui-12 text-muted-foreground/80">
-                        Showing the first {data.entries.length} folders. Type a
-                        path to go straight to one.
+                        {t("chatPicker.folderBrowser.showingFirstFolders", {
+                          count: data.entries.length,
+                        })}
                       </div>
                     )}
                     <div
                       id={listId}
                       role="listbox"
-                      aria-label="Folders"
+                      aria-label={t("chatPicker.folderBrowser.folders")}
                       tabIndex={-1}
                     >
                       {visible.map((e, index) => (
@@ -685,7 +712,7 @@ export function FolderBrowser({
                           </span>
                           {showModelHints && e.has_models && (
                             <span className="shrink-0 rounded-full border border-border px-1.5 py-0 text-ui-10 text-muted-foreground">
-                              Models
+                              {t("chatPicker.folderBrowser.modelsFoundTag")}
                             </span>
                           )}
                           <HugeiconsIcon
@@ -717,12 +744,12 @@ export function FolderBrowser({
                     navigate(current, next, { filter: typedPath ? "" : query });
                   }}
                 />
-                Show hidden
+                {t("chatPicker.folderBrowser.showHidden")}
               </label>
               <div className="flex min-w-0 items-center gap-2">
                 <DialogClose asChild={true}>
                   <Button type="button" variant="ghost">
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                 </DialogClose>
                 <Button
@@ -732,7 +759,7 @@ export function FolderBrowser({
                   disabled={!current || loading}
                   title={current}
                 >
-                  {confirmLabel}
+                  {resolvedConfirmLabel}
                 </Button>
               </div>
             </div>

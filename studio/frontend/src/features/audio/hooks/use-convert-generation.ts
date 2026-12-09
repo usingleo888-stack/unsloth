@@ -197,6 +197,7 @@ export function useConvertGeneration({
         { text: "", referenceText: sourceText, hasReference: source !== null },
         { ...toolContext, convertMode: mode },
         audioOptionSpecs,
+        t,
       ),
     [
       toolPanels,
@@ -206,6 +207,7 @@ export function useConvertGeneration({
       toolContext,
       mode,
       audioOptionSpecs,
+      t,
     ],
   );
   const style = effectiveConvertStyle(
@@ -241,7 +243,7 @@ export function useConvertGeneration({
             route !== null &&
             loadedRoute !== null &&
             route !== loadedRoute,
-        })
+        }, t)
       : null;
 
   // An upload can pass its keep-until time while the page sits open.
@@ -283,7 +285,7 @@ export function useConvertGeneration({
     style,
     sourceText,
     panelError: toolRequest.error,
-  });
+  }, t);
   const againAction = (
     handle: typeof sourceHandle,
     clear: () => void,

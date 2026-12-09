@@ -29,7 +29,7 @@ export const EDIT_TOOL_PANELS: readonly AudioToolPanel<null>[] =
             {copy.howItEditsTitle}
           </h3>
           <p className="text-ui-12 leading-normal text-muted-foreground">
-            {logic.adapter.howItEdits(changes)}
+            {logic.adapter.howItEdits(changes, t)}
           </p>
         </section>
       );

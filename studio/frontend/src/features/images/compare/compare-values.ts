@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
+
 /**
  * A1111 X/Y/Z syntax: comma or newline lists with CSV quoting, ranges 1-5, steps 1-9 (+2), counts
  * 1-10 [4]; descending range keeps its end (5-1 (-1) is 5..1); decimal step may omit sign.
@@ -97,17 +99,29 @@ function inclusiveRange(start: number, end: number, step: number): number[] | nu
 }
 
 /** Parse axis text to typed values; str skips range expansion; empties drop unless keepEmpty. */
-export function parseAxisValues(text: string, type: AxisValueType, options: { keepEmpty?: boolean } = {}): ParsedValues {
+export function parseAxisValues(
+  text: string,
+  type: AxisValueType,
+  options: { keepEmpty?: boolean; t?: Translator } = {},
+): ParsedValues {
+  const t = options.t ?? translateEnglish;
   const items = splitAxisList(text);
   if (type === "str") {
     // Prompt S/R keeps an empty replacement (A1111 csv_string_to_list_strip drops nothing): `red, ""` compares the
     // prompt with the search text removed. Its first value is what it searches for, so that one cannot be empty.
     if (options.keepEmpty) {
-      if (items.length === 0 || !items[0]) return { ok: false, error: items.some(Boolean) ? "The first value (searched for) is empty" : "No values" };
+      if (items.length === 0 || !items[0]) {
+        return {
+          ok: false,
+          error: items.some(Boolean)
+            ? t("imagesCompareAxes.errors.firstSearchedValueEmpty")
+            : t("imagesCompareAxes.errors.noValues"),
+        };
+      }
       return { ok: true, values: items };
     }
     const values = items.filter((v) => v.length > 0);
-    return values.length ? { ok: true, values } : { ok: false, error: "No values" };
+    return values.length ? { ok: true, values } : { ok: false, error: t("imagesCompareAxes.errors.noValues") };
   }
   const values: number[] = [];
   for (const item of items) {
@@ -120,24 +134,32 @@ export function parseAxisValues(text: string, type: AxisValueType, options: { ke
       const end = num(range[2]);
       const step = range[3] !== undefined ? num(range[3]) : end >= start ? 1 : -1;
       const expanded = inclusiveRange(start, end, step);
-      if (expanded === null) return { ok: false, error: `Bad range step in "${item}"` };
+      if (expanded === null) {
+        return { ok: false, error: t("imagesCompareAxes.errors.badRangeStep", { item }) };
+      }
       values.push(...expanded.map(isInt ? Math.trunc : roundValue));
     } else if (counted) {
       const count = Number(counted[3]);
-      if (count > MAX_EXPANDED) return { ok: false, error: `Too many values in "${item}"` };
+      if (count > MAX_EXPANDED) {
+        return { ok: false, error: t("imagesCompareAxes.errors.tooManyValuesInItem", { item }) };
+      }
       const spaced = linspace(num(counted[1]), num(counted[2]), count);
       values.push(...spaced.map(isInt ? Math.trunc : roundValue));
     } else {
       const value = num(item);
       if (!Number.isFinite(value) || !/^[+-]?\d*\.?\d+(?:e[+-]?\d+)?$|^[+-]?\d+\.$/i.test(literal(item))) {
-        return { ok: false, error: `"${item}" is not a number` };
+        return { ok: false, error: t("imagesCompareAxes.errors.notNumber", { item }) };
       }
-      if (isInt && !Number.isInteger(value)) return { ok: false, error: `"${item}" is not a whole number` };
+      if (isInt && !Number.isInteger(value)) {
+        return { ok: false, error: t("imagesCompareAxes.errors.notWholeNumber", { item }) };
+      }
       values.push(isInt ? value : roundValue(value));
     }
-    if (values.length > MAX_EXPANDED) return { ok: false, error: "Too many values" };
+    if (values.length > MAX_EXPANDED) {
+      return { ok: false, error: t("imagesCompareAxes.errors.tooManyValues") };
+    }
   }
-  return values.length ? { ok: true, values } : { ok: false, error: "No values" };
+  return values.length ? { ok: true, values } : { ok: false, error: t("imagesCompareAxes.errors.noValues") };
 }
 
 /** CSV-quote a list back into the box (A1111 list_to_csv_string), for the fill button and swaps. */

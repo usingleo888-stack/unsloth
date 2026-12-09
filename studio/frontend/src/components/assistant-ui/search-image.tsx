@@ -6,6 +6,7 @@
 import { type ViewerImage, openImageViewer } from "@/components/image-viewer";
 import { authFetch } from "@/features/auth";
 import { type SearchImageEntry, searchImagePath } from "@/features/chat";
+import { useT } from "@/i18n";
 import { openLink } from "@/lib/open-link";
 import { cn } from "@/lib/utils";
 import {
@@ -68,8 +69,8 @@ function useSearchThumbnail(id: string, nearViewport: boolean): LoadState {
   return state.id === id ? state.load : IDLE;
 }
 
-function viewerImage(entry: SearchImageEntry): ViewerImage {
-  const title = entry.title || entry.domain || "Image";
+function viewerImage(entry: SearchImageEntry, fallbackTitle: string): ViewerImage {
+  const title = entry.title || entry.domain || fallbackTitle;
   return {
     key: entry.id,
     title,
@@ -77,7 +78,7 @@ function viewerImage(entry: SearchImageEntry): ViewerImage {
       title
         .replace(/[\\/:*?"<>|]+/g, " ")
         .trim()
-        .slice(0, 80) || "image"
+        .slice(0, 80) || fallbackTitle
     }.jpg`,
     source: entry.source,
     load: async () => {
@@ -121,11 +122,12 @@ export function SearchImageThumb({
   className?: string;
   size?: "card" | "strip";
 }) {
+  const t = useT();
   const gallery = useContext(SearchImagesContext);
   const [ref, nearViewport] = useNearViewport<HTMLAnchorElement>();
   const image = useSearchThumbnail(entry.id, nearViewport);
   const href = image.status === "loaded" ? entry.source : undefined;
-  const label = entry.title || entry.domain || "Image";
+  const label = entry.title || entry.domain || t("common.image");
 
   if (image.status === "failed") return null;
 
@@ -149,7 +151,9 @@ export function SearchImageThumb({
           ).values(),
         ];
         const images =
-          entries.length > 0 ? entries.map(viewerImage) : [viewerImage(entry)];
+          entries.length > 0
+            ? entries.map((item) => viewerImage(item, t("common.image")))
+            : [viewerImage(entry, t("common.image"))];
         openImageViewer(
           images,
           Math.max(

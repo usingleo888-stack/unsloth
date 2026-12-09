@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { CpuIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -34,6 +35,7 @@ const QUANTIZATION_NAMES: Record<string, string> = {
 
 /** Root-mounted: a Default-engine load only vLLM / SGLang can run waits here for an engine. */
 export function ManagedEngineOfferDialog() {
+  const t = useT();
   const open = useManagedEngineOfferStore((s) => s.open);
   const modelName = useManagedEngineOfferStore((s) => s.modelName);
   const offer = useManagedEngineOfferStore((s) => s.offer);
@@ -61,9 +63,10 @@ export function ManagedEngineOfferDialog() {
       ? engineDisplayName(id, engines)
       : (offer?.names?.[id] ?? engineDisplayName(id, engines));
   const names = (offer?.engines ?? []).map(nameOf);
-  const displayName = modelName?.split("/").pop() || "This model";
+  const displayName = modelName?.split("/").pop() || t("managedEngineOfferDialog.thisModel");
   const quantization =
     QUANTIZATION_NAMES[offer?.quantization ?? ""] ?? offer?.quantization;
+  const engineNames = names.join(` ${t("common.or")} `);
 
   return (
     <AlertDialog
@@ -82,22 +85,27 @@ export function ManagedEngineOfferDialog() {
             />
           </AlertDialogMedia>
           <AlertDialogTitle className="min-w-0 break-words">
-            {displayName} needs {names.join(" or ")}
+            {t("managedEngineOfferDialog.title", {
+              model: displayName,
+              engines: engineNames,
+            })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            The default engine cannot run {quantization} models.
+            {t("managedEngineOfferDialog.unsupportedQuantization", {
+              quantization,
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {offered.length === 0 ? (
           error ? (
             // The check keeps retrying; say why it is stuck rather than spinning silently.
             <p role="alert" className="text-center text-ui-12 text-destructive">
-              Could not check installed engines: {error}
+              {t("managedEngineOfferDialog.checkFailed", { error })}
             </p>
           ) : (
             <p className="flex items-center justify-center gap-2 text-ui-12 text-muted-foreground">
               <Spinner className="size-3.5" />
-              Checking installed engines...
+              {t("managedEngineOfferDialog.checking")}
             </p>
           )
         ) : visible.length === 0 ? null : (
@@ -127,14 +135,16 @@ export function ManagedEngineOfferDialog() {
           </div>
         )}
         <AlertDialogFooter className="group-data-[size=sm]/alert-dialog-content:flex sm:justify-center">
-          <AlertDialogCancel variant="ghost">Cancel</AlertDialogCancel>
+          <AlertDialogCancel variant="ghost">{t("common.cancel")}</AlertDialogCancel>
           {ready.map((engine) => (
             <AlertDialogAction
               variant="dark"
               key={engine.engine}
               onClick={() => resolve(engine.engine)}
             >
-              Load with {nameOf(engine.engine)}
+              {t("managedEngineOfferDialog.loadWith", {
+                engine: nameOf(engine.engine),
+              })}
             </AlertDialogAction>
           ))}
         </AlertDialogFooter>

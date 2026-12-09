@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { OpenAIChatChunk } from "../types/api";
+import type { TranslationKey } from "@/i18n";
 
 export type ContextTruncation = NonNullable<
   OpenAIChatChunk["context_truncated"]
@@ -68,25 +69,21 @@ export function compactionNoticeKind(
   return "compacted";
 }
 
-export const COMPACTION_NOTICE_LABEL: Record<CompactionNoticeKind, string> = {
-  compacted: "Context compacted",
-  summarized: "Earlier messages summarized",
-  "summarized-by-provider": "Earlier messages summarized",
-  dropped: "Older messages dropped",
-  "dropped-after-failed-summary": "Older messages dropped",
+export const COMPACTION_NOTICE_LABEL: Record<CompactionNoticeKind, TranslationKey> = {
+  compacted: "assistantUi.compaction.labels.compacted",
+  summarized: "assistantUi.compaction.labels.summarized",
+  "summarized-by-provider": "assistantUi.compaction.labels.summarizedByProvider",
+  dropped: "assistantUi.compaction.labels.dropped",
+  "dropped-after-failed-summary": "assistantUi.compaction.labels.droppedAfterFailedSummary",
 };
 
 /** One sentence on what happened; the divider and the toast add what stays available. */
-export const COMPACTION_NOTICE_TEXT: Record<CompactionNoticeKind, string> = {
-  compacted: "Older messages were dropped from the model's context to make room.",
-  summarized:
-    "The model wrote a summary of the older messages, and the chat continues from it and the most recent ones.",
-  "summarized-by-provider":
-    "The provider summarized older messages to make room.",
-  dropped:
-    "The latest messages left no room for the rest, so the oldest were dropped from the model's context.",
-  "dropped-after-failed-summary":
-    "A summary of the older messages could not be written, so the oldest were dropped from the model's context instead.",
+export const COMPACTION_NOTICE_TEXT: Record<CompactionNoticeKind, TranslationKey> = {
+  compacted: "assistantUi.compaction.text.compacted",
+  summarized: "assistantUi.compaction.text.summarized",
+  "summarized-by-provider": "assistantUi.compaction.text.summarizedByProvider",
+  dropped: "assistantUi.compaction.text.dropped",
+  "dropped-after-failed-summary": "assistantUi.compaction.text.droppedAfterFailedSummary",
 };
 
 export type CompactionFailureReason = "cut_off" | "timed_out" | "empty" | "error";
@@ -102,11 +99,11 @@ export function isCompactionFailureReason(
   );
 }
 
-export const COMPACTION_FAILURE_TEXT: Record<CompactionFailureReason, string> = {
-  cut_off: "The model hit its length limit before it finished the summary.",
-  timed_out: "The model took too long to start or continue the summary.",
-  empty: "The model returned an empty summary.",
-  error: "The summary request failed.",
+export const COMPACTION_FAILURE_TEXT: Record<CompactionFailureReason, TranslationKey> = {
+  cut_off: "assistantUi.compaction.failureReasons.cutOff",
+  timed_out: "assistantUi.compaction.failureReasons.timedOut",
+  empty: "assistantUi.compaction.failureReasons.empty",
+  error: "assistantUi.compaction.failureReasons.error",
 };
 
 /** afterToolCallId is null when the fit ran before the reply began. */

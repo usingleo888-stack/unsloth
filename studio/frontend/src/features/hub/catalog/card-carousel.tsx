@@ -5,6 +5,7 @@ import { ChevronLeftStandardIcon, ChevronRightStandardIcon } from "@/lib/chevron
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useUiSpaceScale } from "@/hooks/use-ui-space-scale";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -29,10 +30,15 @@ export function CarouselArrow({
   centerPx: number;
   onClick: () => void;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={side === "left" ? "Scroll left" : "Scroll right"}
+      aria-label={
+        side === "left"
+          ? t("hubCatalogUi.carousel.scrollLeft")
+          : t("hubCatalogUi.carousel.scrollRight")
+      }
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
       onClick={onClick}

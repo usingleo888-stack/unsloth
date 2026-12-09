@@ -26,6 +26,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useT } from "@/i18n";
 import {
   type ManagedDownload,
   downloadManager,
@@ -112,38 +113,49 @@ function isRequiredAssetJob(job: RowSubject): boolean {
 }
 
 // Only staged media picks set checkpoint=false; other scoped jobs (Decision API model) carry no flag.
-const REQUIRED_ASSET_NOTE =
-  "Required to run this model. Downloaded once, shared across compatible variants.";
-
-function variantSuffix(job: RowSubject): string {
-  if (isTrainingDownloadVariant(job.variant)) return " · Training model";
+function variantSuffix(
+  job: RowSubject,
+  t: ReturnType<typeof useT>,
+): string {
+  if (isTrainingDownloadVariant(job.variant)) {
+    return " · " + t("hubCatalogUi.downloads.trainingModel");
+  }
   if (job.variant?.startsWith("@")) {
     return ` · ${
       isRequiredAssetJob(job)
         ? assetLabel(
             { repoId: job.repoId, files: job.scopedFiles, bytes: 0 },
-            "Required assets",
+            t,
+            t("hubCatalogUi.downloads.requiredAssets"),
           )
-        : "Model file"
+        : t("hubCatalogUi.downloads.modelFile")
     }`;
   }
   return job.variant ? ` · ${job.variant}` : "";
 }
 
 function RowTitle({ job }: { job: RowSubject }) {
+  const t = useT();
   return (
     <span className="min-w-0 flex-1 truncate text-ui-12p5 font-medium text-foreground">
       {job.presentation?.label ?? repoLabel(job.repoId)}
       <span className="text-muted-foreground">
-        {job.presentation ? ` · ${repoLabel(job.repoId)}` : variantSuffix(job)}
+        {job.presentation
+          ? ` · ${repoLabel(job.repoId)}`
+          : variantSuffix(job, t)}
       </span>
     </span>
   );
 }
 
 function RowDetail({ job }: { job: RowSubject }) {
+  const t = useT();
   if (isTrainingDownloadVariant(job.variant)) {
-    return <div className="text-ui-10p5 text-muted-foreground">Current files; additional model files may follow.</div>;
+    return (
+      <div className="text-ui-10p5 text-muted-foreground">
+        {t("hubCatalogUi.downloads.currentFilesMayFollow")}
+      </div>
+    );
   }
   return job.presentation ? (
     <div className="truncate text-ui-10p5 text-muted-foreground">
@@ -151,13 +163,18 @@ function RowDetail({ job }: { job: RowSubject }) {
     </div>
   ) : isRequiredAssetJob(job) && job.checkpoint === false ? (
     <div className="text-ui-10p5 text-muted-foreground">
-      {REQUIRED_ASSET_NOTE}
+      {t("hubCatalogUi.downloads.requiredAssetNote")}
     </div>
   ) : null;
 }
 
 function StartingLine() {
-  return <div className="text-ui-11 text-muted-foreground">Starting…</div>;
+  const t = useT();
+  return (
+    <div className="text-ui-11 text-muted-foreground">
+      {t("hubCatalogUi.downloads.starting")}
+    </div>
+  );
 }
 
 function PendingStartRow({ start }: { start: PendingStart }) {
@@ -173,19 +190,26 @@ function PendingStartRow({ start }: { start: PendingStart }) {
 }
 
 function StatusLine({ job }: { job: ManagedDownload }) {
+  const t = useT();
   if (job.state === "complete") {
-    return <span className="text-status-success">Downloaded</span>;
+    return (
+      <span className="text-status-success">
+        {t("hubCatalogUi.downloads.downloaded")}
+      </span>
+    );
   }
   if (job.state === "cancelled") {
-    return <span>Cancelled. Partial files kept.</span>;
+    return <span>{t("hubCatalogUi.downloads.cancelledPartialKept")}</span>;
   }
   if (job.state === "error") {
     return (
-      <span className="text-destructive">{job.error ?? "Download failed"}</span>
+      <span className="text-destructive">
+        {job.error ?? t("hubCatalogUi.downloads.failed")}
+      </span>
     );
   }
   if (job.state === "cancelling") {
-    return <span>Cancelling…</span>;
+    return <span>{t("hubCatalogUi.downloads.cancelling")}</span>;
   }
   if (job.error) {
     return <span className="text-status-warning">{job.error}</span>;
@@ -200,6 +224,7 @@ function DownloadRow({
   jobKey: string;
   pendingStart?: PendingStart;
 }) {
+  const t = useT();
   const job = useDownloadManagerStore((state) => state.jobs[jobKey]);
   if (!job) return null;
   const starting = pendingStart !== undefined;
@@ -237,7 +262,7 @@ function DownloadRow({
             <TooltipTrigger asChild={true}>
               <button
                 type="button"
-                aria-label="Retry download"
+                aria-label={t("hubCatalogUi.downloads.retry")}
                 onClick={() => void retryDownload(job)}
                 className={cn(
                   "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors",
@@ -252,7 +277,7 @@ function DownloadRow({
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={4}>
-              Retry download
+              {t("hubCatalogUi.downloads.retry")}
             </TooltipContent>
           </Tooltip>
         )}
@@ -260,7 +285,11 @@ function DownloadRow({
           <TooltipTrigger asChild={true}>
             <button
               type="button"
-              aria-label={active ? "Cancel download" : "Dismiss"}
+              aria-label={
+                active
+                  ? t("hubCatalogUi.downloads.cancel")
+                  : t("hubCatalogUi.downloads.dismiss")
+              }
               disabled={job.state === "cancelling" || starting}
               onClick={() =>
                 active
@@ -280,7 +309,9 @@ function DownloadRow({
             </button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
-            {active ? "Cancel download" : "Dismiss"}
+            {active
+              ? t("hubCatalogUi.downloads.cancel")
+              : t("hubCatalogUi.downloads.dismiss")}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -291,12 +322,17 @@ function DownloadRow({
           bytesPerSec={job.bytesPerSec}
           cancelling={job.state === "cancelling"}
           etaSeconds={job.etaSeconds}
-          activity={job.activity ?? (isTrainingDownloadVariant(job.variant) ? "Preparing training model files…" : undefined)}
+          activity={
+            job.activity ??
+            (isTrainingDownloadVariant(job.variant)
+              ? t("hubCatalogUi.downloads.prepareTrainingFiles")
+              : undefined)
+          }
         />
       ) : null}
       {!starting && job.details?.length ? (
         <details className="text-ui-11">
-          <summary>Installation details</summary>
+          <summary>{t("hubCatalogUi.downloads.installationDetails")}</summary>
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all">
             {job.details.join("\n")}
           </pre>
@@ -316,6 +352,7 @@ function DownloadRow({
 export function DownloadManagerPanel({
   positioned = true,
 }: { positioned?: boolean } = {}) {
+  const t = useT();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const enabled = canUseDownloadManager(pathname);
   useEngines(enabled, true);
@@ -354,8 +391,13 @@ export function DownloadManagerPanel({
 
   const headerLabel =
     activeCount > 0
-      ? `Downloading ${activeCount} ${activeCount === 1 ? "item" : "items"}`
-      : "Downloads";
+      ? t(
+          activeCount === 1
+            ? "hubCatalogUi.downloads.downloadingOne"
+            : "hubCatalogUi.downloads.downloadingMany",
+          { count: activeCount },
+        )
+      : t("hubCatalogUi.downloads.downloads");
 
   return (
     <div
@@ -396,7 +438,7 @@ export function DownloadManagerPanel({
             </span>
             <button
               type="button"
-              aria-label="Collapse downloads"
+              aria-label={t("hubCatalogUi.downloads.collapse")}
               onClick={() => setCollapsed(true)}
               className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(6%*var(--contrast-wash-gain,1)),transparent)] hover:text-foreground dark:hover:bg-[rgb(255_255_255_/_calc(0.06*var(--contrast-wash-gain,1)))]"
             >
@@ -415,10 +457,33 @@ export function DownloadManagerPanel({
                 pendingStart={startingByKey.get(jobKey)}
               />
             ))}
-            {queued.map((entry, i) => <li key={`${entry.planId}:${i}`} className="flex flex-col gap-1.5 py-2.5 pl-4 pr-3">
-              <span className="truncate text-ui-12p5 font-medium">{entry.repoId}<span className="text-muted-foreground"> · {entry.checkpoint !== false ? "Model file" : assetLabel(entry, "Required assets")}</span></span>
-              <span className="text-ui-11 text-muted-foreground">{entry.checkpoint !== false ? "Queued" : `Queued · ${REQUIRED_ASSET_NOTE}`}</span>
-            </li>)}
+            {queued.map((entry, i) => (
+              <li
+                key={`${entry.planId}:${i}`}
+                className="flex flex-col gap-1.5 py-2.5 pl-4 pr-3"
+              >
+                <span className="truncate text-ui-12p5 font-medium">
+                  {entry.repoId}
+                  <span className="text-muted-foreground">
+                    {" · "}
+                    {entry.checkpoint !== false
+                      ? t("hubCatalogUi.downloads.modelFile")
+                      : assetLabel(
+                          entry,
+                          t,
+                          t("hubCatalogUi.downloads.requiredAssets"),
+                        )}
+                  </span>
+                </span>
+                <span className="text-ui-11 text-muted-foreground">
+                  {entry.checkpoint !== false
+                    ? t("hubCatalogUi.downloads.queued")
+                    : t("hubCatalogUi.downloads.queuedWithNote", {
+                        note: t("hubCatalogUi.downloads.requiredAssetNote"),
+                      })}
+                </span>
+              </li>
+            ))}
             {unlistedStarts.map((start) => (
               <PendingStartRow key={start.key} start={start} />
             ))}

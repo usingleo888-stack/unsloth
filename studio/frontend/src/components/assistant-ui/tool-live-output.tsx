@@ -4,6 +4,7 @@
 "use client";
 
 import { useToolOutput } from "@/features/chat";
+import { useT } from "@/i18n";
 import { stripAnsi, tailToolOutput } from "@/lib/strip-ansi";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -15,6 +16,7 @@ export function ToolLiveOutput({ toolCallId }: { toolCallId: string }) {
 
 /** Presentational production pane, exported so browser smoke tests this exact path. */
 export function ToolLiveOutputPane({ output }: { output: string }) {
+  const t = useT();
   const scrollRef = useRef<HTMLPreElement>(null);
   const pinnedToBottom = useRef(true);
 
@@ -42,7 +44,9 @@ export function ToolLiveOutputPane({ output }: { output: string }) {
 
   return (
     <div className="aui-tool-live-output mt-2 border-t border-dashed pt-2">
-      <span className="text-xs font-medium text-muted-foreground">output</span>
+      <span className="text-xs font-medium text-muted-foreground">
+        {t("common.output")}
+      </span>
       <pre
         ref={scrollRef}
         onScroll={handleScroll}

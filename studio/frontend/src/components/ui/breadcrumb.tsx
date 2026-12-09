@@ -6,13 +6,15 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+  const t = useT();
   return (
     <nav
-      aria-label="breadcrumb"
+      aria-label={t("common.breadcrumb")}
       data-slot="breadcrumb"
       className={cn(className)}
       {...props}
@@ -96,6 +98,7 @@ function BreadcrumbEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const t = useT();
   return (
     <span
       data-slot="breadcrumb-ellipsis"
@@ -108,7 +111,7 @@ function BreadcrumbEllipsis({
       {...props}
     >
       <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
-      <span className="sr-only">More</span>
+      <span className="sr-only">{t("common.moreOptions")}</span>
     </span>
   );
 }

@@ -123,7 +123,7 @@ export function useCustomFolders({
               addScanFolderToStore(folder.path, Boolean(folder.recursive))
                 .then(() => onFoldersChange?.())
                 .catch((e) =>
-                  toast.error("Couldn't restore folder", {
+                    toast.error(translate("assistantUi.customFolders.restoreFailed"), {
                     description: e instanceof Error ? e.message : undefined,
                   }),
                 );
@@ -131,7 +131,11 @@ export function useCustomFolders({
           },
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to remove folder");
+        toast.error(
+          e instanceof Error
+            ? e.message
+            : translate("assistantUi.customFolders.removeFailed"),
+        );
       }
     },
     [onFoldersChange],
@@ -139,10 +143,10 @@ export function useCustomFolders({
 
   const actions =
     folders.length === 0 ? null : (
-      <Hint label="Add a folder to scan for models">
+      <Hint label={t("assistantUi.customFolders.addHint")}>
         <button
           type="button"
-          aria-label="Add a custom folder"
+          aria-label={t("assistantUi.customFolders.addFolder")}
           onClick={() => void browse()}
           disabled={busy}
           className={cn(ICON_BUTTON, "disabled:opacity-40")}
@@ -161,7 +165,7 @@ export function useCustomFolders({
   const body = (
     <div className="flex shrink-0 flex-col gap-0.5">
       {folders.map((folder) => {
-        const problem = scanFolderStatusCopy(folder.status);
+        const problem = scanFolderStatusCopy(folder.status, t);
         return (
           <div
             key={folder.id}
@@ -191,11 +195,13 @@ export function useCustomFolders({
                 />
               </Hint>
             ) : null}
-            <Hint label="Remove folder">
+            <Hint label={t("assistantUi.customFolders.removeHint")}>
               <button
                 type="button"
                 onClick={() => void remove(folder)}
-                aria-label={`Remove folder ${folder.path}`}
+                aria-label={t("assistantUi.customFolders.removeFolder", {
+                  path: folder.path,
+                })}
                 className={cn(
                   ICON_BUTTON,
                   "opacity-0 group-hover/folder:opacity-100 focus-visible:opacity-100 max-md:opacity-100",
@@ -214,7 +220,12 @@ export function useCustomFolders({
       {suggestions.length > 0 ? (
         <div className="flex flex-wrap gap-1 px-3 py-1">
           {suggestions.map((p) => (
-            <Hint key={p} label={`Add ${p}`}>
+            <Hint
+              key={p}
+              label={t("assistantUi.customFolders.suggestedFolder", {
+                path: p,
+              })}
+            >
               <button
                 type="button"
                 onClick={() => void add(p)}
@@ -244,7 +255,7 @@ export function useCustomFolders({
             strokeWidth={1.75}
             className="size-[calc(14px*var(--ui-space-scale,1))] shrink-0"
           />
-          Add a folder to scan for models
+          {t("assistantUi.customFolders.addHint")}
         </button>
       ) : null}
       <FolderBrowser

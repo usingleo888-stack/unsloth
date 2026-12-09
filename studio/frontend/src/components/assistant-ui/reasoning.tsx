@@ -55,6 +55,7 @@ import {
 import { toolRunIsExempt } from "@/components/assistant-ui/tool-fold-exemptions";
 import { useDetachThreadFromBottom } from "@/components/assistant-ui/use-intent-aware-autoscroll";
 import { useCollapseScrollLock } from "@/hooks/use-collapse-scroll-lock";
+import { useT } from "@/i18n";
 import { formatWorkedFor } from "@/lib/format-worked-for";
 import { inputPointerHeld } from "@/lib/input-pointer-state";
 import { cn } from "@/lib/utils";
@@ -194,6 +195,7 @@ function ReasoningTrigger({
   duration?: number;
   foldedToolCount?: number;
 }) {
+  const t = useT();
   const foldedSummary = foldedToolSummary(foldedToolCount);
   const Trigger = GRID_COLLAPSE_REASONING_ENABLED
     ? UnmeasuredCollapsibleTrigger
@@ -215,9 +217,13 @@ function ReasoningTrigger({
         className="aui-reasoning-trigger-label-wrapper relative inline-block whitespace-nowrap leading-none"
       >
         {active ? (
-          <span>Thinking</span>
+          <span>{t("common.thinking")}</span>
         ) : (
-          <span>Worked for {formatWorkedFor(duration ?? 0)}</span>
+          <span>
+            {t("common.workedFor", {
+              duration: formatWorkedFor(duration ?? 0),
+            })}
+          </span>
         )}
         {active && (
           <span
@@ -225,7 +231,7 @@ function ReasoningTrigger({
             data-slot="reasoning-trigger-shimmer"
             className="aui-reasoning-trigger-shimmer shimmer pointer-events-none absolute inset-0 motion-reduce:animate-none"
           >
-            Thinking
+            {t("common.thinking")}
           </span>
         )}
       </span>
@@ -351,6 +357,7 @@ function ReasoningCopyButton({
   startIndex,
   endIndex,
 }: { startIndex: number; endIndex: number }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   const resetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -374,7 +381,9 @@ function ReasoningCopyButton({
 
   return (
     <IconActionButton
-      label={copied ? "Copied" : "Copy reasoning"}
+      label={
+        copied ? t("common.copied") : t("common.copyReasoning")
+      }
       onClick={handleCopy}
     >
       {copied ? (
@@ -702,6 +711,7 @@ const ReasoningGroupBlock = ({
   endIndex,
   foldTurn,
 }: ComponentProps<ReasoningGroupComponent> & { foldTurn: boolean }) => {
+  const t = useT();
   // The lead of a folded span: its first Thinking block.
   const foldLead = useMessageMemo(
     (message) =>
@@ -899,7 +909,11 @@ const ReasoningGroupBlock = ({
           <span className="ml-auto flex items-center gap-1 leading-none">
             {showExpand && (
               <IconActionButton
-                label={tailExpanded ? "Collapse thinking" : "Expand thinking"}
+                label={
+                  tailExpanded
+                    ? t("common.collapseThinking")
+                    : t("common.expandThinking")
+                }
                 aria-expanded={tailExpanded}
                 onClick={() => {
                   if (!tailExpanded) detachIfComplete();

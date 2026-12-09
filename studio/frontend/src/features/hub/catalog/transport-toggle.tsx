@@ -13,27 +13,34 @@ import {
 } from "@/features/hub/download-manager";
 import { cn } from "@/lib/utils";
 import { useEffect, useId } from "react";
+import { useT, type TranslationKey } from "@/i18n";
 
-const OPTIONS: { value: "auto" | "http" | "xet"; label: string; hint: string }[] =
+const OPTIONS: {
+  value: "auto" | "http" | "xet";
+  label?: string;
+  labelKey?: TranslationKey;
+  hintKey: TranslationKey;
+}[] =
   [
     {
       value: "auto",
-      label: "Auto",
-      hint: "Picks the transport for this machine and switches to HTTP if Xet stalls or fails.",
+      labelKey: "hubCatalogUi.transport.auto",
+      hintKey: "hubCatalogUi.transport.autoHint",
     },
     {
       value: "http",
       label: "HTTP",
-      hint: "Resumes from where it stopped if you cancel.",
+      hintKey: "hubCatalogUi.transport.httpHint",
     },
     {
       value: "xet",
       label: "Xet",
-      hint: "Usually faster on a fresh download, but starts over if you cancel.",
+      hintKey: "hubCatalogUi.transport.xetHint",
     },
   ];
 
 export function TransportToggle() {
+  const t = useT();
   const [mode, setMode] = useTransportMode();
   const pillId = useId();
   const { capabilities, isLoading } = useDownloadTransportCapabilities();
@@ -52,20 +59,27 @@ export function TransportToggle() {
 
   return (
     <fieldset
-      aria-label="Download transport"
+      aria-label={t("hubCatalogUi.transport.ariaLabel")}
       className="hub-tag-soft isolate m-0 inline-flex h-[calc(26px*var(--ui-space-scale,1))] min-w-0 items-center gap-0.5 rounded-full border-0 p-0.5 text-ui-11"
     >
       {OPTIONS.map((opt) => {
         const active = mode === opt.value;
         const disabled = opt.value === "xet" && xetUnavailable;
-        let hint = opt.hint;
+        let hint = t(opt.hintKey);
         if (disabled && capabilities?.xet.reason) {
           hint = capabilities.xet.reason;
         } else if (opt.value === "auto") {
           const label = autoResolvesTo === "http" ? "HTTP" : "Xet";
           hint = autoReason
-            ? `${opt.hint} Currently: ${label} (${autoReason}).`
-            : `${opt.hint} Currently: ${label}.`;
+            ? t("hubCatalogUi.transport.currently", {
+                hint,
+                transport: label,
+                reason: autoReason,
+              })
+            : t("hubCatalogUi.transport.currentlyWithoutReason", {
+                hint,
+                transport: label,
+              });
         }
         return (
           <Tooltip key={opt.value}>
@@ -89,7 +103,7 @@ export function TransportToggle() {
                 {active && !disabled && (
                   <SegmentedPill group={`${pillId}-transport`} />
                 )}
-                {opt.label}
+                {opt.labelKey ? t(opt.labelKey) : opt.label}
               </button>
             </TooltipTrigger>
             <TooltipContent

@@ -5,6 +5,7 @@
  *  cells run in, and each cell's generate request. Pure, so tests drive it without a page. */
 
 import type { DiffusionGenerateRequest, LoraSpecInput } from "../api.ts";
+import { translateEnglish, type Translator } from "../../../i18n/message-format.ts";
 import {
   AUTOMATIC_SCHEDULE as AUTOMATIC,
   SCHEDULE_LABELS,
@@ -101,6 +102,7 @@ function numberAxis(
   apply: (cell: CellState, v: number) => void,
   extra: Partial<AxisDef> = {},
   minExclusive = false,
+  t: Translator = translateEnglish,
 ): AxisDef {
   return {
     id,
@@ -110,13 +112,21 @@ function numberAxis(
     cost: 0,
     resolve: (v) => {
       const n = Number(v);
-      if (!Number.isFinite(n)) return fail(`${label}: "${v}" is not a number`);
-      if (minExclusive ? n <= min : n < min) return fail(`${label} ${n} is below ${minExclusive ? "or at " : ""}${min}`);
-      if (n > max) return fail(`${label} ${n} is above ${max}`);
+      if (!Number.isFinite(n)) return fail(t("imagesCompareAxes.errors.axisNotNumber", { label, value: v }));
+      if (minExclusive ? n <= min : n < min) {
+        return fail(
+          t(minExclusive ? "imagesCompareAxes.errors.axisAtOrBelowMin" : "imagesCompareAxes.errors.axisBelowMin", {
+            label,
+            value: n,
+            min,
+          }),
+        );
+      }
+      if (n > max) return fail(t("imagesCompareAxes.errors.axisAboveMax", { label, value: n, max }));
       return ok(type === "int" ? Math.trunc(n) : roundValue(n));
     },
     apply: (cell, v) => apply(cell, Number(v)),
-    format: (v) => `${label}: ${v}`,
+    format: (v) => t("imagesCompareAxes.valueFormat", { label, value: v }),
     ...extra,
   };
 }
@@ -126,6 +136,7 @@ function choiceAxis(
   label: string,
   choices: ReadonlyArray<{ value: string; label: string }>,
   apply: (cell: CellState, v: string) => void,
+  t: Translator = translateEnglish,
 ): AxisDef {
   return {
     id,
@@ -137,7 +148,7 @@ function choiceAxis(
     resolve: (v) => {
       const want = String(v).trim().toLowerCase();
       const hit = choices.find((c) => c.value.toLowerCase() === want || c.label.toLowerCase() === want);
-      return hit ? ok(hit.value) : fail(`Unknown ${label.toLowerCase()}: ${v}`);
+      return hit ? ok(hit.value) : fail(t("imagesCompareAxes.errors.unknownChoice", { label: label.toLowerCase(), value: v }));
     },
     apply: (cell, v) => apply(cell, String(v)),
     format: (v) => choices.find((c) => c.value === v)?.label ?? String(v),
@@ -145,11 +156,11 @@ function choiceAxis(
 }
 
 /** The axes the loaded model can take, in menu order. "Nothing" first, as in A1111. */
-export function availableAxes(ctx: CompareContext): AxisDef[] {
+export function availableAxes(ctx: CompareContext, t: Translator = translateEnglish): AxisDef[] {
   const axes: AxisDef[] = [];
   axes.push({
     id: NOTHING,
-    label: "Nothing",
+    label: t("imagesCompareAxes.axis.nothing"),
     type: "str",
     placeholder: "",
     cost: 0,
@@ -158,28 +169,29 @@ export function availableAxes(ctx: CompareContext): AxisDef[] {
     format: () => "",
   });
   axes.push(
-    numberAxis("seed", "Seed", "int", -1, SEED_MAX, "-1, 11, 12 or 100-103", (c, v) => {
+    numberAxis("seed", t("imagesCompareAxes.axis.seed"), "int", -1, SEED_MAX, t("imagesCompareAxes.placeholder.seed"), (c, v) => {
       c.seed = v < 0 ? "random" : v;
-    }),
+    }, {}, false, t),
   );
-  axes.push(numberAxis("steps", "Steps", "int", 1, STEPS_MAX, "10, 20, 30 or 10-30 (+10)", (c, v) => (c.steps = v)));
+  axes.push(numberAxis("steps", t("imagesCompareAxes.axis.steps"), "int", 1, STEPS_MAX, t("imagesCompareAxes.placeholder.steps"), (c, v) => (c.steps = v), {}, false, t));
   if (!ctx.guidanceFixed) {
     const min = ctx.negativeMinGuidance;
     axes.push(
-      numberAxis("guidance", "CFG", "float", 0, GUIDANCE_MAX, "3, 5, 7 or 3-7 [3]", (c, v) => (c.guidance = v), {
+      numberAxis("guidance", t("imagesCompareAxes.axis.guidance"), "float", 0, GUIDANCE_MAX, t("imagesCompareAxes.placeholder.guidance"), (c, v) => (c.guidance = v), {
         // Crossing the threshold adds or drops the unconditional pass (a batch-size change), so those cells group.
         cost: 1,
         shapeKey: (v) => (min === null || Number(v) > min ? "cfg" : "nocfg"),
-      }),
+      }, false, t),
     );
   }
   if (ctx.samplers.length > 1) {
     axes.push(
       choiceAxis(
         "sampler",
-        "Sampler",
+        t("imagesCompareAxes.axis.sampler"),
         ctx.samplers.map((s) => ({ value: s.id, label: s.label })),
         (c, v) => (c.sampler = v),
+        t,
       ),
     );
     const schedules = [...new Set(ctx.samplers.flatMap((s) => s.schedule_types))];
@@ -187,61 +199,64 @@ export function availableAxes(ctx: CompareContext): AxisDef[] {
       axes.push(
         choiceAxis(
           "schedule",
-          "Schedule type",
+          t("imagesCompareAxes.axis.scheduleType"),
           schedules.map((t) => ({ value: t, label: SCHEDULE_LABELS[t] ?? t })),
           (c, v) => (c.schedule = v),
+          t,
         ),
       );
     }
   }
   if (ctx.shift?.node === "sd3") {
-    axes.push(numberAxis("shift", "Shift", "float", 0, SHIFT_MAX, "1, 3, 6", (c, v) => (c.shift = v), {}, true));
+    axes.push(numberAxis("shift", t("imagesCompareAxes.axis.shift"), "float", 0, SHIFT_MAX, t("imagesCompareAxes.placeholder.shift"), (c, v) => (c.shift = v), {}, true, t));
   } else if (ctx.shift?.node === "flux") {
-    axes.push(numberAxis("base_shift", "Base shift", "float", 0, SHIFT_MAX, "0.25, 0.5, 1", (c, v) => (c.baseShift = v)));
-    axes.push(numberAxis("max_shift", "Max shift", "float", 0, SHIFT_MAX, "0.75, 1.15, 1.5", (c, v) => (c.maxShift = v)));
+    axes.push(numberAxis("base_shift", t("imagesCompareAxes.axis.baseShift"), "float", 0, SHIFT_MAX, t("imagesCompareAxes.placeholder.baseShift"), (c, v) => (c.baseShift = v), {}, false, t));
+    axes.push(numberAxis("max_shift", t("imagesCompareAxes.axis.maxShift"), "float", 0, SHIFT_MAX, t("imagesCompareAxes.placeholder.maxShift"), (c, v) => (c.maxShift = v), {}, false, t));
   }
   if (ctx.cfgInterval && !ctx.guidanceFixed) {
     axes.push(
-      numberAxis("cfg_interval_end", "Fast CFG stop", "float", 0, 1, "1, 0.8", (c, v) => (c.extra.cfg_interval_end = v), {}, true),
+      numberAxis("cfg_interval_end", t("imagesCompareAxes.axis.fastCfgStop"), "float", 0, 1, t("imagesCompareAxes.placeholder.fastCfgStop"), (c, v) => (c.extra.cfg_interval_end = v), {}, true, t),
     );
   }
   if (ctx.loraCapable) {
     ctx.loras.forEach((lora, index) => {
-      const name = ctx.loras.length > 1 ? `LoRA weight: ${lora.label}` : "LoRA weight";
+      const name = ctx.loras.length > 1
+        ? t("imagesCompareAxes.axis.loraWeightFor", { label: lora.label })
+        : t("imagesCompareAxes.axis.loraWeight");
       axes.push(
-        numberAxis(`lora:${index}`, name, "float", 0, LORA_WEIGHT_MAX, "0, 0.5, 1", (c, v) => (c.loraWeights[index] = v), {
+        numberAxis(`lora:${index}`, name, "float", 0, LORA_WEIGHT_MAX, t("imagesCompareAxes.placeholder.loraWeight"), (c, v) => (c.loraWeights[index] = v), {
           // Weight 0 drops the adapter from the request. Every weighted cell runs before any of those, outermost
           // of all axes: Speed Auto compiles on an adapter-free run, and a compiled load refuses LoRA after that.
           cost: 4,
           shapeKey: (v) => (Number(v) === 0 ? "off" : "on"),
           shapeOrder: ["on", "off"],
-          format: (v) => `${name}: ${v}`,
-        }),
+          format: (v) => t("imagesCompareAxes.valueFormat", { label: name, value: v }),
+        }, false, t),
       );
     });
   }
   const sd = ctx.sdControls;
   if (sd?.clip_skip) {
     const { min, max } = sd.clip_skip;
-    axes.push(numberAxis("clip_skip", "Clip skip", "int", min, max, "1, 2", (c, v) => (c.extra.clip_skip = v)));
+    axes.push(numberAxis("clip_skip", t("imagesCompareAxes.axis.clipSkip"), "int", min, max, t("imagesCompareAxes.placeholder.clipSkip"), (c, v) => (c.extra.clip_skip = v), {}, false, t));
   }
   if (sd?.cfg_rescale && !ctx.controlnetEngaged) {
     const { min, max } = sd.cfg_rescale;
-    axes.push(numberAxis("cfg_rescale", "CFG rescale", "float", min, max, "0, 0.35, 0.7", (c, v) => (c.extra.cfg_rescale = v)));
+    axes.push(numberAxis("cfg_rescale", t("imagesCompareAxes.axis.cfgRescale"), "float", min, max, t("imagesCompareAxes.placeholder.cfgRescale"), (c, v) => (c.extra.cfg_rescale = v), {}, false, t));
   }
   if (sd?.variation_seed) {
     axes.push(
-      numberAxis("variation_seed", "Var. seed", "int", 0, 2 ** 32 - 1, "1, 2, 3", (c, v) => (c.extra.variation_seed = v)),
+      numberAxis("variation_seed", t("imagesCompareAxes.axis.variationSeed"), "int", 0, 2 ** 32 - 1, t("imagesCompareAxes.placeholder.variationSeed"), (c, v) => (c.extra.variation_seed = v), {}, false, t),
     );
     axes.push(
-      numberAxis("variation_strength", "Var. strength", "float", 0, 1, "0, 0.1, 0.3", (c, v) => (c.extra.variation_strength = v)),
+      numberAxis("variation_strength", t("imagesCompareAxes.axis.variationStrength"), "float", 0, 1, t("imagesCompareAxes.placeholder.variationStrength"), (c, v) => (c.extra.variation_strength = v), {}, false, t),
     );
   }
   axes.push({
     id: "prompt_sr",
-    label: "Prompt S/R",
+    label: t("imagesCompareAxes.axis.promptSearchReplace"),
     type: "str",
-    placeholder: "red, blue, green (first value is searched for)",
+    placeholder: t("imagesCompareAxes.placeholder.promptSearchReplace"),
     // A new text length can retrace a dynamic-shape denoiser: outermost, so each prompt is entered once.
     cost: 3,
     resolve: (v) => ok(String(v)),
@@ -316,30 +331,60 @@ export function executionOrder(axes: readonly ResolvedAxis[]): number[] {
 export function planCompare(
   inputs: readonly AxisInput[],
   ctx: CompareContext,
-  options: { keepRandomSeeds: boolean; maxCells?: number; rng?: () => number } = { keepRandomSeeds: false },
+  options: { keepRandomSeeds: boolean; maxCells?: number; rng?: () => number; t?: Translator } = { keepRandomSeeds: false },
 ): PlanResult {
-  const defs = availableAxes(ctx);
+  const t = options.t ?? translateEnglish;
+  const defs = availableAxes(ctx, t);
   const nothing = defs[0];
   const resolved: ResolvedAxis[] = [];
   const seen = new Map<string, string>();
   for (let a = 0; a < 3; a++) {
     const input = inputs[a] ?? { axisId: NOTHING, text: "" };
     const def = defs.find((d) => d.id === input.axisId);
-    if (!def) return { ok: false, error: `${AXIS_NAMES[a]}: this model has no ${input.axisId.replace(/_/g, " ")} axis` };
+    if (!def) {
+      return {
+        ok: false,
+        error: t("imagesCompareAxes.errors.axisUnavailable", {
+          axis: AXIS_NAMES[a],
+          id: input.axisId.replace(/_/g, " "),
+        }),
+      };
+    }
     if (def.id === NOTHING) {
       resolved.push({ def: nothing, text: "", values: [""], labels: [""] });
       continue;
     }
     if (def.id !== "prompt_sr" && seen.has(def.id)) {
-      return { ok: false, error: `${seen.get(def.id)} and ${AXIS_NAMES[a]} are both ${def.label}` };
+      return {
+        ok: false,
+        error: t("imagesCompareAxes.errors.duplicateAxis", {
+          first: seen.get(def.id),
+          second: AXIS_NAMES[a],
+          label: def.label,
+        }),
+      };
     }
     seen.set(def.id, AXIS_NAMES[a]);
-    const parsed = parseAxisValues(input.text, def.type, { keepEmpty: def.id === "prompt_sr" });
-    if (!parsed.ok) return { ok: false, error: `${AXIS_NAMES[a]} (${def.label}): ${parsed.error}` };
+    const parsed = parseAxisValues(input.text, def.type, { keepEmpty: def.id === "prompt_sr", t });
+    if (!parsed.ok) {
+      return {
+        ok: false,
+        error: t("imagesCompareAxes.errors.axisValuesInvalid", {
+          axis: AXIS_NAMES[a],
+          label: def.label,
+          error: parsed.error,
+        }),
+      };
+    }
     const values: Value[] = [];
     for (const raw of parsed.values) {
       const r = def.resolve(raw);
-      if (!r.ok) return { ok: false, error: `${AXIS_NAMES[a]}: ${r.error}` };
+      if (!r.ok) {
+        return {
+          ok: false,
+          error: t("imagesCompareAxes.errors.axisValueInvalid", { axis: AXIS_NAMES[a], error: r.error }),
+        };
+      }
       values.push(r.value);
     }
     if (def.id === "seed" && !options.keepRandomSeeds) {
@@ -350,22 +395,24 @@ export function planCompare(
       def,
       text: input.text,
       values,
-      labels: values.map((v) => (def.id === "seed" && v === -1 ? "Seed: random" : def.format(v))),
+      labels: values.map((v) => (def.id === "seed" && v === -1 ? t("imagesCompareAxes.seedRandom") : def.format(v))),
     });
   }
   const cellCount = resolved.reduce((n, a) => n * a.values.length, 1);
   const max = options.maxCells ?? MAX_COMPARE_CELLS;
-  if (resolved.every((a) => a.def.id === NOTHING)) return { ok: false, error: "Pick at least one axis", cellCount: 1 };
+  if (resolved.every((a) => a.def.id === NOTHING)) {
+    return { ok: false, error: t("imagesCompareAxes.errors.pickAtLeastOneAxis"), cellCount: 1 };
+  }
   if (cellCount > max) {
     return {
       ok: false,
-      error: `${cellCount} cells is over the limit of ${max}. Use fewer values or drop an axis.`,
+      error: t("imagesCompareAxes.errors.overCellLimit", { count: cellCount, max }),
       cellCount,
     };
   }
   const axes = resolved as [ResolvedAxis, ResolvedAxis, ResolvedAxis];
   const plan: CompareGridPlan = { axes, cellCount, order: executionOrder(axes) };
-  const problem = cellProblem(plan, ctx);
+  const problem = cellProblem(plan, ctx, t);
   return problem ? { ok: false, error: problem } : { ok: true, plan };
 }
 
@@ -373,7 +420,7 @@ export function planCompare(
  *  (A1111 apply_prompt raises per cell; a negative prompt counts only where that cell's CFG, or Hires CFG, engages it), or a
  *  Schedule type, from an axis or the form, the cell's sampler does not take (the backend would run Automatic under a
  *  Karras label). */
-function cellProblem(plan: CompareGridPlan, ctx: CompareContext): string | null {
+function cellProblem(plan: CompareGridPlan, ctx: CompareContext, t: Translator): string | null {
   const srAxes = plan.axes.flatMap((axis, a) => (axis.def.id === "prompt_sr" ? [a] : []));
   for (let i = 0; i < plan.cellCount; i++) {
     const cell = cellState(plan, i);
@@ -382,7 +429,11 @@ function cellProblem(plan: CompareGridPlan, ctx: CompareContext): string | null 
     for (let k = 0; k < cell.replacements.length; k++) {
       const [search, replace] = cell.replacements[k];
       if (!prompt.includes(search) && !negative.includes(search)) {
-        return `${AXIS_NAMES[srAxes[k]]}: Prompt S/R did not find "${search}" in cell "${cellTitle(plan, i)}" (its prompt after earlier substitutions, or a negative prompt its CFG uses)`;
+        return t("imagesCompareAxes.errors.promptSearchMissing", {
+          axis: AXIS_NAMES[srAxes[k]],
+          search,
+          cell: cellTitle(plan, i),
+        });
       }
       prompt = prompt.split(search).join(replace);
       negative = negative.split(search).join(replace);
@@ -396,8 +447,8 @@ function cellProblem(plan: CompareGridPlan, ctx: CompareContext): string | null 
       if (!option?.schedule_types.includes(schedule)) {
         const label = SCHEDULE_LABELS[schedule] ?? schedule;
         return cell.schedule !== undefined
-          ? `Schedule type ${label} is not available with ${option?.label ?? sampler}. Drop it, or compare only samplers that take it.`
-          : `${option?.label ?? sampler} does not take the form's ${label} schedule. Set Schedule type to Automatic, or compare only samplers that take it.`;
+          ? t("imagesCompareAxes.errors.scheduleUnavailable", { schedule: label, sampler: option?.label ?? sampler })
+          : t("imagesCompareAxes.errors.formScheduleUnavailable", { sampler: option?.label ?? sampler, schedule: label });
       }
     }
   }

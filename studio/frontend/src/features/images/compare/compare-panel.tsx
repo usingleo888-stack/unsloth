@@ -143,10 +143,10 @@ export default function ComparePanel(props: ComparePanelProps) {
   const mounted = useRef(true);
   const active = useRef(false);
 
-  const defs = useMemo(() => availableAxes(context), [context]);
+  const defs = useMemo(() => availableAxes(context, localize), [context, localize]);
   const effective = axes.map((a) => (defs.some((d) => d.id === a.axisId) ? a : { axisId: NOTHING, text: "" }));
   // Cheap (at most 64 cells), so it runs every render; the real plan is drawn again on click for fresh seeds.
-  const preview = planCompare(effective, context, { keepRandomSeeds: keepRandom, rng: () => 0 });
+  const preview = planCompare(effective, context, { keepRandomSeeds: keepRandom, rng: () => 0, t: localize });
 
   useEffect(() => {
     mounted.current = true;
@@ -168,7 +168,7 @@ export default function ComparePanel(props: ComparePanelProps) {
 
   const run = async () => {
     if (active.current) return;
-    const result = planCompare(effective, context, { keepRandomSeeds: keepRandom });
+    const result = planCompare(effective, context, { keepRandomSeeds: keepRandom, t: localize });
     if (!result.ok) {
       toast.error(result.error);
       return;

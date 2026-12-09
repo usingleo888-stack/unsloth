@@ -1,12 +1,39 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
-const MLX_DRAFTER_LABELS: Record<string, string> = {
-  mtp: "MTP",
-  dflash: "DFlash",
-  dspark: "DSpark",
-  eagle3: "EAGLE-3",
+import { translateEnglish } from "../../../i18n/message-format.ts";
+
+const MLX_DRAFTER_LABEL_KEYS: Record<
+  string,
+  | "chatRunSettings.modelConfig.specMtp"
+  | "chatRunSettings.modelConfig.specDflash"
+  | "chatRunSettings.modelConfig.specDspark"
+  | "chatRunSettings.modelConfig.specEagle3"
+> = {
+  mtp: "chatRunSettings.modelConfig.specMtp",
+  dflash: "chatRunSettings.modelConfig.specDflash",
+  dspark: "chatRunSettings.modelConfig.specDspark",
+  eagle3: "chatRunSettings.modelConfig.specEagle3",
 };
+
+type MlxFallbackTranslationKey =
+  | "chatRunSettings.mlxFallbackDrafterNotFound"
+  | "chatRunSettings.mlxFallbackDrafterIncompatible"
+  | "chatRunSettings.mlxFallbackDrafterNoMemory"
+  | "chatRunSettings.mlxFallbackRuntimeError"
+  | "chatRunSettings.mlxFallbackAutoContextCost"
+  | "chatRunSettings.mlxFallbackOutcomeNone"
+  | "chatRunSettings.mlxFallbackOutcomeNgram"
+  | "chatRunSettings.mlxFallbackOutcomeDrafter"
+  | "chatRunSettings.modelConfig.specMtp"
+  | "chatRunSettings.modelConfig.specDflash"
+  | "chatRunSettings.modelConfig.specDspark"
+  | "chatRunSettings.modelConfig.specEagle3";
+
+type MlxFallbackTranslate = (
+  key: MlxFallbackTranslationKey,
+  values?: Record<string, string | number | boolean | null | undefined>,
+) => string;
 
 /** Copy for an MLX load's spec_fallback_reason, or null for a code MLX does not report. Several
  *  backend paths share each code, so the copy states only what every one of them implies, and the
@@ -14,24 +41,35 @@ const MLX_DRAFTER_LABELS: Record<string, string> = {
 export function mlxSpecFallbackMessage(
   reason: string,
   drafterKind: string | null,
+  t: MlxFallbackTranslate = translateEnglish,
 ): string | null {
+  const drafterLabelKey =
+    drafterKind == null ? undefined : MLX_DRAFTER_LABEL_KEYS[drafterKind];
+  const drafter =
+    drafterKind == null
+      ? undefined
+      : drafterLabelKey
+        ? t(drafterLabelKey)
+        : drafterKind;
   const outcome =
     drafterKind == null
-      ? "so it is running without speculative decoding"
+      ? t("chatRunSettings.mlxFallbackOutcomeNone")
       : drafterKind === "ngram"
-        ? "so it is drafting with n-gram copies only"
-        : `so it is drafting with ${MLX_DRAFTER_LABELS[drafterKind] ?? drafterKind} instead`;
+        ? t("chatRunSettings.mlxFallbackOutcomeNgram")
+        : t("chatRunSettings.mlxFallbackOutcomeDrafter", {
+            drafter,
+          });
   switch (reason) {
     case "drafter_not_found":
-      return `A drafter this load asked for was not found locally, or is not a drafter, ${outcome}. Download it, or check the drafter named in this model's settings, then reload.`;
+      return t("chatRunSettings.mlxFallbackDrafterNotFound", { outcome });
     case "drafter_incompatible":
-      return `A drafter was found but could not be used with this model or mode, ${outcome}. Try a drafter made for this model and mode, then reload.`;
+      return t("chatRunSettings.mlxFallbackDrafterIncompatible", { outcome });
     case "drafter_no_memory":
-      return `The drafter could not be confirmed to fit in memory beside this model, ${outcome}. When memory is the limit, a shorter context window or a smaller drafter can help.`;
+      return t("chatRunSettings.mlxFallbackDrafterNoMemory", { outcome });
     case "runtime_error":
-      return `Speculative decoding could not start for this load, ${outcome}.`;
+      return t("chatRunSettings.mlxFallbackRuntimeError", { outcome });
     case "auto_context_cost":
-      return `Auto left out a drafter that does not fit beside this model at its full context window, ${outcome}. To try it anyway, choose its mode in this model's settings, with a shorter or automatic context window.`;
+      return t("chatRunSettings.mlxFallbackAutoContextCost", { outcome });
     default:
       return null;
   }

@@ -20,6 +20,7 @@ import {
   useDeleteImpact,
 } from "@/features/hub";
 import { useRevealLabel } from "@/features/library";
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { RefreshGlyph } from "@/lib/refresh-icon";
@@ -117,6 +118,7 @@ export function ModelRowMenu({
   update?: ModelRowMenuUpdate;
   del?: ModelRowMenuDelete;
 }) {
+  const t = useT();
   const destructiveItems = items?.filter((item) => item.destructive) ?? [];
   // Null unless the owner is on the backend's own machine with a file manager.
   const revealLabel = useRevealLabel();
@@ -161,12 +163,14 @@ export function ModelRowMenu({
       setDeleteOpen(false);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to delete model",
+        err instanceof Error
+          ? err.message
+          : t("chatPicker.modelRowMenu.failedDeleteModel"),
       );
     } finally {
       setDeleting(false);
     }
-  }, [onDeleteConfirm, onDeleted, deleteSuccessMessage]);
+  }, [onDeleteConfirm, onDeleted, deleteSuccessMessage, t]);
 
   const onUpdateConfirm = update?.onConfirm;
   const handleUpdateConfirm = useCallback(() => {
@@ -175,11 +179,13 @@ export function ModelRowMenu({
       .then(onUpdateConfirm)
       .catch((err) => {
         toast.error(
-          err instanceof Error ? err.message : "Failed to start update",
+          err instanceof Error
+            ? err.message
+            : t("chatPicker.modelRowMenu.failedStartUpdate"),
         );
       });
     setUpdateOpen(false);
-  }, [onUpdateConfirm]);
+  }, [onUpdateConfirm, t]);
 
   const cachePathRepoId = cachePath?.repoId;
   const cachePathVariant = cachePath?.variant;
@@ -192,31 +198,42 @@ export function ModelRowMenu({
         : null;
     reveal?.catch((err) => {
       toast.error(
-        err instanceof Error ? err.message : "Failed to open file manager",
+        err instanceof Error
+          ? err.message
+          : t("chatPicker.modelRowMenu.failedOpenFileManager"),
       );
     });
-  }, [onReveal, cachePathRepoId, cachePathVariant, cachePathPath]);
+  }, [onReveal, cachePathRepoId, cachePathVariant, cachePathPath, t]);
 
   const hasSavedRunSettings = useHasRememberedRunSettings(runSettings ?? null);
   const handleResetRunSettings = useCallback(() => {
     if (!runSettings) return;
     const undo = forgetRunSettings(runSettings);
     if (!undo) {
-      toast.error("Could not reset run settings");
+      toast.error(t("chatPicker.modelRowMenu.couldNotResetRunSettings"));
       return;
     }
-    toast.success(`Run settings reset for ${runSettings.displayName}`, {
-      description: "Takes effect the next time it loads.",
-      // Longer than a status toast: this one carries the only way back.
-      duration: 10000,
-      action: {
-        label: "Undo",
-        onClick: () => {
-          if (!undo()) toast.error("Could not restore run settings");
+    toast.success(
+      t("chatPicker.modelRowMenu.runSettingsReset", {
+        name: runSettings.displayName,
+      }),
+      {
+        description: t("chatPicker.modelRowMenu.resetDescription"),
+        // Longer than a status toast: this one carries the only way back.
+        duration: 10000,
+        action: {
+          label: t("chatPicker.modelRowMenu.undo"),
+          onClick: () => {
+            if (!undo()) {
+              toast.error(
+                t("chatPicker.modelRowMenu.couldNotRestoreRunSettings"),
+              );
+            }
+          },
         },
       },
-    });
-  }, [runSettings]);
+    );
+  }, [runSettings, t]);
 
   const canReveal = Boolean(revealLabel && (cachePath || onReveal));
   if (
@@ -307,7 +324,7 @@ export function ModelRowMenu({
                 strokeWidth={1.75}
                 className="size-icon"
               />
-              <span>Reset run settings</span>
+              <span>{t("chatPicker.modelRowMenu.resetRunSettings")}</span>
             </DropdownMenuItem>
           )}
           {canReveal && (
@@ -334,7 +351,7 @@ export function ModelRowMenu({
               }}
             >
               <RefreshGlyph className="size-icon" />
-              <span>Update</span>
+              <span>{t("chatPicker.update")}</span>
             </DropdownMenuItem>
           )}
           {(del || destructiveItems.length > 0) &&
@@ -358,7 +375,7 @@ export function ModelRowMenu({
                   strokeWidth={1.75}
                   className="size-icon"
                 />
-                <span>Delete</span>
+                <span>{t("common.delete")}</span>
               </DropdownMenuItem>
             </>
           )}

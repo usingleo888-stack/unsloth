@@ -12,6 +12,7 @@ import { Copy01Icon } from "@/lib/copy-icon";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { Folder02Icon } from "@/lib/folder-icons";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import {
   Alert02Icon,
@@ -33,6 +34,7 @@ export function ProjectFolderChip({
   project: ProjectRecord;
   onChange: () => void;
 }) {
+  const t = useT();
   const isOwner = useIsAccountOwner();
   if (!isOwner) return null;
   const folder = projectFolderState(project);
@@ -76,7 +78,11 @@ export function ProjectFolderChip({
           >
             {shortenFolderLabel(folder.label)}
           </span>
-          {folder.unavailable && <span className="shrink-0">not found</span>}
+          {folder.unavailable && (
+            <span className="shrink-0">
+              {t("chatUi.projectFolder.notFound")}
+            </span>
+          )}
           {folder.branch && (
             <span className="flex min-w-0 shrink items-center gap-1 border-l border-border pl-1.5">
               <HugeiconsIcon
@@ -105,8 +111,8 @@ export function ProjectFolderChip({
         onSelect={() => {
           if (!folder.path) return;
           void copyToClipboard(folder.path).then((copied) => {
-            if (copied) toast.success("Folder path copied");
-            else toast.error("Could not copy the folder path");
+            if (copied) toast.success(t("chatWorkspace.pathCopied"));
+            else toast.error(t("chatWorkspace.copyPathFailed"));
           });
         }}
       >
@@ -115,7 +121,7 @@ export function ProjectFolderChip({
           strokeWidth={1.75}
           className="size-icon"
         />
-        <span>Copy path</span>
+        <span>{t("chatWorkspace.copyPath")}</span>
       </DropdownMenuItem>
       <OpenProjectFolderItem projectId={project.id} />
       <DropdownMenuItem onSelect={onChange}>
@@ -124,7 +130,11 @@ export function ProjectFolderChip({
           strokeWidth={1.75}
           className="size-icon"
         />
-        <span>{folder.chosen ? "Change folder…" : "Choose a folder…"}</span>
+        <span>
+          {folder.chosen
+            ? t("chatUi.projectFolder.changeFolder")
+            : t("chatUi.projectFolder.chooseFolder")}
+        </span>
       </DropdownMenuItem>
     </NonModalDropdownMenu>
   );

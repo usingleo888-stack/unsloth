@@ -73,6 +73,7 @@ import {
   parseLanguageTags,
 } from "../lib/view-models";
 import { confirmExternalLink } from "../stores/external-link-confirm";
+import { useT } from "@/i18n";
 import type { SelectedModelView } from "../types";
 import { DatasetDownloadSection } from "./dataset-download-section";
 import { DownloadSection } from "./download-section";
@@ -90,6 +91,7 @@ export function ViewRepositoryButton({
   repoId: string;
   isDataset: boolean;
 }) {
+  const t = useT();
   const online = useOnlineStatus();
   const hfEndpoint = useHfEndpoint();
   const hubName = useHubName();
@@ -111,7 +113,7 @@ export function ViewRepositoryButton({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="View repository"
+            aria-label={t("hubCatalogUi.modelInspector.viewRepository")}
             className={cn(baseClass, "hover:bg-muted hover:text-foreground")}
             onClick={(event) => {
               event.stopPropagation();
@@ -124,7 +126,7 @@ export function ViewRepositoryButton({
           </a>
         ) : (
           <span
-            aria-label="View repository unavailable offline"
+            aria-label={t("hubCatalogUi.modelInspector.repositoryUnavailableOffline")}
             aria-disabled="true"
             className={cn(baseClass, "cursor-not-allowed opacity-45")}
           >
@@ -133,13 +135,16 @@ export function ViewRepositoryButton({
         )}
       </TooltipTrigger>
       <TooltipContent side="bottom" className="tooltip-compact">
-        {online ? `Open on ${hubName}` : "Unavailable offline"}
+        {online
+          ? t("hubCatalogUi.modelInspector.openOn", { hub: hubName })
+          : t("hubCatalogUi.modelInspector.unavailableOffline")}
       </TooltipContent>
     </Tooltip>
   );
 }
 
 export function CopyRepoButton({ repoId }: { repoId: string }) {
+  const t = useT();
   const { copied, copy } = useCopyFeedback();
 
   const handleCopy = async (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -153,7 +158,7 @@ export function CopyRepoButton({ repoId }: { repoId: string }) {
       <TooltipTrigger asChild={true}>
         <button
           type="button"
-          aria-label="Copy repository ID"
+          aria-label={t("hubCatalogUi.modelInspector.copyRepositoryId")}
           onClick={handleCopy}
           className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
@@ -246,6 +251,7 @@ export function BaseModelSearchChip({
   searchTerm: string;
   onSearchHub?: (query: string) => void;
 }) {
+  const t = useT();
   const content = (
     <>
       <HugeiconsIcon
@@ -253,7 +259,9 @@ export function BaseModelSearchChip({
         strokeWidth={1.75}
         className="size-3.5 shrink-0 text-muted-foreground"
       />
-      <span className="shrink-0 text-muted-foreground">Base</span>
+      <span className="shrink-0 text-muted-foreground">
+        {t("hubCatalogUi.modelInspector.base")}
+      </span>
       <span className="min-w-0 truncate font-medium text-foreground">
         {baseModel}
       </span>
@@ -278,7 +286,7 @@ export function BaseModelSearchChip({
         )}
       </TooltipTrigger>
       <TooltipContent side="bottom" className="tooltip-compact">
-        Search this base model in Hub
+        {t("hubCatalogUi.modelInspector.searchBaseModel")}
       </TooltipContent>
     </Tooltip>
   );
@@ -302,6 +310,7 @@ function ModelStatusChips({
   /** An FP8 checkpoint this torch build may run only by dequantizing per-channel FP8 to 16-bit. */
   fp8DequantOnly?: boolean;
 }) {
+  const t = useT();
   // Images/Video pages run these, so they are not unsupported even though chat cannot.
   const showUnsupported =
     !isDataset &&
@@ -325,17 +334,23 @@ function ModelStatusChips({
     : "success";
   const vramLabel = vramInfo
     ? vramInfo.status === "exceeds"
-      ? `Over VRAM budget · ~${vramInfo.est} GB`
+      ? t("hubCatalogUi.modelInspector.overVramBudget", {
+          size: vramInfo.est,
+        })
       : vramInfo.status === "tight"
-        ? `Tight fit · ~${vramInfo.est} GB`
-        : `Likely fits · ~${vramInfo.est} GB`
+        ? t("hubCatalogUi.modelInspector.tightVramFit", {
+            size: vramInfo.est,
+          })
+        : t("hubCatalogUi.modelInspector.likelyVramFit", {
+            size: vramInfo.est,
+          })
     : "";
   const vramDetail = vramInfo
     ? vramInfo.status === "exceeds"
-      ? "A 4-bit load is likely to exceed the current GPU budget. Higher-precision loads need even more."
+      ? t("hubCatalogUi.modelInspector.overVramBudgetTooltip")
       : vramInfo.status === "tight"
-        ? "A 4-bit load should fit, with limited headroom for context and activations."
-        : "A 4-bit load should fit comfortably on the current GPU."
+        ? t("hubCatalogUi.modelInspector.tightVramFitTooltip")
+        : t("hubCatalogUi.modelInspector.likelyVramFitTooltip")
     : "";
 
   return (
@@ -344,7 +359,10 @@ function ModelStatusChips({
         <Tooltip>
           <TooltipTrigger asChild={true}>
             <span tabIndex={0} className="inline-flex outline-none">
-              <StatusChip tone="danger" label="May not be supported" />
+              <StatusChip
+                tone="danger"
+                label={t("hubCatalogUi.modelInspector.mayNotBeSupported")}
+              />
             </span>
           </TooltipTrigger>
           <TooltipContent
@@ -352,14 +370,14 @@ function ModelStatusChips({
             sideOffset={6}
             className="tooltip-compact max-w-xs"
           >
-            This model may not be supported yet.
+            {t("hubCatalogUi.modelInspector.mayNotBeSupportedTooltip")}
             {unslothSupport.reason && (
               <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
                 {unslothSupport.reason}
               </span>
             )}
             <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
-              Still downloadable to your Hugging Face cache.
+              {t("hubCatalogUi.status.stillDownloadable")}
             </span>
           </TooltipContent>
         </Tooltip>
@@ -368,7 +386,10 @@ function ModelStatusChips({
         <Tooltip>
           <TooltipTrigger asChild={true}>
             <span tabIndex={0} className="inline-flex outline-none">
-              <StatusChip tone="warning" label="Requires vLLM" />
+              <StatusChip
+                tone="warning"
+                label={t("hubCatalogUi.modelInspector.requiresVllm")}
+              />
             </span>
           </TooltipTrigger>
           <TooltipContent
@@ -376,9 +397,7 @@ function ModelStatusChips({
             sideOffset={6}
             className="tooltip-compact max-w-xs"
           >
-            The default engine cannot load this format. After downloading, open
-            it from the chat model picker and choose vLLM as the Inference
-            engine in its run settings.
+            {t("hubCatalogUi.modelInspector.requiresVllmTooltip")}
             {unslothSupport.reason && (
               <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
                 {unslothSupport.reason}
@@ -391,7 +410,10 @@ function ModelStatusChips({
         <Tooltip>
           <TooltipTrigger asChild={true}>
             <span tabIndex={0} className="inline-flex outline-none">
-              <StatusChip tone="warning" label="GGUF-only device" />
+              <StatusChip
+                tone="warning"
+                label={t("hubCatalogUi.modelInspector.ggufOnlyDevice")}
+              />
             </span>
           </TooltipTrigger>
           <TooltipContent
@@ -399,10 +421,9 @@ function ModelStatusChips({
             sideOffset={6}
             className="tooltip-compact max-w-xs"
           >
-            This device has no supported GPU or usable MLX, so only GGUF models
-            can run here.
+            {t("hubCatalogUi.modelInspector.ggufOnlyTooltip")}
             <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
-              Still downloadable to your Hugging Face cache.
+              {t("hubCatalogUi.status.stillDownloadable")}
             </span>
           </TooltipContent>
         </Tooltip>
@@ -411,7 +432,10 @@ function ModelStatusChips({
         <Tooltip>
           <TooltipTrigger asChild={true}>
             <span tabIndex={0} className="inline-flex outline-none">
-              <StatusChip tone="warning" label="FP8 may run via dequant" />
+              <StatusChip
+                tone="warning"
+                label={t("hubCatalogUi.modelInspector.fp8Dequant")}
+              />
             </span>
           </TooltipTrigger>
           <TooltipContent
@@ -419,11 +443,9 @@ function ModelStatusChips({
             sideOffset={6}
             className="tooltip-compact max-w-xs"
           >
-            This torch build has no row-wise FP8 GEMM, so a per-channel FP8
-            checkpoint runs via dequant to 16-bit here: it loads, without the
-            FP8 speed or memory saving.
+            {t("hubCatalogUi.modelInspector.fp8DequantTooltip")}
             <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
-              Block-scaled FP8 checkpoints keep their own FP8 kernel.
+              {t("hubCatalogUi.modelInspector.blockScaledFp8")}
             </span>
           </TooltipContent>
         </Tooltip>
@@ -440,7 +462,9 @@ function ModelStatusChips({
             sideOffset={6}
             className="tooltip-compact max-w-xs"
           >
-            Estimated 4-bit memory load is around {vramInfo.est} GB.
+            {t("hubCatalogUi.modelInspector.estimatedMemoryLoad", {
+              size: vramInfo.est,
+            })}
             <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
               {vramDetail}
             </span>
@@ -449,6 +473,34 @@ function ModelStatusChips({
       )}
     </div>
   );
+}
+
+function localizeSupportReason(
+  reason: string,
+  t: ReturnType<typeof useT>,
+): string {
+  const detected = reason.match(/^Detected (.+)\.$/);
+  if (detected) {
+    const format = detected[1]
+      .replace(/ quantization$/, "")
+      .replace(/-format weights$/, "");
+    return t("hubCatalogUi.modelInspector.detectedUnsupportedFormat", {
+      format,
+    });
+  }
+  const pipeline = reason.match(/^Pipeline task: (.+)\.$/);
+  if (pipeline) {
+    return t("hubCatalogUi.modelInspector.pipelineTask", {
+      task: pipeline[1],
+    });
+  }
+  const library = reason.match(/^Library: (.+)\.$/);
+  if (library) {
+    return t("hubCatalogUi.modelInspector.libraryReason", {
+      library: library[1],
+    });
+  }
+  return reason;
 }
 
 export type ModelInspectorRuntime = {
@@ -496,6 +548,7 @@ export const ModelInspector = memo(function ModelInspector({
   runtime: ModelInspectorRuntime;
   actions: ModelInspectorActions;
 }) {
+  const t = useT();
   const {
     isActive,
     activeGgufVariant,
@@ -587,12 +640,18 @@ export const ModelInspector = memo(function ModelInspector({
         </div>
         <div className="space-y-1">
           <p className="text-ui-15 font-semibold tracking-tight text-foreground">
-            Select a {isDataset ? "dataset" : "model"}
+            {t(
+              isDataset
+                ? "hubCatalogUi.modelInspector.selectDataset"
+                : "hubCatalogUi.modelInspector.selectModel",
+            )}
           </p>
           <p className="max-w-sm text-ui-12p5 leading-5 text-muted-foreground">
-            {isDataset
-              ? "Choose a dataset from the catalog to inspect its download state and details."
-              : "Choose an item from the catalog to inspect its hardware fit, download state, and model card."}
+            {t(
+              isDataset
+                ? "hubCatalogUi.modelInspector.selectDatasetHelp"
+                : "hubCatalogUi.modelInspector.selectModelHelp",
+            )}
           </p>
         </div>
       </div>
@@ -603,7 +662,10 @@ export const ModelInspector = memo(function ModelInspector({
   const updatedRaw = model.updatedAt
     ? formatRelativeShort(model.updatedAt)
     : formatLocalUpdated(model.localUpdatedAt);
-  const updatedLabel = updatedRaw === "Unknown update" ? "N/A" : updatedRaw;
+  const updatedLabel =
+    updatedRaw === "Unknown update"
+      ? t("hubCatalogUi.modelInspector.notAvailable")
+      : updatedRaw;
   const createdLabel = model.createdAt
     ? formatShortDate(model.createdAt)
     : null;
@@ -612,20 +674,25 @@ export const ModelInspector = memo(function ModelInspector({
   const downloadsTooltip =
     model.downloadsAllTime != null ? (
       <>
-        Downloads (30 days)
+        {t("hubCatalogUi.modelInspector.downloads30Days")}
         <span className="mt-1 block text-ui-10p5 font-normal text-(--tooltip-muted)">
-          {formatCompact(model.downloadsAllTime)} all time
+          {t("hubCatalogUi.modelInspector.allTime", {
+            count: formatCompact(model.downloadsAllTime),
+          })}
         </span>
       </>
     ) : (
-      "Downloads"
+      t("hubCatalogUi.modelInspector.downloads")
     );
-  const taskLabel = formatPipelineTag(model.pipelineTag) ?? "General";
-  const licenseLabel = model.license ?? "N/A";
+  const taskLabel =
+    formatPipelineTag(model.pipelineTag) ??
+    t("hubCatalogUi.modelInspector.general");
+  const licenseLabel =
+    model.license ?? t("hubCatalogUi.modelInspector.notAvailable");
   const baseModelSearchTerm = model.baseModelHubId ?? model.baseModel ?? null;
   const paramsLabel = model.totalParams
     ? formatCompact(model.totalParams)
-    : "N/A";
+    : t("hubCatalogUi.modelInspector.notAvailable");
   // Media models use a separate runtime, so the llama.cpp memory estimate does
   // not describe their load.
   const mediaTask = taskForMediaPick(model.pipelineTag, model.task);
@@ -704,7 +771,7 @@ export const ModelInspector = memo(function ModelInspector({
               <span className="truncate">{model.owner}</span>
               {model.owner.toLowerCase() === "unsloth" && (
                 <span
-                  aria-label="Verified Unsloth"
+                  aria-label={t("hubCatalogUi.modelInspector.verifiedUnsloth")}
                   className="hub-verified-badge size-[calc(18px*var(--ui-space-scale,1))] shrink-0 text-verified"
                 />
               )}
@@ -715,7 +782,7 @@ export const ModelInspector = memo(function ModelInspector({
         <div className="mt-4 flex flex-wrap items-center gap-1.5">
           {isDataset && (
             <span className="inline-flex shrink-0 items-center rounded-full border border-violet-500/40 bg-transparent px-2 py-0.5 text-ui-11p5 font-medium text-violet-600 dark:text-violet-400">
-              Dataset
+              {t("hubCatalogUi.modelInspector.dataset")}
             </span>
           )}
           {!isDataset && (
@@ -733,8 +800,12 @@ export const ModelInspector = memo(function ModelInspector({
               {taskLabel}
             </span>
           )}
-          {model.private && <AccessChip label="Private" />}
-          {gatedAccess && <AccessChip label="Gated" />}
+          {model.private && (
+            <AccessChip label={t("hubCatalogUi.modelInspector.private")} />
+          )}
+          {gatedAccess && (
+            <AccessChip label={t("hubCatalogUi.modelInspector.gated")} />
+          )}
           {model.capabilities.map((capability) => (
             <CapabilityPill key={capability.key} capability={capability} />
           ))}
@@ -802,7 +873,9 @@ export const ModelInspector = memo(function ModelInspector({
               unsupportedReason={
                 unslothSupport.status === "unsupported" &&
                 !unslothSupport.supportedIn
-                  ? (unslothSupport.reason ?? "Unsupported format")
+                  ? (unslothSupport.reason
+                      ? localizeSupportReason(unslothSupport.reason, t)
+                      : t("hubCatalogUi.modelInspector.unsupportedFormat"))
                   : null
               }
               onRun={runAction}
@@ -849,61 +922,70 @@ export const ModelInspector = memo(function ModelInspector({
       <div className="pb-5 pt-5">
         {selectionHiddenByFilters && (
           <p className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-ui-11p5 leading-snug text-muted-foreground">
-            Current selection is hidden by the active filters or search.
+            {t("hubCatalogUi.modelInspector.selectionHidden")}
           </p>
         )}
         {metadataUnavailable && (
           <p className="mb-3 text-ui-11p5 leading-snug text-muted-foreground">
-            Couldn't load full details from Hugging Face. Some fields may be
-            incomplete.
+            {t("hubCatalogUi.modelInspector.detailsUnavailable")}
           </p>
         )}
         <StatGrid>
-          <StatRow label="Updated" value={updatedLabel} icon={Calendar03Icon} />
+          <StatRow
+            label={t("hubCatalogUi.modelInspector.updated")}
+            value={updatedLabel}
+            icon={Calendar03Icon}
+          />
           {createdLabel && (
             <StatRow
-              label="Created"
+              label={t("hubCatalogUi.modelInspector.created")}
               value={createdLabel}
               icon={CalendarAdd01Icon}
             />
           )}
           <StatRow
-            label="Downloads"
+            label={t("hubCatalogUi.modelInspector.downloads")}
             tooltip={downloadsTooltip}
             value={
               model.downloads !== undefined
                 ? formatCompact(model.downloads)
-                : "N/A"
+                : t("hubCatalogUi.modelInspector.notAvailable")
             }
             icon={Download01Icon}
           />
           <StatRow
-            label="Likes"
+            label={t("hubCatalogUi.modelInspector.likes")}
             value={
-              model.likes !== undefined ? formatCompact(model.likes) : "N/A"
+              model.likes !== undefined
+                ? formatCompact(model.likes)
+                : t("hubCatalogUi.modelInspector.notAvailable")
             }
             icon={FavouriteIcon}
           />
           {!isDataset && (
-            <StatRow label="Parameters" value={paramsLabel} icon={CpuIcon} />
+            <StatRow
+              label={t("hubCatalogUi.modelInspector.parameters")}
+              value={paramsLabel}
+              icon={CpuIcon}
+            />
           )}
           {libraryLabel && (
             <StatRow
-              label="Library"
+              label={t("hubCatalogUi.modelInspector.library")}
               value={libraryLabel}
               icon={LibrariesIcon}
             />
           )}
           {isDataset && datasetSize?.numRows != null && (
             <StatRow
-              label="Rows"
+              label={t("hubCatalogUi.modelInspector.rows")}
               value={formatCompact(datasetSize.numRows)}
               icon={Database02Icon}
             />
           )}
           {isDataset && datasetSizeBytes != null && (
             <StatRow
-              label="Size"
+              label={t("hubCatalogUi.modelInspector.size")}
               value={formatBytes(datasetSizeBytes)}
               icon={PackageIcon}
             />
@@ -912,14 +994,14 @@ export const ModelInspector = memo(function ModelInspector({
             datasetSize?.numSplits != null &&
             datasetSize.numSplits > 0 && (
               <StatRow
-                label="Splits"
+                label={t("hubCatalogUi.modelInspector.splits")}
                 value={String(datasetSize.numSplits)}
                 icon={LayersLogoIcon}
               />
             )}
           {languages.length > 0 && (
             <StatRow
-              label="Languages"
+              label={t("hubCatalogUi.modelInspector.languages")}
               value={
                 languages.length > 3
                   ? `${languages.slice(0, 3).join(", ")} +${languages.length - 3}`
@@ -928,7 +1010,11 @@ export const ModelInspector = memo(function ModelInspector({
               icon={InternetIcon}
             />
           )}
-          <StatRow label="License" value={licenseLabel} icon={LicenseIcon} />
+          <StatRow
+            label={t("hubCatalogUi.modelInspector.license")}
+            value={licenseLabel}
+            icon={LicenseIcon}
+          />
         </StatGrid>
         <ModelStatusChips
           isDataset={isDataset}

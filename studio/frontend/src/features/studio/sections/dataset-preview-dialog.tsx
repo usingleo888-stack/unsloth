@@ -597,7 +597,7 @@ export function DatasetPreviewDialog({
               <div className="text-center space-y-1">
                 <p className="text-sm font-medium text-destructive">{error}</p>
                 <p className="text-xs text-muted-foreground">
-                  Make sure the backend is running and reachable.
+                  {t("studio.dataset.preview.backendUnavailable")}
                 </p>
               </div>
             </div>
@@ -607,15 +607,17 @@ export function DatasetPreviewDialog({
             <>
               {/* Metadata card */}
               <div className="rounded-lg corner-squircle ring-1 ring-border/60 bg-muted/30 px-5 py-4 mb-4 space-y-2">
-                <MetaRow label="Source" value={sourceLabel} />
+                <MetaRow label={t("studio.dataset.preview.source")} value={sourceLabel} />
                 <MetaRow
-                  label="Format"
+                  label={t("studio.dataset.preview.format")}
                   value={
-                    isRawFormat ? "Raw Text" : data.detected_format || "--"
+                    isRawFormat
+                      ? t("studio.dataset.rawText")
+                      : data.detected_format || "--"
                   }
                 />
                 <MetaRow
-                  label="Total Rows"
+                  label={t("studio.dataset.preview.totalRows")}
                   value={
                     data.total_rows != null
                       ? data.total_rows.toLocaleString()
@@ -623,7 +625,7 @@ export function DatasetPreviewDialog({
                   }
                 />
                 <MetaRow
-                  label="Columns"
+                  label={t("studio.dataset.preview.columns")}
                   value={
                     <span className="flex items-center gap-1.5 flex-wrap">
                       {columns.map((col) => (
@@ -647,7 +649,9 @@ export function DatasetPreviewDialog({
                     className="mt-0.5 size-4 shrink-0"
                   />
                   <div className="space-y-0.5">
-                    <p className="font-medium">Ready for training</p>
+                    <p className="font-medium">
+                      {t("studio.dataset.preview.readyForTraining")}
+                    </p>
                     {readyDetail && <p>{readyDetail}</p>}
                   </div>
                 </div>

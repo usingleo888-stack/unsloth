@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { useT } from "@/i18n";
 
 import {
   imageFieldCandidates,
@@ -41,6 +42,7 @@ export function McpImageMappings({
   disabled: boolean;
   connectionUnsaved: boolean;
 }) {
+  const t = useT();
   const [enabled, setEnabled] = useState(value.length > 0);
   const [options, setOptions] = useState<Option[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export function McpImageMappings({
     try {
       const probe = await refreshMcpServerTools(id);
       if (!probe.ok) {
-        throw new Error(probe.error ?? "The server did not respond.");
+        throw new Error(probe.error ?? t("chatUi.mcpImageMappings.serverNoResponse"));
       }
       const tools = await listMcpServerTools(id);
       setOptions(
@@ -63,7 +65,7 @@ export function McpImageMappings({
         ),
       );
     } catch (err) {
-      toast.error("Could not list this server's tools", {
+      toast.error(t("chatUi.mcpImageMappings.couldNotListTools"), {
         description: err instanceof Error ? err.message : String(err),
       });
     } finally {
@@ -79,11 +81,10 @@ export function McpImageMappings({
       >
         <span className="space-y-0.5">
           <span className="block text-sm font-medium">
-            Send attached images to tools
+            {t("chatUi.mcpImageMappings.title")}
           </span>
           <span className="block max-w-[70ch] text-xs text-muted-foreground">
-            Images you attach go to the mapped tool field instead of the model,
-            and only after you approve each call.
+            {t("chatUi.mcpImageMappings.description")}
           </span>
         </span>
         <Switch
@@ -99,7 +100,7 @@ export function McpImageMappings({
       </label>
       {enabled && !serverId ? (
         <p className="text-xs text-muted-foreground">
-          Save this server first, then edit it to choose the image field.
+          {t("chatUi.mcpImageMappings.saveServerFirst")}
         </p>
       ) : null}
       {enabled && serverId ? (
@@ -128,13 +129,19 @@ export function McpImageMappings({
               >
                 <SelectTrigger
                   className="h-7 w-32"
-                  aria-label={`Image encoding for ${mapping.tool}`}
+                  aria-label={t("chatUi.mcpImageMappings.imageEncoding", {
+                    tool: mapping.tool,
+                  })}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="base64">Raw base64</SelectItem>
-                  <SelectItem value="data_url">Data URL</SelectItem>
+                  <SelectItem value="base64">
+                    {t("chatUi.mcpImageMappings.rawBase64")}
+                  </SelectItem>
+                  <SelectItem value="data_url">
+                    {t("chatUi.mcpImageMappings.dataUrl")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <Button
@@ -146,13 +153,13 @@ export function McpImageMappings({
                   onChange(value.filter((m) => m.tool !== mapping.tool))
                 }
               >
-                Remove
+                {t("common.remove")}
               </Button>
             </div>
           ))}
           {connectionUnsaved ? (
             <p className="text-xs text-muted-foreground">
-              Save the connection changes first, then choose the image field.
+              {t("chatUi.mcpImageMappings.saveConnectionFirst")}
             </p>
           ) : options === null ? (
             <Button
@@ -163,11 +170,11 @@ export function McpImageMappings({
               onClick={() => void discover(serverId)}
             >
               {loading ? <Spinner /> : null}
-              Choose image field
+              {t("chatUi.mcpImageMappings.chooseImageField")}
             </Button>
           ) : options.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              No tool on this server takes a top-level string field.
+              {t("chatUi.mcpImageMappings.noCompatibleTool")}
             </p>
           ) : addable.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -181,9 +188,11 @@ export function McpImageMappings({
               >
                 <SelectTrigger
                   className="min-w-56 flex-1"
-                  aria-label="Image field"
+                  aria-label={t("chatUi.mcpImageMappings.imageField")}
                 >
-                  <SelectValue placeholder="Add tool / field" />
+                  <SelectValue
+                    placeholder={t("chatUi.mcpImageMappings.addToolField")}
+                  />
                 </SelectTrigger>
                 <SelectContent>
                   {addable.map((option, index) => (

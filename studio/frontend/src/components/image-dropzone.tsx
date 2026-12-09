@@ -30,6 +30,7 @@ import { GALLERY_ITEM_DRAG_TYPE } from "@/hooks/use-strip-reorder";
 import { MAX_UPLOAD_IMAGE_SIDE, fitImageDataUrl } from "@/lib/image-fit";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 
 type GalleryImageSource = (id: string) => Promise<Blob | null>;
 let gallerySource: GalleryImageSource | null = null;
@@ -56,8 +57,8 @@ function isSlotDrag(event: React.DragEvent): boolean {
 export function ImageDropzone({
   value,
   onChange,
-  label = "Click or drop an image",
-  removeLabel = "Remove source image",
+  label,
+  removeLabel,
   className,
   maxSide = MAX_UPLOAD_IMAGE_SIDE,
   cropSubject,
@@ -71,6 +72,10 @@ export function ImageDropzone({
   maxSide?: number | null;
   cropSubject?: string;
 }) {
+  const t = useT();
+  const resolvedLabel = label ?? t("imageDropzone.clickOrDropImage");
+  const resolvedRemoveLabel =
+    removeLabel ?? t("imageDropzone.removeSourceImage");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   // Only the newest selection may update the shared field.
@@ -94,7 +99,7 @@ export function ImageDropzone({
   const readFile = useCallback(
     (file: Blob | undefined | null) => {
       if (!file || !file.type.startsWith("image/")) {
-        if (file) toast.error("Please choose an image file");
+        if (file) toast.error(t("imageDropzone.chooseImageFile"));
         return;
       }
       selection.current += 1;
@@ -110,10 +115,10 @@ export function ImageDropzone({
         if (!mounted.current || claimed !== selection.current) return;
         onChange(dataUrl);
       };
-      reader.onerror = () => toast.error("Could not read the image");
+      reader.onerror = () => toast.error(t("imageDropzone.couldNotReadImage"));
       reader.readAsDataURL(file);
     },
-    [onChange, maxSide],
+    [onChange, maxSide, t],
   );
 
   const readGalleryItem = useCallback(
@@ -127,12 +132,12 @@ export function ImageDropzone({
         if (!blob || !mounted.current || claimed !== selection.current) return;
         readFile(blob);
       } catch (error) {
-        toast.error("Could not read the image", {
+        toast.error(t("imageDropzone.couldNotReadImage"), {
           description: error instanceof Error ? error.message : String(error),
         });
       }
     },
-    [readFile],
+    [readFile, t],
   );
 
   // Tauri suppresses the webview drop event, so desktop drops arrive as native paths.
@@ -147,14 +152,14 @@ export function ImageDropzone({
       }
       if (!path) return;
       if (kind === "in-app") {
-        toast.error("Can't drop this image here", {
-          description: "Click to pick the image file instead.",
+        toast.error(t("imageDropzone.cannotDropImageHere"), {
+          description: t("imageDropzone.pickImageInstead"),
         });
         return;
       }
       if (kind === "unsupported") {
-        toast.error("This image type can't be dropped here", {
-          description: "Drop a JPEG, PNG, WebP or GIF, or click to choose other formats.",
+        toast.error(t("imageDropzone.unsupportedImageType"), {
+          description: t("imageDropzone.supportedImageTypes"),
         });
         return;
       }
@@ -169,12 +174,12 @@ export function ImageDropzone({
         if (!mounted.current || claimed !== selection.current) return;
         onChange(dataUrl);
       } catch (error) {
-        toast.error("Could not read the image", {
+        toast.error(t("imageDropzone.couldNotReadImage"), {
           description: error instanceof Error ? error.message : String(error),
         });
       }
     },
-    [onChange, maxSide],
+    [onChange, maxSide, t],
   );
 
   const applyCrop = useCallback(
@@ -210,7 +215,7 @@ export function ImageDropzone({
         <img
           src={value}
           draggable={false}
-          alt="Source"
+          alt={t("imageDropzone.sourceImage")}
           className="max-h-44 w-full object-contain bg-muted/30"
           style={{
             backgroundImage:
@@ -226,14 +231,14 @@ export function ImageDropzone({
                   type="button"
                   variant="secondary"
                   size="icon"
-                  aria-label={`Crop ${cropSubject.charAt(0).toLowerCase()}${cropSubject.slice(1)}`}
+                  aria-label={t("imageDropzone.cropImage")}
                   className="absolute right-10 top-1.5 size-7"
                   onClick={openCrop}
                 >
                   <HugeiconsIcon icon={ImageCropIcon} className="size-3.5" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Crop</TooltipContent>
+              <TooltipContent>{t("common.crop")}</TooltipContent>
             </Tooltip>
             {cropDialog}
           </>
@@ -244,7 +249,7 @@ export function ImageDropzone({
               type="button"
               variant="secondary"
               size="icon"
-              aria-label={removeLabel}
+              aria-label={resolvedRemoveLabel}
               className="absolute right-1.5 top-1.5 size-7"
               onClick={() => {
                 selection.current += 1;
@@ -255,7 +260,7 @@ export function ImageDropzone({
               <HugeiconsIcon icon={TrashIcon} className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Remove</TooltipContent>
+          <TooltipContent>{t("common.remove")}</TooltipContent>
         </Tooltip>
       </div>
     );
@@ -295,7 +300,7 @@ export function ImageDropzone({
       )}
     >
       <HugeiconsIcon icon={PlusSignIcon} className="size-5" />
-      <span>{label}</span>
+      <span>{resolvedLabel}</span>
       <input
         ref={inputRef}
         type="file"

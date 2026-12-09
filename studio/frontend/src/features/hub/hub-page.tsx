@@ -46,6 +46,7 @@ import { diffusionRouteSearch } from "@/lib/diffusion-route-search";
 import { audioCppCardGb } from "@/lib/gguf-fit";
 import { subscribeModelLifecycle } from "@/lib/model-lifecycle-events";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useCallback,
@@ -281,11 +282,19 @@ function buildFocusedHeading({
   query: string;
   channel: ChannelPreset | null;
   isDataset: boolean;
-}): string {
+}, t: ReturnType<typeof useT>): string {
   const trimmed = query.trim();
-  if (trimmed) return `Results for "${trimmed}"`;
-  if (channel && channel.id !== DEFAULT_DISCOVER_CHANNEL) return channel.label;
-  return isDataset ? "Datasets" : "Models";
+  if (trimmed) {
+    return t("hubCatalogUi.channels.resultsFor", { query: trimmed });
+  }
+  if (channel && channel.id !== DEFAULT_DISCOVER_CHANNEL) {
+    return t(channel.labelKey);
+  }
+  return t(
+    isDataset
+      ? "hubCatalogUi.modelsHeader.datasets"
+      : "hubCatalogUi.modelsHeader.models",
+  );
 }
 
 // "All models" defaults to split layout; the choice persists across sessions.
@@ -425,6 +434,7 @@ function selectedRepoMatchesRuntime(
 }
 
 export function ModelsPage() {
+  const t = useT();
   const signalReady = useAppShellReadySignal();
   const navigate = useNavigate();
   const gpu = useGpuInfo();
@@ -1259,7 +1269,10 @@ export function ModelsPage() {
           isAvailableOnDevice: availableSet.has(lower),
           isPartialOnDevice: partialSet.has(lower),
           isDownloadingOnDevice: partialSet.has(lower) && downloadingSet.has(lower),
-          summary: summaryParts.join(" · ") || ds.prettyName || "Dataset",
+          summary:
+            summaryParts.join(" · ") ||
+            ds.prettyName ||
+            t("hubCatalogUi.modelInspector.dataset"),
           capabilities: [],
         };
       });
@@ -1268,6 +1281,7 @@ export function ModelsPage() {
     datasetResults,
     deferredDatasetModalities,
     minRows,
+    t,
     maxRows,
     availableSet,
     partialSet,
@@ -1827,7 +1841,7 @@ export function ModelsPage() {
   const headerGpu = gpu.available ? gpu : inferenceGpu;
   const gpuLabel = headerGpu.available
     ? `${Math.round(headerGpu.dedicatedMemoryTotalGb)} GiB`
-    : "Unavailable";
+    : t("hubCatalogUi.folders.unavailable");
   const gpuSharedLabel =
     headerGpu.available && headerGpu.memorySharedGb > 0
       ? `${Math.round(headerGpu.memorySharedGb)} GiB`
@@ -1835,11 +1849,11 @@ export function ModelsPage() {
   const ramLabel =
     gpu.systemRamTotalGb > 0
       ? `${Math.round(gpu.systemRamTotalGb)} GiB`
-      : "Unavailable";
+      : t("hubCatalogUi.folders.unavailable");
   const coreLabel =
     gpu.cpuCore > 0 && gpu.cpuThread > 0
       ? `${gpu.cpuCore}/${gpu.cpuThread}`
-      : "Unavailable";
+      : t("hubCatalogUi.folders.unavailable");
   const handleSearchHub = useCallback(
     (next: string) => {
       const trimmed = next.trim();
@@ -1943,7 +1957,9 @@ export function ModelsPage() {
         )
       ) {
         toast.error(
-          `${selectedModel.hubRepoId} is not an audio model Unsloth can run yet. The Audio page lists the families it supports.`,
+          t("hubCatalogUi.run.audioUnsupportedModel", {
+            model: selectedModel.hubRepoId,
+          }),
           { duration: 7000 },
         );
         return;
@@ -1963,9 +1979,8 @@ export function ModelsPage() {
           selection,
         });
         if (!request) {
-          toast.error("Couldn't open run settings.", {
-            description:
-              "The model or selected quantization is no longer available to run.",
+          toast.error(t("hubCatalogUi.run.openSettingsFailed"), {
+            description: t("hubCatalogUi.run.modelUnavailable"),
           });
           return;
         }
@@ -1983,6 +1998,7 @@ export function ModelsPage() {
       refreshResidentModelStatus,
       runConfigOpenCoordinator,
       selectedModel,
+      t,
     ],
   );
 
@@ -2152,8 +2168,8 @@ export function ModelsPage() {
         query: deferredDebouncedQuery,
         channel: activeChannel,
         isDataset: isDatasetMode,
-      }),
-    [deferredDebouncedQuery, activeChannel, isDatasetMode],
+      }, t),
+    [deferredDebouncedQuery, activeChannel, isDatasetMode, t],
   );
 
   const listCount = listRows.length;
@@ -2179,7 +2195,7 @@ export function ModelsPage() {
           )}
           <div className="flex flex-col gap-3">
             <HubListHeader
-              title={HUB_SECTION_TITLE.latest}
+              title={t(HUB_SECTION_TITLE.latest)}
               count={listCount}
               view={allModelsView}
               onViewChange={setAllModelsView}
@@ -2196,7 +2212,9 @@ export function ModelsPage() {
         {isChannelListMode ? (
           <HubListHeader
             title={
-              channelSection ? HUB_SECTION_TITLE[channelSection] : "Models"
+              channelSection
+                ? t(HUB_SECTION_TITLE[channelSection])
+                : t("hubCatalogUi.modelsHeader.models")
             }
             count={listCount}
             view={allModelsView}
@@ -2230,12 +2248,13 @@ export function ModelsPage() {
     deviceType,
     handleSelect,
     handleOpenList,
+    t,
   ]);
 
   const downloadedHeader = useMemo(() => {
     return (
       <HubListHeader
-        title="On device"
+        title={t("hubCatalogUi.status.onDevice")}
         count={filteredCachedRows.length + filteredLocalRows.length}
         view={allModelsView}
         onViewChange={setAllModelsView}
@@ -2246,6 +2265,7 @@ export function ModelsPage() {
     filteredLocalRows,
     allModelsView,
     setAllModelsView,
+    t,
   ]);
 
   // The NPU list always splits; its pane follows ?npu, never a Hub repo left open in ?model.
@@ -2257,7 +2277,10 @@ export function ModelsPage() {
 
   const tour = useGuidedTourController({
     id: "hub",
-    steps: useMemo(() => buildHubTourSteps({ catalogCovered }), [catalogCovered]),
+    steps: useMemo(
+      () => buildHubTourSteps({ catalogCovered, t }),
+      [catalogCovered, t],
+    ),
   });
 
   const topBar = (

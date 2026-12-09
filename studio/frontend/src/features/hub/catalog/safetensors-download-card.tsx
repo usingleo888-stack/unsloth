@@ -17,6 +17,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useEffect, useMemo, useState } from "react";
+import { useT } from "@/i18n";
 import { useHttpPartialsResumable, useRepoDownload } from "../download-manager";
 import { useOnlineStatus } from "../hooks/use-online-status";
 import { deleteCachedModel } from "../inventory";
@@ -46,11 +47,18 @@ import {
   useDownloadCardState,
 } from "./use-download-card-state";
 
-function formatModelLabel(modelFormat?: ModelInventoryFormat | null): string {
-  if (modelFormat === "adapter") return "Adapter";
-  if (modelFormat === "checkpoint") return "Checkpoint";
-  if (!modelFormat || modelFormat === "safetensors") return "Safetensors";
-  return "Model";
+function formatModelLabel(
+  modelFormat: ModelInventoryFormat | null | undefined,
+  t: ReturnType<typeof useT>,
+): string {
+  if (modelFormat === "adapter") return t("hubCatalogUi.downloadCard.adapter");
+  if (modelFormat === "checkpoint") {
+    return t("hubCatalogUi.downloadCard.checkpoint");
+  }
+  if (!modelFormat || modelFormat === "safetensors") {
+    return t("hubCatalogUi.downloadCard.safetensors");
+  }
+  return t("hubCatalogUi.downloadCard.model");
 }
 
 function formatModelTone(
@@ -94,6 +102,7 @@ export function SafetensorsDownloadCard({
   onChange?: () => void;
   assetRuntime?: AssetRuntime;
 }) {
+  const t = useT();
   const hfToken = useHfTokenStore((s) => s.token);
   const online = useOnlineStatus();
   const discoverCheckpoints =
@@ -157,7 +166,8 @@ export function SafetensorsDownloadCard({
     action: () =>
       deleteCachedModel(repoId, undefined, hfToken || undefined, cachePath ?? undefined),
     resourceName: "model",
-    successMessage: () => `Deleted ${repoId}`,
+    successMessage: () =>
+      t("hubCatalogUi.downloadCard.deletedModel", { name: repoId }),
     onSuccess: () => {
       setDeleteRepoOpen(false);
       onChange?.();
@@ -253,19 +263,19 @@ export function SafetensorsDownloadCard({
             onOpenChange={(o) => {
               if (!o && !deleting) setDeleteRepoOpen(false);
             }}
-            title="Delete cached model?"
+            title={t("hubCatalogUi.downloadCard.deleteCachedModelTitle")}
             deleting={deleting}
             blocked={(deleteImpact?.blocked_by.length ?? 0) > 0}
             onConfirm={() => void runDelete()}
             description={
               <>
-                This will remove{" "}
-                <span className="font-medium text-foreground">{repoId}</span>{" "}
-                and its downloaded files
-                {modelTotalBytes && modelTotalBytes > 0
-                  ? ` (${formatBytes(modelTotalBytes)})`
-                  : ""}{" "}
-                from disk. You can re-download it later.
+                {t("hubCatalogUi.dataset.deleteCachedModelDescription", {
+                  name: repoId,
+                  size:
+                    modelTotalBytes && modelTotalBytes > 0
+                      ? ` (${formatBytes(modelTotalBytes)})`
+                      : "",
+                })}
                 <DeleteImpactSummary impact={deleteImpact} />
               </>
             }
@@ -276,7 +286,7 @@ export function SafetensorsDownloadCard({
           <span className="flex min-w-0 items-center gap-1.5 text-ui-12 text-muted-foreground">
             {checkpoint && (
               <select
-                aria-label="Image checkpoint"
+                aria-label={t("hubCatalogUi.downloadCard.imageCheckpoint")}
                 className="min-w-0 truncate rounded bg-background text-foreground"
                 value={checkpoint.filename}
                 disabled={downloading || Boolean(hubPlan) || assets.checking}
@@ -287,24 +297,40 @@ export function SafetensorsDownloadCard({
                 ))}
               </select>
             )}
-            {installed && <DotTag tone="success" label="On device" />}
+            {installed && (
+              <DotTag
+                tone="success"
+                label={t("hubCatalogUi.status.onDevice")}
+              />
+            )}
             {!installed && downloading && (
-              <DotTag tone="downloading" label="Downloading" />
+              <DotTag
+                tone="downloading"
+                label={t("hubCatalogUi.status.downloading")}
+              />
             )}
             {!installed && partial && !downloading && (
               <Tooltip>
                 <TooltipTrigger asChild={true}>
                   <span className="inline-flex">
-                    <DotTag tone="warning" label="Partial" />
+                    <DotTag
+                      tone="warning"
+                      label={t("hubCatalogUi.status.partial")}
+                    />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="top" sideOffset={4}>
-                  {downloadAction.partialHint}
+                  {t(downloadAction.partialHint, {
+                    action: t(downloadAction.downloadLabel),
+                  })}
                 </TooltipContent>
               </Tooltip>
             )}
             {!checkpoint && (
-              <DotTag tone={formatModelTone(modelFormat)} label={formatModelLabel(modelFormat)} />
+              <DotTag
+                tone={formatModelTone(modelFormat)}
+                label={formatModelLabel(modelFormat, t)}
+              />
             )}
             {displayBytes && displayBytes > 0 && (
               <span className="tabular-nums">
@@ -349,10 +375,18 @@ export function SafetensorsDownloadCard({
             className={repoPeerActive ? "opacity-70" : undefined}
           />
         )}
-        {hubPlan && <span className="px-3 text-ui-12 text-muted-foreground">Downloading…</span>}
+        {hubPlan && (
+          <span className="px-3 text-ui-12 text-muted-foreground">
+            {t("hubCatalogUi.downloadCard.downloading")}
+          </span>
+        )}
         {showRunAction && run && (
           <ModelRunActionButton
-            label={`Configure and run ${checkpoint?.filename ?? repoId}`}
+            label={
+              t("hubCatalogUi.downloadCard.configureAndRun", {
+                name: checkpoint?.filename ?? repoId,
+              })
+            }
             onClick={run}
             loading={runPending}
           />

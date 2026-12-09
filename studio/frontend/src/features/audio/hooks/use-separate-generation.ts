@@ -147,8 +147,8 @@ export function useSeparateGeneration({
     [model],
   );
   const toolRequest = useMemo(
-    () => collectToolRequest(toolPanels, toolValues, { text: "" }, toolContext),
-    [toolPanels, toolValues, toolContext],
+    () => collectToolRequest(toolPanels, toolValues, { text: "" }, toolContext, [], t),
+    [toolPanels, toolValues, toolContext, t],
   );
   const overlapPanel = toolPanels.find(
     (panel) => panel.id === "roformer-overlap",
@@ -178,7 +178,7 @@ export function useSeparateGeneration({
       sourceStatus.phase === "uploading" || sourceStatus.phase === "recording",
     sourceExpired,
     sourceError: sourceStatus.phase === "error" ? sourceStatus.message : null,
-  });
+  }, t);
   const addTrack = {
     label: t("audioPage.addARecording"),
     onClick: () => sourceHandle.current?.focus(),
@@ -216,7 +216,7 @@ export function useSeparateGeneration({
     source?.durationS,
     overlap,
   );
-  const cpuWarning = separateCpuWarning(family, audioDevice);
+  const cpuWarning = separateCpuWarning(family, audioDevice, t);
 
   const handleGenerate = useCallback(async () => {
     const state = useAudioSeparateStore.getState();

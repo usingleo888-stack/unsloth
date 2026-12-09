@@ -21,6 +21,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import { setDownloadDir, useDownloadDir } from "../download-manager";
 import { useScanFolders } from "../inventory/scan-folders-store";
+import { useT } from "@/i18n";
 
 const MODELS_FOLDER = "";
 const PATH_SEPARATORS = /[\\/]+/;
@@ -31,6 +32,7 @@ function folderName(path: string): string {
 }
 
 export function DownloadLocationPicker() {
+  const t = useT();
   const isOwner = useIsAccountOwner();
   const dir = useDownloadDir();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +54,7 @@ export function DownloadLocationPicker() {
         setDownloadDir(path);
       }
     } catch (error) {
-      toast.error("Couldn't open the folder picker.", {
+      toast.error(t("hubCatalogUi.folders.openFolderPickerFailed"), {
         description: error instanceof Error ? error.message : undefined,
       });
     }
@@ -70,8 +72,16 @@ export function DownloadLocationPicker() {
         <DropdownMenuTrigger asChild={true}>
           <button
             type="button"
-            aria-label={`Download to: ${dir ?? "Models folder"}`}
-            title={`Download to: ${dir ?? "Models folder"}`}
+            aria-label={
+              t("hubCatalogUi.downloadLocation.ariaLabel", {
+                location: dir ?? t("hubCatalogUi.downloadLocation.modelsFolder"),
+              })
+            }
+            title={
+              t("hubCatalogUi.downloadLocation.ariaLabel", {
+                location: dir ?? t("hubCatalogUi.downloadLocation.modelsFolder"),
+              })
+            }
             className={`hub-tag-soft inline-flex h-[calc(26px*var(--ui-space-scale,1))] max-w-[calc(160px*var(--ui-space-scale,1))] min-w-0 cursor-pointer items-center justify-center gap-1 rounded-full border-0 ${dir ? "px-2" : "w-[calc(26px*var(--ui-space-scale,1))]"} text-ui-11 font-medium text-muted-foreground transition-colors hover:text-foreground`}
           >
             <HugeiconsIcon
@@ -86,13 +96,15 @@ export function DownloadLocationPicker() {
           align="end"
           className="max-w-[calc(360px*var(--ui-space-scale,1))]"
         >
-          <DropdownMenuLabel>Download to</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {t("hubCatalogUi.downloadLocation.label")}
+          </DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={dir ?? MODELS_FOLDER}
             onValueChange={(value) => setDownloadDir(value || null)}
           >
             <DropdownMenuRadioItem value={MODELS_FOLDER}>
-              Models folder
+              {t("hubCatalogUi.downloadLocation.modelsFolder")}
             </DropdownMenuRadioItem>
             {options.map((path) => (
               <DropdownMenuRadioItem key={path} value={path} title={path}>
@@ -106,7 +118,7 @@ export function DownloadLocationPicker() {
               choose().catch(() => undefined);
             }}
           >
-            Choose folder...
+            {t("hubCatalogUi.downloadLocation.choose")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -115,8 +127,8 @@ export function DownloadLocationPicker() {
         onOpenChange={setBrowserOpen}
         onSelect={(path) => setDownloadDir(path)}
         initialPath={dir ?? undefined}
-        title="Choose download folder"
-        confirmLabel="Download here"
+        title={t("hubCatalogUi.downloadLocation.chooseTitle")}
+        confirmLabel={t("hubCatalogUi.downloadLocation.downloadHere")}
         showModelHints={false}
       />
     </>

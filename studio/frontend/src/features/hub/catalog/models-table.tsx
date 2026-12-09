@@ -9,6 +9,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useT } from "@/i18n";
 import { classifyUnslothSupport } from "@/features/hub/hooks/use-hub-model-search";
 import {
   formatRelativeLong,
@@ -116,6 +117,7 @@ export function HubListHeader({
   isRefreshing?: boolean;
   actions?: ReactNode;
 }) {
+  const t = useT();
   const viewPillId = useId();
   const accessibleLabel =
     count && count > 0 ? `${title} (${count.toLocaleString()})` : undefined;
@@ -130,7 +132,7 @@ export function HubListHeader({
           <button
             type="button"
             onClick={onBack}
-            aria-label="Back to feed"
+            aria-label={t("hubCatalogUi.modelsTable.backToFeed")}
             className="hub-section-chevron -ml-3 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground"
           >
             <HugeiconsIcon
@@ -157,7 +159,7 @@ export function HubListHeader({
             <TooltipTrigger asChild={true}>
               <button
                 type="button"
-                aria-label="Refresh"
+                aria-label={t("hubCatalogUi.modelsTable.refresh")}
                 onClick={onRefresh}
                 className="inline-flex size-7 shrink-0 translate-y-px cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
@@ -169,7 +171,7 @@ export function HubListHeader({
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="tooltip-compact">
-              Refresh from Hugging Face
+              {t("hubCatalogUi.modelsTable.refreshFromHuggingFace")}
             </TooltipContent>
           </Tooltip>
         )}
@@ -180,19 +182,19 @@ export function HubListHeader({
           {onViewChange && (
             <div
               className="hub-tab-toggle relative inline-flex h-8 shrink-0 items-center rounded-full"
-              aria-label="Results layout"
+              aria-label={t("hubCatalogUi.modelsTable.resultsLayout")}
             >
               <ViewToggleButton
                 pillId={viewPillId}
                 active={view === "two"}
-                label="Two columns"
+                label={t("hubCatalogUi.modelsTable.twoColumns")}
                 icon={LayoutTwoColumnIcon}
                 onClick={() => onViewChange("two")}
               />
               <ViewToggleButton
                 pillId={viewPillId}
                 active={view === "split"}
-                label="Split view"
+                label={t("hubCatalogUi.modelsTable.splitView")}
                 icon={ViewSidebarLeftIcon}
                 onClick={() => onViewChange("split")}
               />
@@ -223,6 +225,7 @@ function TitleMarkers({
   unsupported: boolean;
   onDevice: boolean;
 }) {
+  const t = useT();
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       {format === "gguf" && (
@@ -243,28 +246,28 @@ function TitleMarkers({
       {partial && !downloading && (
         <span
           role="img"
-          aria-label="Partial download"
+          aria-label={t("hubCatalogUi.status.partialDownload")}
           className={cn(STATUS_DOT_CLASS, "bg-status-warning")}
         />
       )}
       {partial && downloading && (
         <span
           role="img"
-          aria-label="Downloading"
+          aria-label={t("hubCatalogUi.status.downloading")}
           className={cn(STATUS_DOT_CLASS, DOWNLOADING_DOT_CLASS)}
         />
       )}
       {unsupported && (
         <span
           role="img"
-          aria-label="May not be supported yet"
+          aria-label={t("hubCatalogUi.status.mayNotBeSupportedYet")}
           className={cn(STATUS_DOT_CLASS, "bg-status-danger")}
         />
       )}
       {onDevice && (
         <span
           role="img"
-          aria-label="On device"
+          aria-label={t("hubCatalogUi.status.onDevice")}
           className={cn(STATUS_DOT_CLASS, "bg-status-success")}
         />
       )}
@@ -273,12 +276,13 @@ function TitleMarkers({
 }
 
 function VerifiedOwner({ owner }: { owner: string }) {
+  const t = useT();
   return (
     <span className="flex min-w-0 items-center gap-1">
       <span className="truncate">{owner}</span>
       {owner.toLowerCase() === "unsloth" && (
         <span
-          aria-label="Verified Unsloth"
+          aria-label={t("hubCatalogUi.status.verifiedUnsloth")}
           className="hub-verified-badge size-3.5 shrink-0 text-verified"
         />
       )}
@@ -341,6 +345,7 @@ export const ResultCard = memo(function ResultCard({
   showFormatDot?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const {
     support,
     unsupported,
@@ -363,6 +368,7 @@ export const ResultCard = memo(function ResultCard({
     unsupported,
     unsupportedReason: support?.reason ?? null,
     resourceLabel: isDataset ? "dataset" : "model",
+    t,
   });
 
   const textParts: Array<{ key: string; node: ReactNode }> = [];
@@ -383,8 +389,9 @@ export const ResultCard = memo(function ResultCard({
       key: "updated",
       node: (
         <span className="shrink-0">
-          <span className="hidden @[26rem]:inline">Updated </span>
-          {formatRelativeLong(row.result.updatedAt)}
+          {t("hubCatalogUi.modelsTable.updated", {
+            time: formatRelativeLong(row.result.updatedAt),
+          })}
         </span>
       ),
     });
@@ -501,6 +508,7 @@ export const ResultSplitRow = memo(function ResultSplitRow({
   showFormatDot?: boolean;
   onSelect: (id: string) => void;
 }) {
+  const t = useT();
   const { support, unsupported, partial, downloading, onDevice } =
     useResultRowModel(
     row,
@@ -519,6 +527,7 @@ export const ResultSplitRow = memo(function ResultSplitRow({
     unsupported,
     unsupportedReason: support?.reason ?? null,
     resourceLabel: isDataset ? "dataset" : "model",
+    t,
   });
   const node = (
     <button

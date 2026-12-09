@@ -12,6 +12,7 @@ import {
 import { MAX_FOLDER_FILES, filesFromDrop } from "@/lib/dropped-folders";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { translate, useT } from "@/i18n";
 import { FileEmpty02Icon, PlusSignIcon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,7 +25,7 @@ import {
 import { watchIngestion } from "../api/save-markdown-source";
 import {
   RAG_LIBRARY_UPLOAD_ACCEPT,
-  SUPPORTED_LIBRARY_SOURCES_HINT,
+  SUPPORTED_LIBRARY_SOURCES_HINT_KEY,
   isSupportedLibrarySourceName,
   partitionLibrarySupported,
 } from "./source-drop-policy";
@@ -100,7 +101,7 @@ async function uploadStaged(
   for (const entry of staged) {
     try {
       if (isExpired(entry, Date.now())) {
-        throw new Error("The drop expired. Add it again from the project.");
+        throw new Error(translate("ragUi.uploads.dropExpired"));
       }
       // Leases are short-lived, so mint one per file as its turn comes up.
       const source =
@@ -119,7 +120,7 @@ async function uploadStaged(
         void watchIngestion(projectId, result.jobId, result.filename || entry.name);
       }
     } catch (error) {
-      toast.error(`Couldn't upload ${entry.name}`, {
+      toast.error(translate("ragUi.uploads.uploadFailed", { name: entry.name }), {
         description: error instanceof Error ? error.message : String(error),
       });
     }
@@ -127,9 +128,9 @@ async function uploadStaged(
   if (merged.length > 0) {
     toast.info(
       merged.length === 1
-        ? `${merged[0]} matched a file already added`
-        : `${merged.length} files matched files already added`,
-      { description: "Identical contents are stored once." },
+        ? translate("ragUi.uploads.matchedOneExisting", { name: merged[0] })
+        : translate("ragUi.uploads.matchedExisting", { count: merged.length }),
+      { description: translate("ragUi.uploads.identicalContentsStoredOnce") },
     );
   }
 }
@@ -146,6 +147,7 @@ export function ProjectSourceDropzone({
   /** Native drops settle asynchronously; Create must wait or it commits without them. */
   onPendingChange?: (pending: boolean) => void;
 }) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   // Count enter/leave pairs: children fire dragleave on the parent.
   const dragDepth = useRef(0);
@@ -204,15 +206,15 @@ export function ProjectSourceDropzone({
         const dropped = current.length - kept.length;
         toast.info(
           dropped === 1
-            ? "A dropped file expired"
-            : `${dropped} dropped files expired`,
-          { description: "Drag them in again to add them." },
+            ? t("ragUi.uploads.droppedFileExpired")
+            : t("ragUi.uploads.droppedFilesExpired", { count: dropped }),
+          { description: t("ragUi.uploads.dragAgain") },
         );
       },
       Math.max(0, Math.min(...expiries) - EXPIRY_GRACE_MS - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [staged, commit]);
+  }, [staged, commit, t]);
 
   const addSources = useCallback(
     (incoming: StagedSource[], unsupported: string[]) => {
@@ -222,21 +224,21 @@ export function ProjectSourceDropzone({
       if (unsupported.length > 0) {
         toast.info(
           unsupported.length === 1
-            ? `Can't add ${unsupported[0]}`
-            : `Can't add ${unsupported.length} files`,
-          { description: SUPPORTED_LIBRARY_SOURCES_HINT },
+            ? t("ragUi.uploads.cannotAddOne", { name: unsupported[0] })
+            : t("ragUi.uploads.cannotAddFiles", { count: unsupported.length }),
+          { description: t(SUPPORTED_LIBRARY_SOURCES_HINT_KEY) },
         );
       }
       // Name, size and mtime can match for two different files, so never drop one silently.
       if (duplicates.length > 0) {
         toast.info(
           duplicates.length === 1
-            ? `${duplicates[0]} is already added`
-            : `${duplicates.length} files were already added`,
+            ? t("ragUi.uploads.alreadyAddedOne", { name: duplicates[0] })
+            : t("ragUi.uploads.alreadyAddedFiles", { count: duplicates.length }),
         );
       }
     },
-    [commit],
+    [commit, t],
   );
 
   const addFiles = useCallback(
@@ -269,11 +271,13 @@ export function ProjectSourceDropzone({
       const failed = settled.length - staged.length;
       if (failed > 0) {
         toast.error(
-          failed === 1 ? "Couldn't add a dropped file" : `Couldn't add ${failed} dropped files`,
+          failed === 1
+            ? t("ragUi.uploads.couldNotAddDroppedFile")
+            : t("ragUi.uploads.couldNotAddDroppedFiles", { count: failed }),
         );
       }
     },
-    [addSources, addPending],
+    [addSources, addPending, t],
   );
 
   // Stay claimed while disabled, or the chat-wide handler attaches the drop to the chat behind.
@@ -281,8 +285,8 @@ export function ProjectSourceDropzone({
     onDrop: (paths) => {
       // Claimed but refusing, so tell the user instead of making the file vanish.
       if (disabled) {
-        toast.error("Sources are still uploading", {
-          description: "Wait for them to finish, then drop again.",
+        toast.error(t("ragUi.uploads.stillUploading"), {
+          description: t("ragUi.uploads.waitThenDrop"),
         });
         return;
       }
@@ -298,7 +302,7 @@ export function ProjectSourceDropzone({
 
   return (
     <div className="space-y-2.5">
-      <p className="text-ui-15 font-medium text-foreground">Sources</p>
+      <p className="text-ui-15 font-medium text-foreground">{t("ragUi.projectSources.heading")}</p>
       <div
         ref={nativeDropRef}
         // preventDefault even while disabled, or the browser navigates to the file and kills uploads.
@@ -328,20 +332,19 @@ export function ProjectSourceDropzone({
               ({ files, truncated, hadFolder }) => {
                 if (!mounted.current || claimed !== generation.current) return;
                 if (hadFolder && files.length === 0) {
-                  toast.info("No supported files in that folder", {
-                    description: SUPPORTED_LIBRARY_SOURCES_HINT,
+                  toast.info(t("ragUi.uploads.noSupportedFiles"), {
+                    description: t(SUPPORTED_LIBRARY_SOURCES_HINT_KEY),
                   });
                   return;
                 }
                 if (truncated > 0) {
-                  toast.info(`Added the first ${MAX_FOLDER_FILES} files`, {
-                    description:
-                      "The rest were left out. Drop a smaller folder for them.",
+                  toast.info(t("ragUi.uploads.addedFirstFiles", { count: MAX_FOLDER_FILES }), {
+                    description: t("ragUi.uploads.restLeftOutDropSmaller"),
                   });
                 }
                 addFiles(files);
               },
-              () => toast.error("Couldn't read the dropped folder"),
+              () => toast.error(t("ragUi.uploads.couldNotReadFolder")),
             )
             .finally(() => addPending(-1));
         }}
@@ -367,7 +370,7 @@ export function ProjectSourceDropzone({
         {staged.length === 0 ? (
           <button
             type="button"
-            aria-label="Add sources"
+            aria-label={t("ragUi.uploads.addSourcesAria")}
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
             className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl px-6 py-12 text-center transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -378,7 +381,7 @@ export function ProjectSourceDropzone({
               className="size-6 text-muted-foreground"
             />
             <span className="text-sm text-muted-foreground">
-              Add documents for chats in this project to search
+              {t("ragUi.projectSources.addDocumentsDescription")}
             </span>
           </button>
         ) : (
@@ -407,7 +410,7 @@ export function ProjectSourceDropzone({
                   <button
                     type="button"
                     data-reload-snapshot-sensitive
-                    aria-label={`Remove ${entry.name}`}
+                    aria-label={t("ragUi.uploads.removeFile", { name: entry.name })}
                     disabled={disabled}
                     onClick={() =>
                       commit(staged.filter((row) => row.id !== entry.id))
@@ -430,7 +433,7 @@ export function ProjectSourceDropzone({
                 strokeWidth={1.75}
                 className="size-4"
               />
-              Add files
+              {t("ragUi.filesPanel.addFiles")}
             </button>
           </div>
         )}

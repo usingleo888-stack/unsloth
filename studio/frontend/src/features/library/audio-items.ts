@@ -6,6 +6,7 @@
 import { formatSeconds } from "../audio/components/waveform-peaks";
 import { orderStems, stemLabel } from "../audio/separation-stems";
 import { AUDIO_WORKFLOWS, audioWorkflowText } from "../audio/workflows";
+import { translateEnglish, type Translator } from "../../i18n/message-format.ts";
 import type { LibraryItem } from "./api";
 
 export { audioWorkflowText };
@@ -17,21 +18,26 @@ export function audioWorkflow(item: LibraryItem): LibraryAudioWorkflow | null {
   return AUDIO_WORKFLOWS.find((workflow) => workflow.id === id) ?? null;
 }
 
-const MUSIC_MODES: Record<string, string> = { sfx: "Sound effect", edit: "Edit" };
-
-export function audioDetail(item: LibraryItem): string | null {
+export function audioDetail(item: LibraryItem, t: Translator = translateEnglish): string | null {
   const audio = item.audio;
   if (!audio) return null;
-  if (audio.workflow === "separate") return audio.role ? stemLabel(audio.role) : null;
+  if (audio.workflow === "separate") return audio.role ? stemLabel(audio.role, t) : null;
   if (audio.workflow !== "music") return null;
-  const kind = MUSIC_MODES[audio.role === "edit" ? "edit" : (audio.mode ?? "")] ?? "Song";
-  return audio.variation ? `${kind} ${audio.variation}` : kind;
+  const kind = audio.role === "edit"
+    ? t("library.audio.detail.edit")
+    : audio.mode === "sfx"
+      ? t("library.audio.detail.soundEffect")
+      : t("library.audio.detail.song");
+  return audio.variation
+    ? t("library.audio.detail.variation", { kind, variation: audio.variation })
+    : kind;
 }
 
-export function audioSummary(item: LibraryItem): string[] {
+export function audioSummary(item: LibraryItem, t: Translator = translateEnglish): string[] {
   const audio = item.audio;
   if (!audio) return [];
-  const what = audioDetail(item) ?? audioWorkflow(item)?.label;
+  const workflow = audioWorkflow(item);
+  const what = audioDetail(item, t) ?? (workflow ? audioWorkflowText(workflow.id, t).label : null);
   return [audio.durationS ? formatSeconds(audio.durationS) : null, what ?? null].filter(
     (part): part is string => part !== null,
   );

@@ -7,6 +7,7 @@ import type { AudioOptionSpec } from "../audio-options";
 import { type AudioSourceSelection, sourceRefOf } from "../audio-run-request";
 import { INDEX_TTS2_EMOTIONS, emotionVectorString } from "../clone-policy";
 import type { AudioSourceStatus } from "../hooks/audio-source-state";
+import { translateEnglish, type TranslationKey, type Translator } from "../../../i18n/message-format.ts";
 import type { AudioModelContext, AudioRunPatch, AudioToolPanel } from "./types";
 
 type AudioToolPanelLogic<V> = Omit<AudioToolPanel<V>, "Component">;
@@ -86,17 +87,21 @@ export interface EmotionValue {
   sourceProblem?: string | null;
 }
 
-export function emotionSourceProblem(status: AudioSourceStatus): string | null {
+export function emotionSourceProblem(
+  status: AudioSourceStatus,
+  t: Translator = translateEnglish,
+): string | null {
   if (status.phase === "uploading" || status.phase === "recording") {
-    return "Waiting for the emotion clip to finish uploading.";
+    return t("audioPage.emotionUploadWaiting");
   }
   if (status.phase === "error") return status.message;
-  if (status.phase === "expired") return "The emotion clip expired. Add it again.";
+  if (status.phase === "expired") return t("audioPage.emotionClipExpired");
   return null;
 }
 
-export const EMOTION_AUDIO_MISSING =
-  "Add the clip whose emotion to copy, or switch Emotion to From text.";
+export const EMOTION_AUDIO_MISSING = translateEnglish(
+  "audioPage.emotionAudioMissing",
+);
 
 export const indexTts2EmotionLogic: AudioToolPanelLogic<EmotionValue> = {
   id: "index-emotion",
@@ -147,10 +152,11 @@ export const indexTts2EmotionLogic: AudioToolPanelLogic<EmotionValue> = {
         }
       : {};
   },
-  validate: (value) =>
+  validate: (value, _core, _ctx, t = translateEnglish) =>
     value.mode !== "audio"
       ? null
-      : (value.sourceProblem ?? (value.source ? null : EMOTION_AUDIO_MISSING)),
+      : (value.sourceProblem ??
+        (value.source ? null : t("audioPage.emotionAudioMissing"))),
 };
 
 export interface ExpressivenessValue {
@@ -184,8 +190,9 @@ export interface CosyVoiceModeValue {
   instruction: string;
 }
 
-export const COSYVOICE_INSTRUCTION_MISSING =
-  "Write the instruction for Instruct, or pick another mode.";
+export const COSYVOICE_INSTRUCTION_MISSING = translateEnglish(
+  "audioPage.instructModeMissing",
+);
 
 export const cosyVoiceModeLogic: AudioToolPanelLogic<CosyVoiceModeValue> = {
   id: "cosyvoice-mode",
@@ -211,9 +218,9 @@ export const cosyVoiceModeLogic: AudioToolPanelLogic<CosyVoiceModeValue> = {
     }
     return { options: { template_name: "zero_shot" } };
   },
-  validate: (value) =>
+  validate: (value, _core, _ctx, t = translateEnglish) =>
     value.mode === "instruct" && !value.instruction.trim()
-      ? COSYVOICE_INSTRUCTION_MISSING
+      ? t("audioPage.instructModeMissing")
       : null,
 };
 
@@ -222,20 +229,20 @@ export interface SpeedDialectValue {
   dialect: string;
 }
 
-export const F5_DIALECTS: readonly { value: string; label: string }[] = [
-  { value: "UNK", label: "Auto" },
-  { value: "MSA", label: "Modern Standard Arabic" },
-  { value: "SAU", label: "Saudi" },
-  { value: "UAE", label: "Emirati" },
-  { value: "ALG", label: "Algerian" },
-  { value: "IRQ", label: "Iraqi" },
-  { value: "EGY", label: "Egyptian" },
-  { value: "MAR", label: "Moroccan" },
-  { value: "OMN", label: "Omani" },
-  { value: "TUN", label: "Tunisian" },
-  { value: "LEV", label: "Levantine" },
-  { value: "SDN", label: "Sudanese" },
-  { value: "LBY", label: "Libyan" },
+export const F5_DIALECTS: readonly { value: string; labelKey: TranslationKey }[] = [
+  { value: "UNK", labelKey: "audioPage.f5Dialect.auto" },
+  { value: "MSA", labelKey: "audioPage.f5Dialect.msa" },
+  { value: "SAU", labelKey: "audioPage.f5Dialect.sau" },
+  { value: "UAE", labelKey: "audioPage.f5Dialect.uae" },
+  { value: "ALG", labelKey: "audioPage.f5Dialect.alg" },
+  { value: "IRQ", labelKey: "audioPage.f5Dialect.irq" },
+  { value: "EGY", labelKey: "audioPage.f5Dialect.egy" },
+  { value: "MAR", labelKey: "audioPage.f5Dialect.mar" },
+  { value: "OMN", labelKey: "audioPage.f5Dialect.omn" },
+  { value: "TUN", labelKey: "audioPage.f5Dialect.tun" },
+  { value: "LEV", labelKey: "audioPage.f5Dialect.lev" },
+  { value: "SDN", labelKey: "audioPage.f5Dialect.sdn" },
+  { value: "LBY", labelKey: "audioPage.f5Dialect.lby" },
 ];
 
 export const f5SpeedDialectLogic: AudioToolPanelLogic<SpeedDialectValue> = {
@@ -262,12 +269,15 @@ export interface SpeakVoiceValue {
   builtin: string | number | boolean | null;
 }
 
-export const SAVED_VOICE_MISSING =
-  "Pick a saved voice, or switch Voice to Built-in.";
-export const SAVED_VOICE_DELETED =
-  "That saved voice was deleted. Pick another one, or switch Voice to Built-in.";
-export const SAVED_VOICE_NO_TRANSCRIPT =
-  "This voice has no transcript, and this model needs one. Add it on Clone, or pick another voice.";
+export const SAVED_VOICE_MISSING = translateEnglish(
+  "audioPage.savedVoiceMissing",
+);
+export const SAVED_VOICE_DELETED = translateEnglish(
+  "audioPage.savedVoiceDeleted",
+);
+export const SAVED_VOICE_NO_TRANSCRIPT = translateEnglish(
+  "audioPage.savedVoiceNeedsTranscript",
+);
 
 const VOICE_OPTION_NAMES = ["voice", "voice_id", "speaker"] as const;
 
@@ -326,16 +336,16 @@ export const speakVoiceLogic: AudioToolPanelLogic<SpeakVoiceValue> = {
       ? { options: { [ctx.voiceOption]: value.builtin } }
       : {};
   },
-  validate: (value, _core, ctx) => {
+  validate: (value, _core, ctx, t = translateEnglish) => {
     if (!usesSavedVoice(value, ctx)) return null;
-    if (!value.voiceId) return SAVED_VOICE_MISSING;
+    if (!value.voiceId) return t("audioPage.savedVoiceMissing");
     // Deleting a voice on Clone does not reach the choice kept here.
     if (ctx.savedVoiceIds && !ctx.savedVoiceIds.includes(value.voiceId))
-      return SAVED_VOICE_DELETED;
+      return t("audioPage.savedVoiceDeleted");
     // The server falls back to the voice's transcript, so only an empty one blocks.
     return ctx.referenceTextMode === "required" &&
       ctx.voicesWithoutTranscript?.includes(value.voiceId)
-      ? SAVED_VOICE_NO_TRANSCRIPT
+      ? t("audioPage.savedVoiceNeedsTranscript")
       : null;
   },
 };

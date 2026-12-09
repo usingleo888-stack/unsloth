@@ -24,11 +24,12 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { isTauri } from "@/lib/api-base";
+import { useT } from "@/i18n";
 import {
-  FOLDER_SYNC_HELP,
-  SOURCE_FOLDER_DESCRIPTION,
+  folderSyncHelp,
   folderSyncLabel,
   folderSyncProgress,
+  sourceFolderDescription,
   sourceFolderUnavailableMessage,
 } from "./source-folder-copy";
 import { RefreshGlyph } from "@/lib/refresh-icon";
@@ -54,13 +55,15 @@ function percent(progress?: number | null): number | null {
   return Math.max(0, Math.min(100, progress <= 1 ? progress * 100 : progress));
 }
 
-function jobSummary(job: FolderSyncJob): string {
-  if (job.status === "failed") return job.error ?? "Sync failed";
+function jobSummary(job: FolderSyncJob, t: ReturnType<typeof useT>): string {
+  if (job.status === "failed") return job.error ?? t("ragUi.sourceFolders.syncFailed");
   if (job.status === "completed") {
     const indexed = job.indexedFiles ?? job.processedFiles;
     return indexed == null
-      ? "Sync complete"
-      : `${indexed} file${indexed === 1 ? "" : "s"} indexed this sync`;
+      ? t("ragUi.sourceFolders.syncComplete")
+      : indexed === 1
+        ? t("ragUi.sourceFolders.indexedOneFile")
+        : t("ragUi.sourceFolders.indexedFiles", { count: indexed });
   }
   const folderProgress = folderSyncProgress(job);
   if (folderProgress) {
@@ -69,8 +72,8 @@ function jobSummary(job: FolderSyncJob): string {
   const processed = job.processedFiles ?? 0;
   const discovered = job.discoveredFiles;
   return discovered == null
-    ? job.stage || "Scanning folder"
-    : `${processed} of ${discovered} files`;
+    ? job.stage || t("ragUi.sourceFolders.scanningFolder")
+    : t("ragUi.sourceFolders.fileProgress", { processed, discovered });
 }
 
 function jobPercent(job: FolderSyncJob | undefined): number | null {
@@ -81,26 +84,38 @@ function jobPercent(job: FolderSyncJob | undefined): number | null {
     : percent(job.progress);
 }
 
-const SKIP_LABELS: Record<LinkedFolderSkipReason, (count: number) => string> = {
-  gitignored: (n) => `${n} ignored by .gitignore`,
-  build_dirs: (n) => `${n} build folder${n === 1 ? "" : "s"}`,
-  too_large: (n) => `${n} large data file${n === 1 ? "" : "s"}`,
-  over_limit: (n) => `${n} past the file limit`,
-};
-
-export function skippedSummary(folder: LinkedFolder): string | null {
-  const parts = (Object.keys(SKIP_LABELS) as LinkedFolderSkipReason[]).flatMap(
-    (reason) => {
+export function skippedSummary(
+  folder: LinkedFolder,
+  t: ReturnType<typeof useT>,
+): string | null {
+  const parts = (Object.keys(folder.skipped ?? {}) as LinkedFolderSkipReason[])
+    .flatMap((reason) => {
       const count = folder.skipped?.[reason] ?? 0;
-      return count > 0 ? [SKIP_LABELS[reason](count)] : [];
-    },
-  );
-  return parts.length > 0 ? `Skipped ${parts.join(" · ")}` : null;
+      if (count <= 0) return [];
+      if (reason === "gitignored") {
+        return [t("ragUi.sourceFolders.skippedGitignored", { count })];
+      }
+      if (reason === "build_dirs") {
+        return [
+          t(count === 1 ? "ragUi.sourceFolders.skippedBuildOne" : "ragUi.sourceFolders.skippedBuildMany", { count }),
+        ];
+      }
+      if (reason === "too_large") {
+        return [
+          t(count === 1 ? "ragUi.sourceFolders.skippedLargeOne" : "ragUi.sourceFolders.skippedLargeMany", { count }),
+        ];
+      }
+      return [t("ragUi.sourceFolders.skippedOverLimit", { count })];
+    });
+  return parts.length > 0
+    ? t("ragUi.sourceFolders.skippedPrefix", { details: parts.join(" · ") })
+    : null;
 }
 
 function FolderReport({ folder }: { folder: LinkedFolder }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
-  const skipped = skippedSummary(folder);
+  const skipped = skippedSummary(folder, t);
   const failures = folder.failures ?? [];
   const failureCount = folder.failureCount ?? failures.length;
   if (!skipped && failureCount === 0) return null;
@@ -109,7 +124,7 @@ function FolderReport({ folder }: { folder: LinkedFolder }) {
       {skipped ? (
         <p
           className="truncate"
-          title={`${skipped}. Hidden folders, dependencies and secrets are never indexed.`}
+          title={`${skipped}. ${t("ragUi.sourceFolders.skippedDetails")}`}
         >
           {skipped}
         </p>
@@ -122,8 +137,9 @@ function FolderReport({ folder }: { folder: LinkedFolder }) {
             onClick={() => setOpen((value) => !value)}
             className="self-start text-destructive underline-offset-2 hover:underline"
           >
-            {open ? "Hide" : "Show"} {failureCount} file
-            {failureCount === 1 ? "" : "s"} that couldn't be indexed
+            {open
+              ? t(failureCount === 1 ? "ragUi.sourceFolders.hideFailedFiles" : "ragUi.sourceFolders.hideFailedFilesMany", { count: failureCount })
+              : t(failureCount === 1 ? "ragUi.sourceFolders.showFailedFiles" : "ragUi.sourceFolders.showFailedFilesMany", { count: failureCount })}
           </button>
           {open ? (
             <ul className="max-h-48 overflow-y-auto rounded-lg bg-muted/40 px-2.5 py-1.5">
@@ -138,7 +154,9 @@ function FolderReport({ folder }: { folder: LinkedFolder }) {
                 </li>
               ))}
               {failureCount > failures.length ? (
-                <li className="py-0.5">and {failureCount - failures.length} more</li>
+                <li className="py-0.5">
+                  {t("ragUi.sourceFolders.andMore", { count: failureCount - failures.length })}
+                </li>
               ) : null}
             </ul>
           ) : null}
@@ -159,6 +177,7 @@ export function LinkedFoldersManager({
   variant?: "panel" | "card";
   onSourcesChanged?: () => void;
 }) {
+  const t = useT();
   const manager = useLinkedFolders(scope, onSourcesChanged);
   const [serverPickerOpen, setServerPickerOpen] = useState(false);
   const canLink = manager.desktopSupported || manager.serverFolders.length > 0;
@@ -172,8 +191,8 @@ export function LinkedFoldersManager({
     <Dialog open={serverPickerOpen} onOpenChange={setServerPickerOpen}>
       <DialogContent className="flex flex-col gap-4">
         <DialogHeader>
-          <DialogTitle>Link a server folder</DialogTitle>
-          <DialogDescription>Choose a source folder available on this server.</DialogDescription>
+          <DialogTitle>{t("ragUi.sourceFolders.linkServerFolder")}</DialogTitle>
+          <DialogDescription>{t("ragUi.sourceFolders.chooseServerFolderDescription")}</DialogDescription>
         </DialogHeader>
         <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
           {manager.serverFolders.map((folder) => (
@@ -218,7 +237,7 @@ export function LinkedFoldersManager({
             size="icon-sm"
             variant="ghost"
             className="shrink-0 rounded-full"
-            aria-label={`Actions for ${folder.displayName}`}
+            aria-label={t("ragUi.sourceFolders.folderActions", { name: folder.displayName })}
           >
             {running ? (
               <Spinner className="size-3.5" />
@@ -232,19 +251,19 @@ export function LinkedFoldersManager({
             disabled={running}
             onSelect={() => void manager.sync(folder.id)}
           >
-            <HugeiconsIcon icon={FolderSyncIcon} strokeWidth={1.75} className="size-3.5" /> Sync changes
+            <HugeiconsIcon icon={FolderSyncIcon} strokeWidth={1.75} className="size-3.5" /> {t("ragUi.sourceFolders.syncChanges")}
           </DropdownMenuItem>
           <DropdownMenuItem
             disabled={running}
             onSelect={() => void manager.rebuild(folder.id)}
           >
-            <RefreshGlyph className="size-3.5" /> Rebuild index
+            <RefreshGlyph className="size-3.5" /> {t("ragUi.sourceFolders.rebuildIndex")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={() => void manager.remove(folder.id, false)}
           >
-            Unlink and keep indexed files
+            {t("ragUi.sourceFolders.unlinkKeepIndexed")}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -255,7 +274,7 @@ export function LinkedFoldersManager({
               })
             }
           >
-            Unlink and remove indexed files
+            {t("ragUi.sourceFolders.unlinkRemoveIndexed")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -271,15 +290,15 @@ export function LinkedFoldersManager({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Unlink folder and remove indexed documents?</AlertDialogTitle>
+          <AlertDialogTitle>{t("ragUi.sourceFolders.confirmUnlinkTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
-            This will unlink &quot;{removeIndexFolder?.name}&quot; and remove all
-            documents it manages from the index. The files on disk will not be
-            changed.
+            {t("ragUi.sourceFolders.confirmUnlinkDescription", {
+              name: removeIndexFolder?.name ?? "",
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
             onClick={() => {
@@ -288,7 +307,7 @@ export function LinkedFoldersManager({
               if (folder) void manager.remove(folder.id, true);
             }}
           >
-            Unlink and remove
+            {t("ragUi.sourceFolders.confirmUnlinkAction")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -303,7 +322,7 @@ export function LinkedFoldersManager({
           {manager.loading && manager.folders.length === 0 ? (
             <div className={cn(rowClass, "text-ui-13 text-muted-foreground")}>
               <Spinner className="size-4 shrink-0" />
-              <span>Loading folders…</span>
+              <span>{t("ragUi.sourceFolders.loadingFolders")}</span>
             </div>
           ) : (
             manager.folders.map((folder) => {
@@ -312,10 +331,10 @@ export function LinkedFoldersManager({
               const failed =
                 folder.status === "error" || job?.status === "failed";
               const detail = running
-                ? jobSummary(job as FolderSyncJob)
+                ? jobSummary(job as FolderSyncJob, t)
                 : failed
                   ? (job?.status === "failed" ? job.error : folder.error) ||
-                    "Sync failed"
+                    t("ragUi.sourceFolders.syncFailed")
                   : null;
               return (
                 <div
@@ -323,8 +342,8 @@ export function LinkedFoldersManager({
                   className={rowClass}
                   title={
                     folder.lastSyncedAt
-                      ? `${folder.displayName}: last synced ${new Date(folder.lastSyncedAt).toLocaleString()}`
-                      : `${folder.displayName}: ${folder.documentCount ?? 0} indexed documents`
+                      ? `${folder.displayName}: ${t("ragUi.sourceFolders.lastSynced", { time: new Date(folder.lastSyncedAt).toLocaleString() })}`
+                      : `${folder.displayName}: ${t("ragUi.sourceFolders.indexedDocuments", { count: folder.documentCount ?? 0 })}`
                   }
                 >
                   <HugeiconsIcon
@@ -345,7 +364,7 @@ export function LinkedFoldersManager({
                           "truncate text-ui-11 text-muted-foreground",
                           failed && "text-destructive",
                         )}
-                        title={running && !failed ? FOLDER_SYNC_HELP : detail}
+                        title={running && !failed ? folderSyncHelp() : detail}
                       >
                         {detail}
                       </p>
@@ -353,7 +372,7 @@ export function LinkedFoldersManager({
                     {running ? (
                       <Progress
                         value={jobPercent(job) ?? 0}
-                        aria-label={`Sync progress for ${folder.displayName}`}
+                        aria-label={t("ragUi.sourceFolders.syncProgress", { name: folder.displayName })}
                         className="mt-1.5 h-1"
                       />
                     ) : (
@@ -371,10 +390,10 @@ export function LinkedFoldersManager({
               disabled={!canLink || manager.mutating}
               onClick={addFolder}
               // The title is the tooltip saying why it is disabled, which would otherwise be read as the name.
-              aria-label="Add folder"
+              aria-label={t("ragUi.sourceFolders.addFolder")}
               title={
                 canLink
-                  ? manager.desktopSupported ? "Choose a local folder" : "Choose a server folder"
+                  ? manager.desktopSupported ? t("ragUi.sourceFolders.chooseLocalFolder") : t("ragUi.sourceFolders.chooseServerFolder")
                   : sourceFolderUnavailableMessage(isTauri)
               }
               className={cn(
@@ -391,14 +410,13 @@ export function LinkedFoldersManager({
                   className="size-4 shrink-0 text-muted-foreground"
                 />
               )}
-              <span>Add folder</span>
+              <span>{t("ragUi.sourceFolders.addFolder")}</span>
             </button>
           ) : null}
         </div>
         {!canLink ? (
           <p className="px-1 text-ui-11 text-muted-foreground">
-            {sourceFolderUnavailableMessage(isTauri)} Existing source folders
-            continue to sync.
+            {sourceFolderUnavailableMessage(isTauri)} {t("ragUi.sourceFolders.existingFoldersKeepSyncing")}
           </p>
         ) : null}
         {removeIndexConfirm}
@@ -412,12 +430,12 @@ export function LinkedFoldersManager({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-medium text-foreground">
-            Source folders
+            {t("chatWorkspace.sourceFolders")}
           </h3>
           <p className="text-xs leading-snug text-muted-foreground">
             {canLink
-              ? SOURCE_FOLDER_DESCRIPTION
-              : `${sourceFolderUnavailableMessage(isTauri)} Existing source folders continue to sync.`}
+              ? sourceFolderDescription()
+              : `${sourceFolderUnavailableMessage(isTauri)} ${t("ragUi.sourceFolders.existingFoldersKeepSyncing")}`}
           </p>
         </div>
         {scope ? (
@@ -430,7 +448,7 @@ export function LinkedFoldersManager({
             onClick={addFolder}
             title={
               canLink
-                ? manager.desktopSupported ? "Choose a local folder" : "Choose a server folder"
+                ? manager.desktopSupported ? t("ragUi.sourceFolders.chooseLocalFolder") : t("ragUi.sourceFolders.chooseServerFolder")
                 : sourceFolderUnavailableMessage(isTauri)
             }
           >
@@ -439,7 +457,7 @@ export function LinkedFoldersManager({
             ) : (
               <HugeiconsIcon icon={FolderAddIcon} strokeWidth={1.75} className="size-3.5" />
             )}
-            Add folder
+            {t("ragUi.sourceFolders.addFolder")}
           </Button>
         ) : null}
       </div>
@@ -452,8 +470,8 @@ export function LinkedFoldersManager({
         <div className="rounded-lg border border-dashed px-4 py-5 text-center text-xs text-muted-foreground">
           {/* The unscoped list has no Add: a folder is linked to one project or knowledge base. */}
           {scope
-            ? "No source folders."
-            : "No source folders. Link one from a project or knowledge base."}
+            ? t("ragUi.sourceFolders.noFolders")
+            : t("ragUi.sourceFolders.noFoldersAnywhere")}
         </div>
       ) : (
         <ul className="flex flex-col gap-1.5">
@@ -481,11 +499,11 @@ export function LinkedFoldersManager({
                         className="max-w-48 shrink truncate text-ui-11 text-muted-foreground"
                         title={
                           folder.scopeName ||
-                          `${folder.scopeType === "knowledge_base" ? "Knowledge base" : "Project"} ${folder.scopeId}`
+                          `${t(folder.scopeType === "knowledge_base" ? "ragUi.sourceFolders.scopeKnowledgeBase" : "ragUi.sourceFolders.scopeProject")} ${folder.scopeId}`
                         }
                       >
                         {folder.scopeName ||
-                          `${folder.scopeType === "knowledge_base" ? "Knowledge base" : "Project"} ${folder.scopeId}`}
+                          `${t(folder.scopeType === "knowledge_base" ? "ragUi.sourceFolders.scopeKnowledgeBase" : "ragUi.sourceFolders.scopeProject")} ${folder.scopeId}`}
                       </span>
                     )}
                   </div>
@@ -495,19 +513,19 @@ export function LinkedFoldersManager({
                       (folder.status === "error" || job?.status === "failed") &&
                         "text-destructive",
                     )}
-                    title={running ? FOLDER_SYNC_HELP : undefined}
+                    title={running ? folderSyncHelp() : undefined}
                   >
                     {job
-                      ? jobSummary(job)
+                      ? jobSummary(job, t)
                       : folder.error ||
                         (folder.lastSyncedAt
-                          ? `Last synced ${new Date(folder.lastSyncedAt).toLocaleString()}`
-                          : `${folder.documentCount ?? 0} indexed documents`)}
+                          ? t("ragUi.sourceFolders.lastSynced", { time: new Date(folder.lastSyncedAt).toLocaleString() })
+                          : t("ragUi.sourceFolders.indexedDocuments", { count: folder.documentCount ?? 0 }))}
                   </p>
                   {running ? (
                     <Progress
                       value={progress ?? 0}
-                      aria-label={`Sync progress for ${folder.displayName}`}
+                      aria-label={t("ragUi.sourceFolders.syncProgress", { name: folder.displayName })}
                       className="mt-2 h-1.5"
                     />
                   ) : (

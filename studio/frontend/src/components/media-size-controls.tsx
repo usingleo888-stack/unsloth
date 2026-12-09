@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { type TranslationKey, useT } from "@/i18n";
 
 /** Output size controls shared by the Images and Video Create panels. */
 
@@ -38,12 +39,12 @@ export const ASPECT_RATIOS: Record<string, [number, number]> = {
   "21:9": [21, 9],
 };
 export const ASPECT_OPTIONS = ["custom", ...Object.keys(ASPECT_RATIOS)];
-export const ASPECT_LABELS: Record<string, string> = {
-  "1:1": "Square",
-  "3:2": "Photo",
-  "4:3": "Landscape",
-  "16:9": "Widescreen",
-  "21:9": "Ultrawide",
+const ASPECT_LABEL_KEYS: Record<string, TranslationKey> = {
+  "1:1": "mediaSizeControls.square",
+  "3:2": "mediaSizeControls.photo",
+  "4:3": "mediaSizeControls.landscape",
+  "16:9": "mediaSizeControls.widescreen",
+  "21:9": "mediaSizeControls.ultrawide",
 };
 
 // The ratio key is compared long:short, so it survives orientation.
@@ -77,6 +78,7 @@ export function AspectRatioSelect({
   // Items listed ahead of the ratios (Video's "Match source").
   extraItems?: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-2">
       <Select
@@ -85,14 +87,16 @@ export function AspectRatioSelect({
         open={open}
         onOpenChange={onOpenChange}
       >
-        <SelectTrigger className="flex-1" aria-label="Aspect ratio">
+        <SelectTrigger className="flex-1" aria-label={t("mediaSizeControls.aspectRatio")}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {extraItems}
           {ASPECT_OPTIONS.map((key) => (
             <SelectItem key={key} value={key}>
-              {key === "custom" ? "Custom" : `${ASPECT_LABELS[key]} (${key})`}
+              {key === "custom"
+                ? t("mediaSizeControls.custom")
+                : `${t(ASPECT_LABEL_KEYS[key])} (${key})`}
             </SelectItem>
           ))}
         </SelectContent>
@@ -103,7 +107,7 @@ export function AspectRatioSelect({
             type="button"
             variant="secondary"
             size="icon"
-            aria-label="Flip width and height"
+            aria-label={t("mediaSizeControls.flipWidthAndHeight")}
             onClick={onFlip}
           >
             {/* Arrows turn with the orientation, showing which way it flips. */}
@@ -117,7 +121,9 @@ export function AspectRatioSelect({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          {portrait ? "Switch to landscape" : "Switch to portrait"}
+          {portrait
+            ? t("mediaSizeControls.switchToLandscape")
+            : t("mediaSizeControls.switchToPortrait")}
         </TooltipContent>
       </Tooltip>
     </div>
@@ -144,6 +150,7 @@ export function DimensionSelect({
   options: number[];
   snap: (value: number) => number;
 }) {
+  const t = useT();
   // Typing is held in a draft so a half-entered number is not snapped mid-keystroke.
   const [draft, setDraft] = useState(String(value));
   const [lastValue, setLastValue] = useState(value);
@@ -186,7 +193,7 @@ export function DimensionSelect({
       />
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger
-          aria-label={`${label} presets`}
+          aria-label={t("mediaSizeControls.presetsFor", { label })}
           className="-mr-1 shrink-0 cursor-pointer rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <HugeiconsIcon icon={ChevronDownStandardIcon} className="size-4" />

@@ -8,6 +8,7 @@ import {
 } from "@/features/native-intents";
 import { MAX_FOLDER_FILES, filesFromDrop } from "@/lib/dropped-folders";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import {
   type DragEvent as ReactDragEvent,
   useCallback,
@@ -15,8 +16,8 @@ import {
   useState,
 } from "react";
 import {
-  SUPPORTED_LIBRARY_SOURCES_HINT,
-  SUPPORTED_SOURCES_HINT,
+  SUPPORTED_LIBRARY_SOURCES_HINT_KEY,
+  SUPPORTED_SOURCES_HINT_KEY,
   isSupportedLibrarySourceName,
   isSupportedSourceName,
   partitionLibrarySupported,
@@ -52,14 +53,15 @@ export function useSourceDrop({
   disabledReason,
   allowMedia = false,
 }: SourceDropOptions): SourceDrop {
+  const t = useT();
   const disabled = disabledReason !== undefined;
   const isSupported = allowMedia
     ? isSupportedLibrarySourceName
     : isSupportedSourceName;
   const partition = allowMedia ? partitionLibrarySupported : partitionSupported;
   const supportedHint = allowMedia
-    ? SUPPORTED_LIBRARY_SOURCES_HINT
-    : SUPPORTED_SOURCES_HINT;
+    ? t(SUPPORTED_LIBRARY_SOURCES_HINT_KEY)
+    : t(SUPPORTED_SOURCES_HINT_KEY);
   // A native drop registers before upload() flips `uploading`, so it needs its own flag.
   const registering = useRef(false);
   // Count enter/leave pairs: children fire dragleave on the parent.
@@ -71,12 +73,12 @@ export function useSourceDrop({
       if (names.length === 0) return;
       toast.info(
         names.length === 1
-          ? `Can't add ${names[0]}`
-          : `Can't add ${names.length} files`,
+          ? t("ragUi.uploads.cannotAddOne", { name: names[0] })
+          : t("ragUi.uploads.cannotAddFiles", { count: names.length }),
         { description: supportedHint },
       );
     },
-    [supportedHint],
+    [supportedHint, t],
   );
 
   const addNativePaths = useCallback(
@@ -99,22 +101,22 @@ export function useSourceDrop({
       if (failed > 0) {
         toast.error(
           failed === 1
-            ? "Couldn't add a dropped file"
-            : `Couldn't add ${failed} dropped files`,
+            ? t("ragUi.uploads.couldNotAddDroppedFile")
+            : t("ragUi.uploads.couldNotAddDroppedFiles", { count: failed }),
         );
       }
       if (items.length > 0) onItems(items);
     },
-    [onItems, partition, reportUnsupported],
+    [onItems, partition, reportUnsupported, t],
   );
 
   const refusal = useCallback(
     () =>
       disabledReason ??
       (registering.current
-        ? "Still adding the last drop. Try again in a moment."
+        ? t("ragUi.uploads.stillAddingDrop")
         : undefined),
-    [disabledReason],
+    [disabledReason, t],
   );
 
   const nativeDropTarget = useNativeDropTarget({
@@ -169,21 +171,20 @@ export function useSourceDrop({
           );
           if (!hadFolder) reportUnsupported(unsupported);
           if (hadFolder && supported.length === 0) {
-            toast.info("No supported files in that folder", {
+            toast.info(t("ragUi.uploads.noSupportedFiles"), {
               description: supportedHint,
             });
           }
           if (truncated > 0) {
-            toast.info(`Added the first ${MAX_FOLDER_FILES} files`, {
-              description:
-                "The rest were left out. Drop a smaller folder for them.",
+            toast.info(t("ragUi.uploads.addedFirstFiles", { count: MAX_FOLDER_FILES }), {
+              description: t("ragUi.uploads.restLeftOutDropSmaller"),
             });
           }
           if (supported.length > 0) {
             onItems(supported.map((file) => ({ kind: "file" as const, file })));
           }
         },
-        () => toast.error("Couldn't read the dropped folder"),
+        () => toast.error(t("ragUi.uploads.couldNotReadFolder")),
       );
     },
   };

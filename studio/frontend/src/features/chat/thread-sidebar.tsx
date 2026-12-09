@@ -79,6 +79,7 @@ import {
 } from "./utils/chat-history-storage";
 import { BulkExportItems } from "./components/bulk-export-items";
 import { ExportFormatItems } from "./components/export-format-items";
+import { useT } from "@/i18n";
 
 const EXPORT_FORMATS = [
   { label: "Training JSONL", fn: exportConversationRawJsonl },
@@ -109,6 +110,7 @@ export function ThreadSidebar({
   onNewCompare: () => void;
   showCompare: boolean;
 }) {
+  const t = useT();
   const { items } = useChatSidebarItems();
   const storeThreadId = useChatRuntimeStore((s) => s.activeThreadId);
   const activeId =
@@ -142,7 +144,7 @@ export function ThreadSidebar({
     try {
       await renameChatItem(renamingItem, renameDraft);
     } catch {
-      toast.error("Failed to rename chat.");
+      toast.error(t("chatSidebar.renameFailed"));
     } finally {
       setRenamingItem(null);
     }
@@ -159,7 +161,7 @@ export function ThreadSidebar({
       }
     } catch (error) {
       if (!isDownloadCancelled(error)) {
-        toast.error("Export failed.");
+        toast.error(t("chatSidebar.exportFailed"));
       }
     }
   }
@@ -179,7 +181,10 @@ export function ThreadSidebar({
   ) {
     try {
       const ids = await getBulkThreadIds(scope);
-      if (ids.length === 0) { toast.info("No conversations to export."); return; }
+      if (ids.length === 0) {
+        toast.info(t("chatSidebar.noConversationsToExport"));
+        return;
+      }
       const ts = new Date().toISOString().slice(0, 10);
       const basename = `${scope === "all" ? "all-chats" : "recents"}-${ts}`;
       if (merged) {
@@ -189,7 +194,7 @@ export function ThreadSidebar({
       }
     } catch (error) {
       if (!isDownloadCancelled(error)) {
-        toast.error("Export failed.");
+        toast.error(t("chatSidebar.exportFailed"));
       }
     }
   }
@@ -197,7 +202,7 @@ export function ThreadSidebar({
   return (
     <>
       <SidebarHeader className="px-4 py-3">
-        <span className="text-base font-semibold tracking-tight">Playground</span>
+        <span className="text-base font-semibold tracking-tight">{t("chatSidebar.playground")}</span>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup className="px-4 pt-1">
@@ -206,14 +211,14 @@ export function ThreadSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton onClick={onNewThread}>
                   <HugeiconsIcon icon={PencilEdit02Icon} />
-                  <span>New Chat</span>
+                  <span>{t("shell.navigation.newChat")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               {showCompare ? (
                 <SidebarMenuItem>
                   <SidebarMenuButton onClick={onNewCompare}>
                     <HugeiconsIcon icon={ColumnInsertIcon} />
-                    <span>Compare</span>
+                    <span>{t("shell.navigation.compare")}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ) : null}
@@ -222,13 +227,13 @@ export function ThreadSidebar({
         </SidebarGroup>
         <SidebarGroup className="flex-1 px-4">
           <div className="flex items-center justify-between px-2 py-1.5">
-            <span className="text-xs font-medium text-muted-foreground/80">Recents</span>
+            <span className="text-xs font-medium text-muted-foreground/80">{t("chatSidebar.recents")}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   className="flex items-center justify-center rounded-full p-0.5 text-muted-foreground hover:bg-accent focus:outline-none focus-visible:ring-0"
-                  title="Export options"
+                  title={t("chatSidebar.exportOptions")}
                 >
                   <HugeiconsIcon icon={MoreHorizontalIcon} className="size-3.5" />
                 </button>
@@ -237,7 +242,7 @@ export function ThreadSidebar({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <HugeiconsIcon icon={Download01Icon} className="mr-2 size-4" />
-                    Export Recents
+                    {t("chatSidebar.exportRecents")}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent avoidCollisions={false} className="w-52">
                     <BulkExportItems onExport={(fmt, merged) => void handleBulkExport("recents", fmt, merged)} />
@@ -246,7 +251,7 @@ export function ThreadSidebar({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <HugeiconsIcon icon={Download01Icon} className="mr-2 size-4" />
-                    Export Recents + Projects
+                    {t("chatSidebar.exportRecentsAndProjects")}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent avoidCollisions={false} className="w-52">
                     <BulkExportItems onExport={(fmt, merged) => void handleBulkExport("all", fmt, merged)} />
@@ -266,9 +271,9 @@ export function ThreadSidebar({
                     {item.isFork ? (
                       <span
                         className="mr-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-ui-10 font-semibold uppercase tracking-wide text-primary"
-                        title="Forked from another chat"
+                        title={t("chatSidebar.forkedFromAnotherChat")}
                       >
-                        fork
+                        {t("chatSidebar.forkBadge")}
                       </span>
                     ) : null}
                     <span>{item.title}</span>
@@ -277,18 +282,18 @@ export function ThreadSidebar({
                     <DropdownMenuTrigger asChild>
                       <SidebarMenuAction showOnHover className="focus:outline-none focus-visible:ring-0" onClick={(e) => e.stopPropagation()}>
                         <HugeiconsIcon icon={MoreHorizontalIcon} className="size-4" />
-                        <span className="sr-only">More options</span>
+                        <span className="sr-only">{t("chatSidebar.moreOptions")}</span>
                       </SidebarMenuAction>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent side="bottom" align="end" className="w-44">
                       <DropdownMenuItem onSelect={() => openRename(item)}>
                         <HugeiconsIcon icon={PencilEdit02Icon} className="mr-2 size-4" />
-                        Rename
+                        {t("common.rename")}
                       </DropdownMenuItem>
                       <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                           <HugeiconsIcon icon={Download01Icon} className="mr-2 size-4" />
-                          Export
+                          {t("common.export")}
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent avoidCollisions={false} className="w-52">
                           <ExportFormatItems
@@ -306,7 +311,7 @@ export function ThreadSidebar({
                         onSelect={() => void handleDelete(item)}
                       >
                         <HugeiconsIcon icon={TrashIcon} className="mr-2 size-4" />
-                        Delete
+                        {t("common.delete")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -315,7 +320,7 @@ export function ThreadSidebar({
             </SidebarMenu>
             {items.length === 0 && (
               <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                No threads yet
+                {t("chatSidebar.noThreadsYet")}
               </p>
             )}
           </SidebarGroupContent>
@@ -329,7 +334,7 @@ export function ThreadSidebar({
           className="flex items-center gap-2 rounded-full px-2 py-1.5 text-xs font-medium text-foreground bg-wash-10 transition-colors hover:bg-wash-20"
         >
           <HugeiconsIcon icon={BookOpen02Icon} className="size-4 shrink-0" strokeWidth={2} />
-          <span>Learn more in docs</span>
+          <span>{t("chatSidebar.learnMoreInDocs")}</span>
         </a>
         <a
           href="https://unsloth.ai/docs/new/changelog"
@@ -338,7 +343,7 @@ export function ThreadSidebar({
           className="flex items-center gap-2 rounded-full px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <HugeiconsIcon icon={NewReleasesIcon} className="size-4 shrink-0" strokeWidth={2} />
-          <span>What&apos;s new</span>
+          <span>{t("shell.helpMenu.whatsNew")}</span>
         </a>
       </SidebarFooter>
 
@@ -348,7 +353,7 @@ export function ThreadSidebar({
           onEscapeKeyDown={(e) => { if (e.isComposing || e.keyCode === 229) e.preventDefault(); }}
         >
           <DialogHeader>
-            <DialogTitle>Rename chat</DialogTitle>
+            <DialogTitle>{t("chatSidebar.renameChat")}</DialogTitle>
           </DialogHeader>
           <Input
             value={renameDraft}
@@ -361,12 +366,12 @@ export function ThreadSidebar({
             autoFocus
           />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRenamingItem(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setRenamingItem(null)}>{t("common.cancel")}</Button>
             <Button
               onClick={() => void commitRename()}
               disabled={!renameDraft.trim() || renameDraft.trim() === renamingItem?.title}
             >
-              Rename
+              {t("common.rename")}
             </Button>
           </DialogFooter>
         </DialogContent>

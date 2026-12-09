@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type NpuDownloadPhase,
@@ -45,6 +46,7 @@ export interface NpuCatalog {
 export function useNpuCatalog(
   source: NpuPickerSource | undefined,
 ): NpuCatalog | null {
+  const t = useT();
   const models = useNpuCatalogStore((state) => state.models);
   const listError = useNpuCatalogStore((state) => state.listError);
   const downloads = useNpuCatalogStore((state) => state.progress);
@@ -86,28 +88,31 @@ export function useNpuCatalog(
       onStatusChange(await enableNpu());
       await refreshNpuModels();
     } catch (error) {
-      toast.error("Could not enable the NPU", {
+      toast.error(t("hubCatalogUi.npu.enableFailed"), {
         description: error instanceof Error ? error.message : String(error),
       });
       await getNpuStatus().then(onStatusChange, () => undefined);
     } finally {
       setEnabling(false);
     }
-  }, [onStatusChange]);
+  }, [onStatusChange, t]);
 
   const memoryWindowGb = status?.memory_window_gb;
   const warnMemory = useCallback(
     (model: NpuModel) => {
       const warning = npuMemoryWarning(model, {
         memory_window_gb: memoryWindowGb,
-      });
+      }, t);
       if (warning) {
-        toast.warning(`${model.id} may not load on the NPU`, {
+        toast.warning(
+          t("hubCatalogUi.npu.memoryWarningTitle", { name: model.id }),
+          {
           description: warning,
-        });
+          },
+        );
       }
     },
-    [memoryWindowGb],
+    [memoryWindowGb, t],
   );
 
   const download = useCallback(

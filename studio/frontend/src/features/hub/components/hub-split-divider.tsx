@@ -23,6 +23,7 @@ import {
   keyboardSplitWidth,
   splitListMax,
 } from "../lib/split-width";
+import { useT } from "@/i18n";
 
 const SPLIT_LIST_WIDTH_STORAGE_KEY = "unsloth.hub.splitListWidth";
 const DRAG_SLOP = 4;
@@ -80,6 +81,7 @@ export function HubSplitDivider({
   width,
   onWidthChange,
 }: HubSplitDividerProps) {
+  const t = useT();
   const dragRef = useRef<{
     startX: number;
     startWidth: number;
@@ -206,11 +208,11 @@ export function HubSplitDivider({
         data-slot="hub-split-divider"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize model list"
+        aria-label={t("hubCatalogUi.splitDivider.ariaLabel")}
         aria-valuenow={Math.round(bounds.now)}
         aria-valuemin={SPLIT_LIST_MIN_PX}
         aria-valuemax={Math.round(bounds.max)}
-        title="Drag to resize, double-click to reset"
+        title={t("hubCatalogUi.splitDivider.title")}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}

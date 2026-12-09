@@ -409,6 +409,7 @@ import {
   mergeContextTruncation,
   promptWasShortened,
 } from "../utils/context-truncation";
+import { translate } from "@/i18n";
 import {
   createThinkTagTracker,
   deltaReasoningText,
@@ -7785,10 +7786,12 @@ export function createOpenAIStreamAdapter(
                 ) {
                   rollingContextNoticeThreads.add(resolvedThreadId);
                   droppedHistoryWarned = true;
-                  toast.warning(COMPACTION_NOTICE_LABEL[noticeKind], {
-                    description:
-                      `${COMPACTION_NOTICE_TEXT[noticeKind]} ` +
-                      "The full conversation is still visible and saved.",
+                  const notice = translate(COMPACTION_NOTICE_TEXT[noticeKind]);
+                  toast.warning(translate(COMPACTION_NOTICE_LABEL[noticeKind]), {
+                    description: translate(
+                      "assistantUi.compaction.noticeWithSaved",
+                      { notice },
+                    ),
                     duration: 8000,
                   });
                 }
@@ -9341,19 +9344,24 @@ export function createOpenAIStreamAdapter(
           )
         ) {
           if (compactionFailure) {
-            toast.warning("This chat was not compacted", {
-              description: `${COMPACTION_FAILURE_TEXT[compactionFailure]} Your message was sent with the full conversation. Try Compact again, or pick another compaction mode for this connection.`,
+            toast.warning(translate("assistantUi.compaction.notCompacted"), {
+              description: translate(
+                "assistantUi.compaction.failureDescription",
+                {
+                  reason: translate(COMPACTION_FAILURE_TEXT[compactionFailure]),
+                },
+              ),
               duration: 8000,
             });
           } else {
-            toast.info("This chat was not compacted", {
+            toast.info(translate("assistantUi.compaction.notCompacted"), {
               description: !isCloudForCompaction
-                ? "Compaction needs the conversation archive and the default checkpoint policy."
+                ? translate("assistantUi.compaction.needsArchive")
                 : externalProvider?.compactionMode === "rolling"
-                  ? "Drop oldest turns only drops turns once the chat is full. Pick Reset to latest turn or Summarize older turns for this connection to compact on demand."
+                  ? translate("assistantUi.compaction.dropOldestOnlyWhenFull")
                   : externalProvider?.compactionMode === "checkpoint"
-                    ? "Compaction needs the conversation archive and a model that can use Studio's tools."
-                    : "There was nothing before your latest message to summarize.",
+                    ? translate("assistantUi.compaction.checkpointNeedsTools")
+                    : translate("assistantUi.compaction.nothingToSummarize"),
             });
           }
         }

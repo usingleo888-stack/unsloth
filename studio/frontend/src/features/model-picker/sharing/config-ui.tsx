@@ -6,6 +6,7 @@ import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import { Share01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useT } from "@/i18n";
 import type { ModelPickTarget } from "../components/model-selector/types";
 import type { PerModelConfig } from "../model-config/per-model-config";
 import {
@@ -38,6 +39,7 @@ export function SharedRunConfigActions({
   className: string;
   onImport: (imported: RunConfigImport) => void;
 }) {
+  const t = useT();
   const [sharing, setSharing] = useState(false);
   const pending = useSyncExternalStore(
     runConfigInbox.subscribe,
@@ -62,8 +64,8 @@ export function SharedRunConfigActions({
         size="icon-sm"
         variant="outline"
         className={className}
-        aria-label="Share"
-        title="Share"
+        aria-label={t("runConfigSharing.shareButton")}
+        title={t("runConfigSharing.shareButton")}
         disabled={!ready || disabled}
         onClick={() => setSharing(true)}
       >
@@ -84,36 +86,45 @@ export function SharedRunConfigActions({
   );
 }
 
-function reviewTitle(changed: boolean, model?: string, ggufVariant?: string) {
+function reviewTitle(
+  t: ReturnType<typeof useT>,
+  changed: boolean,
+  model?: string,
+  ggufVariant?: string,
+) {
   if (changed) {
-    return "Settings changed by link";
+    return t("runConfigSharing.review.changed");
   }
   if (model) {
-    return "Model selected by link";
+    return t("runConfigSharing.review.modelSelected");
   }
   return ggufVariant
-    ? "GGUF variant selected by link"
-    : "Link settings already match this editor";
+    ? t("runConfigSharing.review.variantSelected")
+    : t("runConfigSharing.review.alreadyMatch");
 }
 
-function downloadNote(model?: string, ggufVariant?: string) {
+function downloadNote(t: ReturnType<typeof useT>, model?: string, ggufVariant?: string) {
   if (model) {
-    return "If the model isn’t on this device, loading downloads it from Hugging Face.";
+    return t("runConfigSharing.review.modelDownloadNote");
   }
   return ggufVariant
-    ? "If this variant isn’t on this device, loading downloads it."
+    ? t("runConfigSharing.review.variantDownloadNote")
     : null;
 }
 
-function savedSettingsNote(remember: boolean, hasSavedSettings: boolean) {
+function savedSettingsNote(
+  t: ReturnType<typeof useT>,
+  remember: boolean,
+  hasSavedSettings: boolean,
+) {
   if (remember) {
     return hasSavedSettings
-      ? "Loading replaces your saved settings for this model. Close without loading to keep them."
-      : "Loading saves these settings for this model.";
+      ? t("runConfigSharing.review.replacesSaved")
+      : t("runConfigSharing.review.savesSettings");
   }
   return hasSavedSettings
-    ? "Loading clears your saved settings for this model. Close without loading to keep them."
-    : "To keep these settings for next time, tick “Remember for this model”.";
+    ? t("runConfigSharing.review.clearsSaved")
+    : t("runConfigSharing.review.rememberForNextTime");
 }
 
 export function SharedRunConfigReview({
@@ -129,6 +140,7 @@ export function SharedRunConfigReview({
   remember?: boolean;
   hasSavedSettings?: boolean;
 }) {
+  const t = useT();
   if (!imported) {
     return null;
   }
@@ -142,13 +154,13 @@ export function SharedRunConfigReview({
     return null;
   }
   const selection = [model, ggufVariant].filter(Boolean).join(" · ");
-  const download = downloadNote(model, ggufVariant);
+  const download = downloadNote(t, model, ggufVariant);
   return (
     <details open={true} className="group mb-5 border-b border-border pb-5">
       <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden">
         <span className="flex min-h-8 min-w-0 items-center gap-2">
           <span className="min-w-0 truncate text-ui-13 font-medium leading-[1.25] tracking-nav text-foreground">
-            {reviewTitle(keys.length > 0, model, ggufVariant)}
+            {reviewTitle(t, keys.length > 0, model, ggufVariant)}
           </span>
           {keys.length > 0 && (
             <span className="shrink-0 rounded-md bg-[rgb(0_0_0_/_calc(0.04*var(--contrast-wash-gain,1)))] px-1.5 py-0.5 text-ui-10 font-medium tabular-nums text-muted-foreground dark:bg-muted">
@@ -176,16 +188,17 @@ export function SharedRunConfigReview({
                 className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-0.5"
               >
                 <dt className="text-ui-12 text-muted-foreground">
-                  {SHARED_CONFIG_FIELDS[key].label}
+                  {t(SHARED_CONFIG_FIELDS[key].label)}
                 </dt>
                 <dd className="min-w-0 whitespace-pre-wrap text-right text-ui-12 text-foreground [overflow-wrap:anywhere]">
-                  {formatSharedConfigValue(key, currentConfig)}
+                  {formatSharedConfigValue(key, currentConfig, t)}
                 </dd>
                 {JSON.stringify(config[key]) !==
                   JSON.stringify(currentConfig[key]) && (
                   <dd className="col-span-2 min-w-0 whitespace-pre-wrap text-ui-11 leading-relaxed text-muted-foreground/80 [overflow-wrap:anywhere]">
-                    Requested {formatSharedConfigValue(key, config)}, adjusted
-                    for this device or model.
+                    {t("runConfigSharing.requestedAdjusted", {
+                      value: formatSharedConfigValue(key, config, t),
+                    })}
                   </dd>
                 )}
               </div>
@@ -194,7 +207,7 @@ export function SharedRunConfigReview({
         )}
         <div className="space-y-1 text-pretty text-ui-12 leading-relaxed text-muted-foreground">
           {download && <p>{download}</p>}
-          <p>{savedSettingsNote(remember, hasSavedSettings)}</p>
+          <p>{savedSettingsNote(t, remember, hasSavedSettings)}</p>
         </div>
       </div>
     </details>

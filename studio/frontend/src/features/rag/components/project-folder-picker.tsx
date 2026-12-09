@@ -8,6 +8,7 @@ import {
   useNativePathLeasesSupported,
 } from "@/features/native-intents";
 import { isTauri } from "@/lib/api-base";
+import { useT } from "@/i18n";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -23,7 +24,7 @@ import {
   useState,
 } from "react";
 import { FOLDER_CARD_CLASS, FOLDER_ROW_CLASS } from "./linked-folders-manager";
-import { SOURCE_FOLDER_DESCRIPTION, sourceFolderUnavailableMessage } from "./source-folder-copy";
+import { sourceFolderDescription, sourceFolderUnavailableMessage } from "./source-folder-copy";
 import { EXPIRY_GRACE_MS } from "./staged-source";
 import {
   isFolderExpired,
@@ -42,6 +43,7 @@ export function ProjectFolderPicker({
   disabled?: boolean;
   onPendingChange?: (pending: boolean) => void;
 }) {
+  const t = useT();
   const leasesSupported = useNativePathLeasesSupported();
   const supported = isTauri && leasesSupported;
   const [picking, setPicking] = useState(false);
@@ -64,15 +66,17 @@ export function ProjectFolderPicker({
         onChange((current) => current.filter((f) => !expired.includes(f)));
         toast.info(
           expired.length === 1
-            ? "A picked folder expired"
-            : `${expired.length} picked folders expired`,
-          { description: "Add them again to link them." },
+            ? t("ragUi.sourceFolders.pickedFolderExpired")
+            : t("ragUi.sourceFolders.pickedFoldersExpired", {
+                count: expired.length,
+              }),
+          { description: t("ragUi.sourceFolders.addAgainToLink") },
         );
       },
       Math.max(0, soonest - EXPIRY_GRACE_MS - Date.now()),
     );
     return () => clearTimeout(timer);
-  }, [folders, onChange]);
+  }, [folders, onChange, t]);
 
   async function add() {
     if (!supported || picking || disabled) return;
@@ -83,7 +87,7 @@ export function ProjectFolderPicker({
       if (!selected || !mounted.current) return;
       onChange((current) => [...current, stageFolder(selected)]);
     } catch (error) {
-      toast.error("Could not add folder", {
+      toast.error(t("ragUi.sourceFolders.addFolderFailed"), {
         description: error instanceof Error ? error.message : String(error),
       });
     } finally {
@@ -96,7 +100,9 @@ export function ProjectFolderPicker({
 
   return (
     <div className="min-w-0 space-y-2.5">
-      <p className="text-ui-15 font-medium text-foreground">Source folders</p>
+      <p className="text-ui-15 font-medium text-foreground">
+        {t("chatWorkspace.sourceFolders")}
+      </p>
       <div className={FOLDER_CARD_CLASS}>
         {folders.map((folder) => (
           <div key={folder.token} className={FOLDER_ROW_CLASS}>
@@ -117,7 +123,9 @@ export function ProjectFolderPicker({
               variant="ghost"
               className="shrink-0 rounded-full"
               disabled={disabled}
-              aria-label={`Remove ${folder.displayName}`}
+              aria-label={t("ragUi.sourceFolders.removeFolder", {
+                name: folder.displayName,
+              })}
               onClick={() =>
                 onChange((current) =>
                   current.filter((f) => f.token !== folder.token),
@@ -132,10 +140,10 @@ export function ProjectFolderPicker({
           type="button"
           disabled={!supported || picking || disabled}
           onClick={() => void add()}
-          aria-label="Add folder"
+          aria-label={t("ragUi.sourceFolders.addFolder")}
           title={
             supported
-              ? "Choose a local folder"
+              ? t("ragUi.sourceFolders.chooseLocalFolder")
               : sourceFolderUnavailableMessage(isTauri)
           }
           className={cn(
@@ -152,12 +160,12 @@ export function ProjectFolderPicker({
               className="size-4 shrink-0 text-muted-foreground"
             />
           )}
-          <span>Add folder</span>
+          <span>{t("ragUi.sourceFolders.addFolder")}</span>
         </button>
       </div>
       <p className="px-1 text-ui-11 text-muted-foreground">
         {supported
-          ? SOURCE_FOLDER_DESCRIPTION
+          ? sourceFolderDescription()
           : sourceFolderUnavailableMessage(isTauri)}
       </p>
     </div>

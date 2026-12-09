@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { ArrowDown01Icon, PackageIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -28,12 +29,13 @@ import {
 } from "../lib/upgrade-dialog-actions";
 import { useTransformersUpgradeDialogStore } from "../stores/transformers-upgrade-dialog-store";
 
-function modelDisplayName(modelName: string | null): string {
-  if (!modelName) return "This model";
+function modelDisplayName(modelName: string | null, fallback: string): string {
+  if (!modelName) return fallback;
   return modelName.split("/").pop() || modelName;
 }
 
 export function TransformersUpgradeDialog() {
+  const t = useT();
   const open = useTransformersUpgradeDialogStore((s) => s.open);
   const modelName = useTransformersUpgradeDialogStore((s) => s.modelName);
   const upgrade = useTransformersUpgradeDialogStore((s) => s.upgrade);
@@ -51,7 +53,10 @@ export function TransformersUpgradeDialog() {
   const install = useTransformersUpgradeDialogStore((s) => s.install);
   const resolve = useTransformersUpgradeDialogStore((s) => s.resolve);
 
-  const displayName = modelDisplayName(modelName);
+  const displayName = modelDisplayName(
+    modelName,
+    t("transformersUpgradeDialog.thisModel"),
+  );
   const modelType = upgrade?.model_type ?? "unknown";
   const version = upgradeInstallVersion(upgrade);
   const { installable, fromMain, devOnly, customCode } = upgradeDialogActions({
@@ -79,34 +84,31 @@ export function TransformersUpgradeDialog() {
             </div>
             <div className="min-w-0 flex-1 space-y-3">
               <div className="space-y-1">
-                <AlertDialogTitle>New model architecture</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {t("transformersUpgradeDialog.title")}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
                   <span className="font-medium text-foreground">
                     {displayName}
                   </span>{" "}
-                  uses{" "}
+                  {t("transformersUpgradeDialog.uses")} {" "}
                   <span className="font-mono text-foreground">{modelType}</span>
                   {installable ? (
-                    <>
-                      , which needs transformers{" "}
-                      <span className="font-medium text-foreground">
-                        {version}
-                      </span>
-                      {fromMain ? " (development build)" : ""}. Updating takes
-                      about a minute.
-                    </>
+                    t("transformersUpgradeDialog.needsVersion", {
+                      version,
+                      developmentBuild: fromMain
+                        ? t("transformersUpgradeDialog.developmentBuild")
+                        : "",
+                    })
                   ) : installBlocked ? (
-                    <>, which needs a newer transformers release.</>
+                    t("transformersUpgradeDialog.needsNewerRelease")
                   ) : devOnly ? (
-                    <>
-                      , which only the transformers development build supports.
-                      Its version can't be checked right now; try again later.
-                    </>
+                    t("transformersUpgradeDialog.developmentOnly")
                   ) : (
-                    <>, which no transformers version supports yet.</>
+                    t("transformersUpgradeDialog.unsupported")
                   )}
                   {customCode && !installable
-                    ? " You can still load it with the model's own code."
+                    ? t("transformersUpgradeDialog.customCodeFallback")
                     : null}
                 </AlertDialogDescription>
               </div>
@@ -126,7 +128,7 @@ export function TransformersUpgradeDialog() {
               {installing ? (
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Spinner className="size-3.5" />
-                  Updating transformers to {version}...
+                  {t("transformersUpgradeDialog.installing", { version })}
                 </p>
               ) : null}
             </div>
@@ -134,7 +136,9 @@ export function TransformersUpgradeDialog() {
         </AlertDialogHeader>
 
         <AlertDialogFooter className="sm:flex-wrap">
-          <AlertDialogCancel disabled={installing}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={installing}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           {installable ? (
             <>
               {customCode ? (
@@ -142,7 +146,7 @@ export function TransformersUpgradeDialog() {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild={true}>
                     <Button variant="outline">
-                      Other
+                      {t("transformersUpgradeDialog.other")}
                       <HugeiconsIcon
                         icon={ArrowDown01Icon}
                         className="size-4"
@@ -151,7 +155,7 @@ export function TransformersUpgradeDialog() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-auto">
                     <DropdownMenuItem onSelect={() => resolve(true)}>
-                      Continue with custom code
+                      {t("transformersUpgradeDialog.continueWithCustomCode")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -168,18 +172,18 @@ export function TransformersUpgradeDialog() {
                 {installing ? (
                   <>
                     <Spinner className="size-4" />
-                    Updating...
+                    {t("transformersUpgradeDialog.updating")}
                   </>
                 ) : phase === "error" ? (
-                  "Retry update"
+                  t("transformersUpgradeDialog.retryUpdate")
                 ) : (
-                  `Update transformers to ${version}`
+                  t("transformersUpgradeDialog.updateTo", { version })
                 )}
               </AlertDialogAction>
             </>
           ) : customCode ? (
             <AlertDialogAction onClick={() => resolve(true)}>
-              Continue with custom code
+              {t("transformersUpgradeDialog.continueWithCustomCode")}
             </AlertDialogAction>
           ) : null}
         </AlertDialogFooter>

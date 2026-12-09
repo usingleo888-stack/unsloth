@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogPortalContainerContext } from "@/components/ui/dialog";
+import { useT } from "@/i18n";
 import { MODAL_SURFACE, useMergedRefs, useSurfaceRef } from "@/lib/surface-registry";
 import { cn } from "@/lib/utils";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
@@ -37,11 +38,12 @@ function SheetClose({
 }
 
 function SheetCloseButton({ className }: { className?: string }) {
+  const t = useT();
   return (
     <SheetPrimitive.Close data-slot="sheet-close" asChild={true}>
       <Button variant="ghost" className={className} size="icon-sm">
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-        <span className="sr-only">Close</span>
+        <span className="sr-only">{t("common.close")}</span>
       </Button>
     </SheetPrimitive.Close>
   );

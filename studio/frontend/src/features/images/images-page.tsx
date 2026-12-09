@@ -5609,7 +5609,8 @@ export function ImagesPage({
   const presetsCopy = familyPresetsCopy(loadedFamily, localize);
   const showOfficialPresets = sizeLimits.maxSide > MAX_OUTPUT_DEFAULT && officialPresets.length > 0;
   // "Picture" where the family's prompts name the inputs <Picture N> (MiniMax-H3-Image), else "Image".
-  const imageWord = inputImageWord(loadedFamily);
+  const usesPictureTokens = inputImageWord(loadedFamily) === "Picture";
+  const imageWord = localize(usesPictureTokens ? "imagesPage.pictureInputLabel" : "imagesPage.imageInputLabel");
   const unifiedEditActive = workflow === "edit" && unifiedEdit;
   const onLocalizedLayer = useCallback((dataUrl: string | null) => setLocalizedLayer(dataUrl), []);
   const onLocalizedColors = useCallback((names: string[]) => setLocalizedColors(names), []);
@@ -6574,7 +6575,7 @@ export function ImagesPage({
         onValueChange={(v) => setTextEncoderQuant(v as typeof textEncoderQuant)}
         options={withNvfp4Option(
           [
-            ["auto", "Default"],
+            ["auto", localize("common.default")],
             // Omitting the field no longer means dense, since a family default can pick a scheme.
             ["none", localize("imagesPage.denseBf16")],
             ["fp8", "FP8 (storage)"],
@@ -7283,7 +7284,7 @@ export function ImagesPage({
                   <Field
                     label={localize("imagesPage.source", { value1: imageWord })}
                     hint={
-                      imageWord === "Picture"
+                      usesPictureTokens
                         ? localize("imagesPage.theImageToEditDescribeThe2")
                         : localize("imagesPage.theImageToEditDescribeThe3")
                     }

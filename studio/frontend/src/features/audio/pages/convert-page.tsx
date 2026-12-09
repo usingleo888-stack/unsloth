@@ -76,7 +76,7 @@ function ConvertInputs({
           usesFirstSeconds={caps?.source_max_seconds ?? 300}
           maxRecordSeconds={caps?.source_max_seconds ?? 300}
           expiredMessage={t("audioPage.recordingExpired")}
-          recordHint="Speak or sing what to convert."
+          recordHint={t("audioPage.convertRecordHint")}
         />
       </div>
 

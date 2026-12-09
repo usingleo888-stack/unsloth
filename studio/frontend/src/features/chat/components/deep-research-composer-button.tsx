@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 import { ChevronDownStandardIcon } from "@/lib/chevron-icons";
 import {
   type Dispatch,
@@ -76,6 +77,7 @@ function DomainList({
   values: string[];
   onChange: (values: string[]) => void;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
 
@@ -83,11 +85,11 @@ function DomainList({
     if (!draft.trim()) return;
     const domain = normalizeDomain(draft);
     if (!domain) {
-      setError("Enter a domain without a port, such as arxiv.org.");
+      setError(t("deepResearchSettings.invalidDomain"));
       return;
     }
     if (values.length >= 100 && !values.includes(domain)) {
-      setError("You can add up to 100 domains to each list.");
+      setError(t("deepResearchSettings.maxDomains"));
       return;
     }
     if (!values.includes(domain)) onChange([...values, domain]);
@@ -128,7 +130,7 @@ function DomainList({
             <button
               type="button"
               className="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-[color-mix(in_oklab,var(--foreground)_calc(10%*var(--contrast-wash-gain,1)),transparent)] hover:text-foreground"
-              aria-label={`Remove ${domain}`}
+              aria-label={t("deepResearchSettings.removeDomain", { domain })}
               onClick={() =>
                 onChange(values.filter((value) => value !== domain))
               }
@@ -145,7 +147,7 @@ function DomainList({
           }}
           onBlur={addDraft}
           onKeyDown={handleKeyDown}
-          placeholder={values.length ? "Add another domain" : "example.com"}
+          placeholder={values.length ? t("deepResearchSettings.addAnotherDomain") : "example.com"}
           aria-label={label}
           aria-invalid={Boolean(error)}
           className="h-7 min-w-32 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground md:text-sm"
@@ -166,6 +168,7 @@ function McpSourceList({
   values: ResearchMcpSource[];
   onChange: Dispatch<SetStateAction<ResearchMcpSource[]>>;
 }) {
+  const t = useT();
   const [tools, setTools] = useState<ResearchMcpTool[] | null>(null);
 
   useEffect(() => {
@@ -190,17 +193,18 @@ function McpSourceList({
   return (
     <div className="space-y-2">
       <div>
-        <div className="text-sm font-medium">MCP search sources</div>
+        <div className="text-sm font-medium">{t("deepResearchSettings.mcpSearchSources")}</div>
         <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-          Every research search also sends its query to the tools turned on
-          here. Choose up to {MAX_RESEARCH_MCP_SOURCES}.
+          {t("deepResearchSettings.mcpSearchDescription", {
+            count: MAX_RESEARCH_MCP_SOURCES,
+          })}
         </p>
       </div>
       {tools === null ? (
-        <p className="text-xs text-muted-foreground">Loading MCP tools…</p>
+        <p className="text-xs text-muted-foreground">{t("deepResearchSettings.loadingMcpTools")}</p>
       ) : tools.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No enabled MCP server has a search tool that takes a single query.
+          {t("deepResearchSettings.noSearchTools")}
         </p>
       ) : (
         tools.map((tool) => (
@@ -237,7 +241,10 @@ function McpSourceList({
                       ),
                 )
               }
-              aria-label={`Search with ${tool.serverName} ${tool.tool}`}
+              aria-label={t("deepResearchSettings.searchWith", {
+                server: tool.serverName,
+                tool: tool.tool,
+              })}
             />
           </label>
         ))
@@ -250,20 +257,23 @@ function McpSourceList({
           <span className="min-w-0 break-words text-sm">
             {value.serverId} · {value.tool}
             <span className="block text-xs text-muted-foreground">
-              Currently unavailable. Selection kept until you remove it.
+              {t("deepResearchSettings.unavailableSelection")}
             </span>
           </span>
           <button
             type="button"
             className="text-sm text-muted-foreground hover:text-foreground"
-            aria-label={`Remove unavailable source ${value.serverId} ${value.tool}`}
+            aria-label={t("deepResearchSettings.removeUnavailableSource", {
+              server: value.serverId,
+              tool: value.tool,
+            })}
             onClick={() =>
               onChange(values.filter((item) =>
                 item.serverId !== value.serverId || item.tool !== value.tool,
               ))
             }
           >
-            Remove
+            {t("common.remove")}
           </button>
         </div>
       ))}
@@ -276,6 +286,7 @@ export function DeepResearchComposerButton({
 }: {
   onConfigure: () => void;
 }) {
+  const t = useT();
   const enabled = useChatRuntimeStore((state) => state.deepResearchEnabled);
   const setEnabled = useChatRuntimeStore(
     (state) => state.setDeepResearchEnabled,
@@ -288,14 +299,14 @@ export function DeepResearchComposerButton({
       type="button"
       onClick={onConfigure}
       className="composer-pill-btn"
-      data-pill-label="Deep research"
+      data-pill-label={t("chatMessages.deepResearch")}
       data-active="true"
-      aria-label="Configure Deep Research website access"
-      title="Configure website access"
+      aria-label={t("deepResearchSettings.configureWebsiteAccess")}
+      title={t("deepResearchSettings.configureWebsiteAccessTitle")}
     >
       <span
         role="button"
-        aria-label="Disable deep research"
+        aria-label={t("deepResearchSettings.disable")}
         tabIndex={-1}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
@@ -307,7 +318,7 @@ export function DeepResearchComposerButton({
         <HugeiconsIcon icon={Telescope02Icon} className="size-[calc(15px*var(--ui-space-scale,1))]" />
         <HugeiconsIcon icon={Cancel01Icon} className="composer-pill-x" />
       </span>
-      <span>Deep research</span>
+      <span>{t("chatMessages.deepResearch")}</span>
       <HugeiconsIcon
         icon={ChevronDownStandardIcon}
         strokeWidth={1.5}
@@ -385,17 +396,17 @@ function DeepResearchWebsiteAccessContent({
   );
   // preserve stored seconds when the rounded minutes field is untouched.
   const [timeoutEdited, setTimeoutEdited] = useState(false);
+  const t = useT();
 
   return (
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <div className="flex items-center gap-2">
           <HugeiconsIcon icon={Telescope02Icon} strokeWidth={1.75} className="size-5 text-primary" />
-          <DialogTitle>Deep research</DialogTitle>
+          <DialogTitle>{t("deepResearchSettings.title")}</DialogTitle>
         </div>
         <DialogDescription>
-          Control website access and model request time for the next Deep
-          Research run.
+          {t("deepResearchSettings.description")}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-6">
@@ -403,18 +414,18 @@ function DeepResearchWebsiteAccessContent({
           <div className="flex items-start justify-between gap-6">
             <div>
               {/* A run makes many model requests, so this bounds each one, not the run. */}
-              <div className="text-sm font-medium">Time per model request</div>
+              <div className="text-sm font-medium">{t("deepResearchSettings.timePerRequest")}</div>
               <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 {unlimited
-                  ? "No limit on a single model request. Slow models can continue while they keep producing output."
-                  : "Maximum time for each model request, so a run of many requests can take longer. Output stall safeguards stay active."}
+                  ? t("deepResearchSettings.unlimitedTimeDescription")
+                  : t("deepResearchSettings.limitedTimeDescription")}
               </p>
             </div>
             <label
               htmlFor="research-no-time-limit"
               className="mt-[var(--ui-title-cap-inset)] flex shrink-0 cursor-pointer items-center gap-2 text-sm text-muted-foreground"
             >
-              No limit
+              {t("deepResearchSettings.noLimit")}
               <Switch
                 id="research-no-time-limit"
                 checked={unlimited}
@@ -437,22 +448,22 @@ function DeepResearchWebsiteAccessContent({
                   setTimeoutEdited(true);
                   setTimeoutMinutes(event.target.value);
                 }}
-                aria-label="Deep Research time per model request in minutes"
+                aria-label={t("deepResearchSettings.timeInMinutes")}
                 className="w-24"
               />
-              <span className="text-sm text-muted-foreground">minutes</span>
+              <span className="text-sm text-muted-foreground">{t("deepResearchSettings.minutes")}</span>
             </div>
           )}
         </div>
         <DomainList
-          label="Allow only"
-          description="When set, research can access only these domains and their subdomains."
+          label={t("deepResearchSettings.allowOnly")}
+          description={t("deepResearchSettings.allowOnlyDescription")}
           values={draft.allowedDomains}
           onChange={(allowedDomains) => setDraft({ ...draft, allowedDomains })}
         />
         <DomainList
-          label="Always block"
-          description="These domains and their subdomains stay blocked. Blocking takes precedence."
+          label={t("deepResearchSettings.alwaysBlock")}
+          description={t("deepResearchSettings.alwaysBlockDescription")}
           values={draft.blockedDomains}
           onChange={(blockedDomains) => setDraft({ ...draft, blockedDomains })}
         />
@@ -460,7 +471,7 @@ function DeepResearchWebsiteAccessContent({
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           onClick={() => {
@@ -480,7 +491,7 @@ function DeepResearchWebsiteAccessContent({
             onClose();
           }}
         >
-          Save limits
+          {t("deepResearchSettings.saveLimits")}
         </Button>
       </DialogFooter>
     </DialogContent>

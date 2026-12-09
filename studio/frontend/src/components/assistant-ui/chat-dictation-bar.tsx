@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { Spinner } from "@/components/ui/spinner";
+import { useT } from "@/i18n";
 import {
   cancelActiveStudioDictation,
   subscribeDictationLevel,
@@ -42,6 +43,7 @@ export const ChatDictationBar: FC<{
   onSend?: () => void;
   sendDisabled?: boolean;
 }> = ({ onSend, sendDisabled }) => {
+  const t = useT();
   const aui = useAui();
   const isDictating = useAuiState((s) => s.composer.dictation != null);
   const [transcribing, setTranscribing] = useState<"stop" | "send" | null>(
@@ -201,7 +203,7 @@ export const ChatDictationBar: FC<{
     <fieldset
       // order-2 places the bar in the input's slot after the left "+" tools.
       className="unsloth-dictation-bar order-2 m-0 flex min-w-0 flex-1 items-center gap-0 border-0 p-0"
-      aria-label="Voice recording"
+      aria-label={t("assistantUi.dictation.voiceRecording")}
     >
       <div
         ref={rowRef}
@@ -235,10 +237,14 @@ export const ChatDictationBar: FC<{
         <TooltipIconButton
           type="button"
           tooltip={
-            transcribing !== null ? "Cancel transcription" : "Stop recording"
+            transcribing !== null
+              ? t("assistantUi.dictation.cancelTranscription")
+              : t("assistantUi.dictation.stopRecording")
           }
           aria-label={
-            transcribing !== null ? "Cancel transcription" : "Stop recording"
+            transcribing !== null
+              ? t("assistantUi.dictation.cancelTranscription")
+              : t("assistantUi.dictation.stopRecording")
           }
           variant="ghost"
           onClick={stop}
@@ -253,8 +259,12 @@ export const ChatDictationBar: FC<{
         </TooltipIconButton>
         <TooltipIconButton
           type="button"
-          tooltip={transcribing === "send" ? "Transcribing…" : "Send message"}
-          aria-label="Send message"
+          tooltip={
+            transcribing === "send"
+              ? t("assistantUi.dictation.transcribing")
+              : t("assistantUi.dictation.sendMessage")
+          }
+          aria-label={t("assistantUi.dictation.sendMessage")}
           variant="default"
           onClick={send}
           disabled={transcribing !== null || sendDisabled}

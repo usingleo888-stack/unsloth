@@ -114,7 +114,7 @@ function StemChips({ stems }: { stems: readonly string[] }) {
         {stems.length === 1 ? t("audioPage.outputSingular") : t("audioPage.outputPlural")}
       </span>
       <p className="text-ui-12 leading-normal text-muted-foreground">
-        {stems.map(stemLabel).join(" · ")}
+        {stems.map((stem) => stemLabel(stem, t)).join(" · ")}
       </p>
     </div>
   );
@@ -153,7 +153,7 @@ function SeparateInputs({
           allowSavedVoice={false}
           usesFirstSeconds={null}
           expiredMessage={SEPARATE_TRACK_EXPIRED_MESSAGE}
-          recordHint="Record up to 10 minutes."
+          recordHint={t("audioPage.separateRecordHint")}
           // A second under the cap: the timer fires late, and the server allows no overrun.
           maxRecordSeconds={SEPARATE_MAX_SECONDS - 1}
           handleRef={separate.sourceHandle}
@@ -245,6 +245,7 @@ export function SeparateFooter({
     generationPhase,
     separate.reloading,
     separate.pendingRun?.goal ?? separate.goal,
+    t,
   );
   const ready =
     props.ttsLoaded && props.blocker === null && props.busy === null;
@@ -273,18 +274,18 @@ export function SeparateFooter({
   );
 }
 
-function downloadGroup(group: SeparationGroup) {
+function downloadGroup(group: SeparationGroup, t: ReturnType<typeof useT>) {
   // Each stem is fetched when the zip reaches it, so a long song never holds every stem at once.
   const files = group.stems.map((clip) => ({
-    name: stemFileName(group.title, stemLabel(clip.role ?? "")),
+    name: stemFileName(group.title, stemLabel(clip.role ?? "", t)),
     blob: () => fetchAudioBlob(clip.url),
   }));
   return saveAudio(stemZipName(group.title), null, () => zipStems(files));
 }
 
 /** keyed by group so each mixer starts from its own clock. */
-function stemSendName(title: string, role: string | null | undefined): string {
-  return `${title.replace(/\.[a-z0-9]{2,4}$/i, "")} - ${stemLabel(role ?? "")}`;
+function stemSendName(title: string, role: string | null | undefined, t: ReturnType<typeof useT>): string {
+  return `${title.replace(/\.[a-z0-9]{2,4}$/i, "")} - ${stemLabel(role ?? "", t)}`;
 }
 
 function SelectedSeparation({
@@ -317,13 +318,13 @@ function SelectedSeparation({
       group.stems.map((clip) => ({
         clipId: clip.id,
         role: clip.role ?? clip.id,
-        label: stemLabel(clip.role ?? ""),
+        label: stemLabel(clip.role ?? "", t),
         src: sources.srcById[clip.id] ?? null,
         failed: sources.failedIds.includes(clip.id),
         durationS: clip.duration_s,
         peaks: sources.peaksById[clip.id] ?? null,
       })),
-    [group.stems, sources.srcById, sources.peaksById, sources.failedIds],
+    [group.stems, sources.srcById, sources.peaksById, sources.failedIds, t],
   );
   return (
     <>
@@ -341,16 +342,16 @@ function SelectedSeparation({
           const src = sources.srcById[clipId];
           if (!clip || !src) return;
           void saveAudio(
-            stemFileName(group.title, stemLabel(clip.role ?? "")),
+            stemFileName(group.title, stemLabel(clip.role ?? "", t)),
             src,
             () => fetchAudioBlob(clip.url),
           );
         }}
-        onDownloadAll={() => void downloadGroup(group)}
+        onDownloadAll={() => void downloadGroup(group, t)}
         onSend={(target, clipId) => {
           const clip = group.stems.find((item) => item.id === clipId);
           if (!clip) return;
-          onSendStem(target, clip, stemSendName(group.title, clip.role));
+          onSendStem(target, clip, stemSendName(group.title, clip.role, t));
         }}
       />
       {sources.failedIds.length > 0 ? (
@@ -442,7 +443,7 @@ export function SeparateOutput({
   useEffect(() => {
     if (fresh && selected) setFocusedGroup(selected.groupId);
   }, [fresh, selected]);
-  const announcement = lastResult ? separateAnnouncement(lastResult.stems) : "";
+  const announcement = lastResult ? separateAnnouncement(lastResult.stems, t) : "";
 
   const pinGroup = (group: SeparationGroup, pinned: boolean) => {
     for (const clip of group.stems) void handleTogglePin(clip.id, pinned);
@@ -495,10 +496,10 @@ export function SeparateOutput({
               <DropdownMenuItem
                 key={clip.id}
                 onSelect={() =>
-                  onSendStem(STEM_SAVE_VOICE_TARGET, clip, stemSendName(group.title, clip.role))
+                  onSendStem(STEM_SAVE_VOICE_TARGET, clip, stemSendName(group.title, clip.role, t))
                 }
               >
-                {stemLabel(clip.role ?? "")}
+                {stemLabel(clip.role ?? "", t)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuSubContent>
@@ -510,7 +511,7 @@ export function SeparateOutput({
       onTogglePin={() => pinGroup(group, !group.pinned)}
       onToggleArchive={() => void archiveGroup(group)}
       onDelete={() => void deleteGroup(group)}
-      onDownload={() => void downloadGroup(group)}
+      onDownload={() => void downloadGroup(group, t)}
       onAddToProject={async (projectId) => {
         let already = true;
         for (const clip of group.stems) {
@@ -557,8 +558,8 @@ export function SeparateOutput({
               </span>
               <span className="text-ui-12 text-muted-foreground">
                 {pendingRun.model
-                  ? t("audioPage.separateActionWithModel", { action: separateVerb(pendingRun.goal), model: audioModelLabel(pendingRun.model) })
-                  : t("audioPage.separateActionPending", { action: separateVerb(pendingRun.goal) })}{" "}
+                  ? t("audioPage.separateActionWithModel", { action: separateVerb(pendingRun.goal, t), model: audioModelLabel(pendingRun.model) })
+                  : t("audioPage.separateActionPending", { action: separateVerb(pendingRun.goal, t) })}{" "}
                 {t("audioPage.theResultAppearsHereWhenItIs")}
               </span>
             </span>
@@ -601,7 +602,7 @@ export function SeparateOutput({
         ) : (
           <ClipsCardEmpty
             icon={audioWorkflowTab("separate").icon}
-            title={separateEmptyTitle(separate.goal)}
+            title={separateEmptyTitle(separate.goal, t)}
             text={
               modelReady
                 ? t("audioPage.addARecordingAndPressGenerate")
@@ -660,7 +661,7 @@ export function SeparateOutput({
                         title={group.model}
                       >
                         {audioModelLabel(group.model)} ·{" "}
-                        {separationGroupSummary(group)}
+                        {separationGroupSummary(group, t)}
                       </span>
                     </span>
                     <span className={CLIP_ROW_DURATION}>

@@ -5,6 +5,7 @@
 
 import type { AudioConvertCaps } from "@/features/chat/types/api";
 import type { AudioOptionSpec } from "../audio-options";
+import type { Translator } from "../../../i18n/message-format.ts";
 import {
   type NativeAudioInstructionsKind,
   nativeAudioInstructionsKind,
@@ -174,12 +175,13 @@ export function collectToolRequest(
   core: CoreInputs,
   ctx: AudioModelContext,
   specs: AudioOptionSpec[] = [],
+  t?: Translator,
 ): { patch: AudioRunPatch; error: string | null } {
   const patch: AudioRunPatch = {};
   let error: string | null = null;
   for (const panel of panels) {
     const value = panelValue(panel, values, specs);
-    error ??= panel.validate?.(value, core, ctx) ?? null;
+    error ??= panel.validate?.(value, core, ctx, t) ?? null;
     const part = panel.toRequest(value, ctx);
     if (part.options) patch.options = { ...patch.options, ...part.options };
     if (part.inputs) patch.inputs = { ...patch.inputs, ...part.inputs };

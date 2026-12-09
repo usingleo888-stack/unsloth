@@ -2,29 +2,29 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import { MIN_RANGE_S } from "../components/waveform-range";
+import { translateEnglish, type TranslationKey, type Translator } from "../../../i18n/message-format.ts";
 import type {
   MusicEditAction,
   MusicEditDraft,
   MusicModeRule,
 } from "./music-types";
 
-export const MUSIC_EDIT_ACTION_LABEL: Record<MusicEditAction, string> = {
-  repaint: "Repaint",
-  extend: "Extend",
-  cover: "Cover",
-  continue: "Add parts",
-  inpaint: "Inpaint",
-  restyle: "Restyle",
+export const MUSIC_EDIT_ACTION_LABEL_KEYS: Record<MusicEditAction, TranslationKey> = {
+  repaint: "audioPage.musicEditAction.repaint",
+  extend: "audioPage.musicEditAction.extend",
+  cover: "audioPage.musicEditAction.cover",
+  continue: "audioPage.musicEditAction.addParts",
+  inpaint: "audioPage.musicEditAction.inpaint",
+  restyle: "audioPage.musicEditAction.restyle",
 };
 
-export const MUSIC_EDIT_ACTION_HINT: Record<MusicEditAction, string> = {
-  repaint:
-    "Regenerate the selected part, keep the rest. Drag past the end to make it longer.",
-  extend: "Add new music after the end.",
-  cover: "Same structure, new style.",
-  continue: "Adds new parts across the whole track.",
-  inpaint: "Regenerate the selected parts.",
-  restyle: "Re-render the whole clip in a new style.",
+export const MUSIC_EDIT_ACTION_HINT_KEYS: Record<MusicEditAction, TranslationKey> = {
+  repaint: "audioPage.musicEditActionHint.repaint",
+  extend: "audioPage.musicEditActionHint.extend",
+  cover: "audioPage.musicEditActionHint.cover",
+  continue: "audioPage.musicEditActionHint.addParts",
+  inpaint: "audioPage.musicEditActionHint.inpaint",
+  restyle: "audioPage.musicEditActionHint.restyle",
 };
 
 export const REPAINT_BEYOND_END_S = 30;
@@ -64,21 +64,24 @@ export function editActions(rule: MusicModeRule): MusicEditAction[] {
   return rule.actions ?? [];
 }
 
-export function formatEditLimit(seconds: number): string {
+export function formatEditLimit(seconds: number, t: Translator = translateEnglish): string {
   if (seconds >= 60 && seconds % 60 === 0) {
-    const minutes = seconds / 60;
-    return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+    const count = seconds / 60;
+    return count === 1
+      ? t("audioPage.musicEditLimit.minute")
+      : t("audioPage.musicEditLimit.minutes", { count });
   }
-  return `${Math.round(seconds)} s`;
+  return t("audioPage.musicEditLimit.seconds", { count: Math.round(seconds) });
 }
 
 export function editSourceTooLong(
   rule: MusicModeRule,
   sourceDurationS: number | null,
+  t: Translator = translateEnglish,
 ): string | null {
   if (rule.max_source_s === undefined || sourceDurationS === null) return null;
   return sourceDurationS > rule.max_source_s
-    ? `Edit clips up to ${formatEditLimit(rule.max_source_s)}. Trim it first.`
+    ? t("audioPage.musicEditError.sourceTooLong", { duration: formatEditLimit(rule.max_source_s, t) })
     : null;
 }
 
@@ -89,19 +92,20 @@ export function editRangeProblem(
   rule: MusicModeRule,
   draft: Pick<MusicEditDraft, "action" | "ranges">,
   sourceDurationS: number | null,
+  t: Translator = translateEnglish,
 ): string | null {
   const { action, ranges } = draft;
   if (!editUsesRanges(action)) return null;
   if (ranges.length === 0) {
     return action === "inpaint"
-      ? "Select the parts to change on the waveform."
-      : "Select the part to change on the waveform.";
+      ? t("audioPage.musicEditError.selectParts")
+      : t("audioPage.musicEditError.selectPart");
   }
   const max = editMaxRanges(rule, action);
   if (ranges.length > max) {
     return max === 1
-      ? "Select one part to change."
-      : `Select up to ${max} parts.`;
+      ? t("audioPage.musicEditError.selectOnePart")
+      : t("audioPage.musicEditError.selectUpToParts", { count: max });
   }
   for (const range of ranges) {
     if (
@@ -109,16 +113,16 @@ export function editRangeProblem(
       range.start_s < 0 ||
       range.end_s - range.start_s < MIN_RANGE_S - EPSILON
     ) {
-      return `Make each selected part at least ${MIN_RANGE_S} s long.`;
+      return t("audioPage.musicEditError.minimumPartLength", { seconds: MIN_RANGE_S });
     }
     if (sourceDurationS === null) continue;
     if (range.start_s >= sourceDurationS) {
-      return "A selected part starts after the clip ends. Move it inside the clip.";
+      return t("audioPage.musicEditError.partStartsAfterClip");
     }
     if (range.end_s > sourceDurationS + editBeyondEndS(action) + EPSILON) {
       return action === "repaint"
-        ? `A repaint can reach at most ${REPAINT_BEYOND_END_S} s past the end.`
-        : "A selected part runs past the end of the clip.";
+        ? t("audioPage.musicEditError.repaintPastEnd", { seconds: REPAINT_BEYOND_END_S })
+        : t("audioPage.musicEditError.partPastEnd");
     }
   }
   return null;
@@ -128,27 +132,28 @@ export function musicEditProblem(
   rule: MusicModeRule,
   draft: MusicEditDraft,
   sourceDurationS: number | null,
+  t: Translator = translateEnglish,
 ): string | null {
-  if (!draft.source) return "Pick a clip to edit.";
+  if (!draft.source) return t("audioPage.musicEditError.pickClip");
   const actions = editActions(rule);
-  if (actions.length === 0) return "This model cannot edit clips.";
+  if (actions.length === 0) return t("audioPage.musicEditError.modelCannotEdit");
   if (!(draft.action && actions.includes(draft.action))) {
-    return "Pick what to do with the clip.";
+    return t("audioPage.musicEditError.pickAction");
   }
-  const tooLong = editSourceTooLong(rule, sourceDurationS);
+  const tooLong = editSourceTooLong(rule, sourceDurationS, t);
   if (tooLong) return tooLong;
-  const rangeProblem = editRangeProblem(rule, draft, sourceDurationS);
+  const rangeProblem = editRangeProblem(rule, draft, sourceDurationS, t);
   if (rangeProblem) return rangeProblem;
   if (
     draft.action === "extend" &&
     !(draft.extendS >= EXTEND_MIN_S && draft.extendS <= EXTEND_MAX_S)
   ) {
-    return `Add between ${EXTEND_MIN_S} and ${EXTEND_MAX_S} seconds.`;
+    return t("audioPage.musicEditError.extendRange", { min: EXTEND_MIN_S, max: EXTEND_MAX_S });
   }
   if (!draft.prompt.trim()) {
     return editUsesStrength(draft.action)
-      ? "Describe the new style."
-      : "Describe what the new part should sound like.";
+      ? t("audioPage.musicEditError.describeNewStyle")
+      : t("audioPage.musicEditError.describeNewPart");
   }
   return null;
 }

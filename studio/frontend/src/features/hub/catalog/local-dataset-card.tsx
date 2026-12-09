@@ -2,6 +2,7 @@
 // Copyright 2026-present the Unsloth AI Inc. team. All rights reserved. See /studio/LICENSE.AGPL-3.0
 
 import type { LocalSource } from "../types";
+import { useT } from "@/i18n";
 import { DotTag } from "./dot-tag";
 import { PathInfoButton } from "./path-info-button";
 
@@ -16,12 +17,16 @@ export function LocalDatasetCard({
   source,
   path,
 }: LocalDatasetCardProps) {
+  const t = useT();
   return (
     <div className="hub-download-card">
       <div className="group/dl flex items-center">
         <div className="relative flex h-9 min-w-0 flex-1 items-center pl-3 pr-2">
           <span className="flex min-w-0 items-center gap-1.5 text-ui-12 text-muted-foreground">
-            <DotTag tone="success" label="On device" />
+            <DotTag
+              tone="success"
+              label={t("hubCatalogUi.status.onDevice")}
+            />
             {source !== "hf_cache" && (
               <span className="truncate text-muted-foreground/85">
                 {sourceLabel}

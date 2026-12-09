@@ -267,7 +267,7 @@ function RunStrip({
             className="rounded-full px-3"
             onClick={() => clip.id !== item.id && onOpenItem(clip.id)}
           >
-            {audioDetail(clip) ?? clip.name}
+            {audioDetail(clip, t) ?? clip.name}
           </Button>
         ))}
         <Button variant="outline" size="sm" className="ml-auto rounded-full px-3" onClick={onDownloadRun}>
@@ -636,7 +636,7 @@ export function LibraryPreview({
         item.threadId ? item.threadTitle : null,
         ...(item.audio
           ? [
-              audioDetail(item),
+              audioDetail(item, t),
               item.audio.durationS ? formatSeconds(item.audio.durationS) : null,
               item.audio.model ? audioModelLabel(item.audio.model) : null,
             ]

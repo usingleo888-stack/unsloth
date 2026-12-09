@@ -21,19 +21,22 @@ import {
   getExternalReasoningCapabilities,
   getPublishedExternalMaxOutputTokens,
 } from "@/features/chat/provider-capabilities";
+import { type TranslationKey, useT } from "@/i18n";
 import { type ReactNode, useSyncExternalStore } from "react";
 import { connectedModelMarks } from "./connected-model-meta";
 
-const MODALITY_LABELS: Record<string, string> = {
-  text: "Text",
-  image: "Images",
-  audio: "Audio",
-  video: "Video",
-  pdf: "PDF",
+const MODALITY_LABELS: Record<string, TranslationKey> = {
+  text: "chatPicker.connectedModelInfo.modalities.text",
+  image: "chatPicker.connectedModelInfo.modalities.images",
+  audio: "chatPicker.connectedModelInfo.modalities.audio",
+  video: "chatPicker.connectedModelInfo.modalities.video",
+  pdf: "chatPicker.connectedModelInfo.modalities.pdf",
 };
 
-function tokens(count: number): string {
-  return `${count.toLocaleString()} tokens`;
+function tokens(count: number, t: ReturnType<typeof useT>): string {
+  return t("chatPicker.connectedModelInfo.tokens", {
+    count: count.toLocaleString(),
+  });
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -75,6 +78,7 @@ export function ConnectedModelInfoDialog({
   isReasoningProvider?: boolean;
   reasoningConfig?: CustomReasoningConfig;
 }) {
+  const t = useT();
   // The catalogue can land after this renders.
   useSyncExternalStore(subscribeModelCatalog, modelCatalogVersion);
   const entry = resolveModelCatalogEntry(providerType, modelId);
@@ -102,14 +106,21 @@ export function ConnectedModelInfoDialog({
 
   const inputs = entry?.inputModalities?.length
     ? entry.inputModalities
-        .map((modality) => MODALITY_LABELS[modality] ?? modality)
+        .map((modality) => {
+          const key = MODALITY_LABELS[modality];
+          return key ? t(key) : modality;
+        })
         .join(" · ")
     : marks.vision
-      ? "Text · Images"
-      : "Text";
+      ? t("chatPicker.connectedModelInfo.modalities.textAndImages")
+      : t("chatPicker.connectedModelInfo.modalities.text");
   const generates = [
-    marks.capabilities.imageGen ? "Images" : null,
-    marks.capabilities.videoGen ? "Video" : null,
+    marks.capabilities.imageGen
+      ? t("chatPicker.connectedModelInfo.modalities.images")
+      : null,
+    marks.capabilities.videoGen
+      ? t("chatPicker.connectedModelInfo.modalities.video")
+      : null,
   ].filter(Boolean);
 
   return (
@@ -120,46 +131,58 @@ export function ConnectedModelInfoDialog({
         </DialogHeader>
 
         <div className="-mt-2 divide-y divide-border/50">
-          <Field label="Model ID">
+          <Field label={t("chatPicker.connectedModelInfo.modelId")}>
             {/* break-all, not break-words: an id has no spaces to break at. */}
             <span className="break-all font-mono">{modelId}</span>
           </Field>
-          <Field label="Connection">{providerName}</Field>
+          <Field label={t("chatPicker.connectedModelInfo.connection")}>
+            {providerName}
+          </Field>
           {baseUrl ? (
-            <Field label="Endpoint">
+            <Field label={t("chatPicker.connectedModelInfo.endpoint")}>
               <span className="break-all font-mono">{baseUrl}</span>
             </Field>
           ) : null}
-          <Field label="Accepts">{inputs}</Field>
+          <Field label={t("chatPicker.connectedModelInfo.accepts")}>
+            {inputs}
+          </Field>
           {generates.length > 0 ? (
-            <Field label="Generates">{generates.join(" · ")}</Field>
+            <Field label={t("chatPicker.connectedModelInfo.generates")}>
+              {generates.join(" · ")}
+            </Field>
           ) : null}
-          <Field label="Context window">
+          <Field label={t("chatPicker.connectedModelInfo.contextWindow")}>
             {entry?.contextLength ? (
               <span className="tabular-nums">
-                {tokens(entry.contextLength)}
+                {tokens(entry.contextLength, t)}
               </span>
             ) : (
-              <Unset>Not published</Unset>
+              <Unset>{t("chatPicker.connectedModelInfo.notPublished")}</Unset>
             )}
           </Field>
-          <Field label="Max output">
+          <Field label={t("chatPicker.connectedModelInfo.maxOutput")}>
             {publishedMaxOutput ? (
-              <span className="tabular-nums">{tokens(publishedMaxOutput)}</span>
+              <span className="tabular-nums">
+                {tokens(publishedMaxOutput, t)}
+              </span>
             ) : (
-              <Unset>Follows the connection</Unset>
+              <Unset>
+                {t("chatPicker.connectedModelInfo.followsConnection")}
+              </Unset>
             )}
           </Field>
-          <Field label="Reasoning">
+          <Field label={t("chatPicker.connectedModelInfo.reasoning")}>
             {reasoning.supportsReasoning ? (
               <>
                 {effortLevels.length > 0
                   ? effortLevels.join(" · ")
-                  : "Supported"}
-                {reasoning.reasoningAlwaysOn ? " (always on)" : null}
+                  : t("chatPicker.connectedModelInfo.supported")}
+                {reasoning.reasoningAlwaysOn
+                  ? t("chatPicker.connectedModelInfo.alwaysOn")
+                  : null}
               </>
             ) : (
-              <Unset>No</Unset>
+              <Unset>{t("chatPicker.connectedModelInfo.no")}</Unset>
             )}
           </Field>
         </div>

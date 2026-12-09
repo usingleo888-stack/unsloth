@@ -3,6 +3,7 @@
 
 import { Cancel01Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { useT } from "@/i18n";
 
 /** Suppresses its own mousedown so clicks do not blur the input and close the panel. */
 export function RecentSearches({
@@ -18,6 +19,7 @@ export function RecentSearches({
   onClear: () => void;
   top?: number;
 }) {
+  const t = useT();
   if (searches.length === 0) {
     return null;
   }
@@ -25,19 +27,19 @@ export function RecentSearches({
     <div
       className="hub-recent-panel menu-soft-surface dropdown-surface absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-lg p-1"
       style={top === undefined ? undefined : { top }}
-      aria-label="Recent searches"
+      aria-label={t("hubCatalogUi.recentSearches.ariaLabel")}
       onMouseDown={(event) => event.preventDefault()}
     >
       <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-1">
         <span className="text-ui-11 font-semibold uppercase tracking-[0.04em] text-muted-foreground/70">
-          Recent searches
+          {t("hubCatalogUi.recentSearches.title")}
         </span>
         <button
           type="button"
           onClick={onClear}
           className="hub-recent-clear rounded-full px-2 py-0.5 text-ui-11p5 font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Clear all
+          {t("hubCatalogUi.recentSearches.clearAll")}
         </button>
       </div>
       <ul className="flex flex-col">
@@ -60,7 +62,9 @@ export function RecentSearches({
               </button>
               <button
                 type="button"
-                aria-label={`Remove “${query}” from recent searches`}
+                aria-label={t("hubCatalogUi.recentSearches.remove", {
+                  query,
+                })}
                 onClick={() => onRemove(query)}
                 className="hub-recent-remove ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,color,background-color] hover:text-foreground focus-visible:opacity-100 group-hover/recent:opacity-100"
               >

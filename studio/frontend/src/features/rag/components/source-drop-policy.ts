@@ -13,8 +13,7 @@ export const RAG_SOURCE_UPLOAD_ACCEPT = [
   ]),
 ].join(",");
 
-export const SUPPORTED_SOURCES_HINT =
-  "Supported: documents, spreadsheets, slides, e-books, email, text and code files.";
+export const SUPPORTED_SOURCES_HINT_KEY = "ragUi.uploads.supportedFiles" as const;
 
 export const RAG_MEDIA_SOURCE_EXTENSIONS = [
   ".png",
@@ -33,8 +32,8 @@ export const RAG_LIBRARY_UPLOAD_ACCEPT = [
   ...RAG_MEDIA_SOURCE_EXTENSIONS,
 ].join(",");
 
-export const SUPPORTED_LIBRARY_SOURCES_HINT =
-  "Supported: documents, spreadsheets, slides, e-books, email, text and code files, images and videos.";
+export const SUPPORTED_LIBRARY_SOURCES_HINT_KEY =
+  "ragUi.uploads.supportedLibraryFiles" as const;
 
 function hasAcceptedExt(name: string, accepted: Set<string>): boolean {
   const dot = name.lastIndexOf(".");

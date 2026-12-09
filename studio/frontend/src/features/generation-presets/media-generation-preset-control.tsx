@@ -20,6 +20,7 @@ import { Fragment, useState } from "react";
 import { DEFAULT_PRESET_NAME } from "./preset-policy";
 import type { MediaGenerationKind } from "./types";
 import { Tick02Icon } from "@/lib/tick-icon";
+import { useT } from "@/i18n";
 
 interface MediaGenerationPresetControlProps {
   kind: MediaGenerationKind;
@@ -46,8 +47,17 @@ export function MediaGenerationPresetControl({
   onImportFromImage,
   onPasteParameters,
 }: MediaGenerationPresetControlProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
-  const purpose = kind === "training" ? "image training" : `${kind} generation`;
+  const purpose = t(
+    kind === "training"
+      ? "mediaGenerationPresets.imageTraining"
+      : kind === "image"
+        ? "mediaGenerationPresets.imageGeneration"
+        : "mediaGenerationPresets.videoGeneration",
+  );
+  const presetName = (value: string) =>
+    value === DEFAULT_PRESET_NAME ? t("common.default") : value;
   const [draftName, setDraftName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const name = draftName ?? activePreset;
@@ -64,15 +74,15 @@ export function MediaGenerationPresetControl({
       hasUnsavedChanges ||
       !matching ||
       trimmed === DEFAULT_PRESET_NAME);
-  let saveLabel = "Saved";
+  let saveLabel = t("mediaGenerationPresets.saved");
   if (trimmed === DEFAULT_PRESET_NAME) {
-    saveLabel = "Save copy";
+    saveLabel = t("mediaGenerationPresets.saveCopy");
   } else if (!matching) {
-    saveLabel = "Save";
+    saveLabel = t("common.save");
   } else if (matching.name !== activePreset) {
-    saveLabel = "Overwrite";
+    saveLabel = t("mediaGenerationPresets.overwrite");
   } else if (hasUnsavedChanges) {
-    saveLabel = "Update";
+    saveLabel = t("mediaGenerationPresets.update");
   }
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -110,7 +120,7 @@ export function MediaGenerationPresetControl({
           variant="outline"
           size="sm"
           disabled={!ready || saving}
-          aria-label={`Manage ${purpose} presets`}
+          aria-label={t("mediaGenerationPresets.managePresets", { purpose })}
           className={cn(
             "relative size-8 shrink-0 gap-1.5 rounded-full border-border/60 bg-background/70 p-0 text-xs font-medium shadow-none backdrop-blur-sm hover:bg-muted/70 sm:h-8 sm:w-auto sm:max-w-40 sm:px-2.5",
             open && "border-border bg-muted/70",
@@ -119,12 +129,12 @@ export function MediaGenerationPresetControl({
         >
           <HugeiconsIcon icon={BookmarkIcon} strokeWidth={1.75} className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="hidden min-w-0 truncate sm:block">
-            {activePreset}
+            {presetName(activePreset)}
           </span>
           {hasUnsavedChanges ? (
             <span
               className="absolute right-1 top-1 size-1.5 shrink-0 rounded-full bg-amber-500 ring-2 ring-background sm:static sm:ring-0"
-              aria-label="Modified"
+              aria-label={t("mediaGenerationPresets.modified")}
             />
           ) : null}
           <HugeiconsIcon
@@ -146,11 +156,13 @@ export function MediaGenerationPresetControl({
         <div className="shrink-0 border-b border-border/60 px-4 py-3.5">
           <div className="flex items-center justify-between gap-3">
             <p className="font-heading text-sm font-medium">
-              {kind === "training" ? "Training presets" : "Generation presets"}
+              {kind === "training"
+                ? t("mediaGenerationPresets.trainingPresets")
+                : t("mediaGenerationPresets.generationPresets")}
             </p>
             {hasUnsavedChanges ? (
               <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-ui-10 font-medium text-amber-700 dark:text-amber-300">
-                Modified
+                {t("mediaGenerationPresets.modified")}
               </span>
             ) : null}
           </div>
@@ -177,10 +189,12 @@ export function MediaGenerationPresetControl({
                     isActive && "bg-muted font-medium",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate">{preset.name}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {presetName(preset.name)}
+                  </span>
                   {preset.name === DEFAULT_PRESET_NAME ? (
                     <span className="text-ui-10 font-normal text-muted-foreground">
-                      Built-in
+                      {t("mediaGenerationPresets.builtIn")}
                     </span>
                   ) : null}
                   {isActive ? (
@@ -198,7 +212,7 @@ export function MediaGenerationPresetControl({
             htmlFor={`${kind}-generation-preset-name`}
             className="mb-2 block px-1 text-xs font-medium"
           >
-            Save current settings
+            {t("mediaGenerationPresets.saveCurrentSettings")}
           </label>
           <div className="flex gap-2">
             <Input
@@ -212,7 +226,7 @@ export function MediaGenerationPresetControl({
                   save().catch(() => undefined);
                 }
               }}
-              placeholder="Preset name"
+              placeholder={t("mediaGenerationPresets.presetName")}
               maxLength={80}
               autoComplete="off"
               className="h-9 min-w-0 rounded-full bg-background"
@@ -238,7 +252,7 @@ export function MediaGenerationPresetControl({
               className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-full text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <HugeiconsIcon icon={Upload01Icon} strokeWidth={1.75} className="size-3.5" />
-              Load settings from an image
+              {t("mediaGenerationPresets.loadSettingsFromImage")}
             </button>
           ) : null}
           {onPasteParameters ? (
@@ -252,7 +266,7 @@ export function MediaGenerationPresetControl({
               className="mt-1 flex h-8 w-full items-center justify-center gap-1.5 rounded-full text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <HugeiconsIcon icon={ClipboardPasteIcon} strokeWidth={1.75} className="size-3.5" />
-              Paste generation parameters
+              {t("mediaGenerationPresets.pasteGenerationParameters")}
             </button>
           ) : null}
           {activeIsCustom ? (
@@ -263,7 +277,7 @@ export function MediaGenerationPresetControl({
               className="mt-3 flex h-8 w-full items-center justify-center gap-1.5 rounded-full text-xs text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <HugeiconsIcon icon={TrashIcon} strokeWidth={1.75} className="size-3.5" />
-              Delete preset
+              {t("mediaGenerationPresets.deletePreset")}
             </button>
           ) : null}
         </div>

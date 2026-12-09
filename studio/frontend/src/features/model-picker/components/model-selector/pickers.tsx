@@ -156,7 +156,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Folder02Icon } from "@/lib/folder-icons";
 import { Copy01Icon } from "@/lib/copy-icon";
-import { useT } from "@/i18n";
+import { type TranslationKey, useT } from "@/i18n";
 import { AiSpeechIcon, Settings01Icon } from "@/lib/hugeicons-derived";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { SortIcon } from "@/lib/sort-icon";
@@ -580,11 +580,16 @@ function npuFooterHint(
   catalog: NpuCatalog,
   searching: boolean,
   matches: number,
+  t: ReturnType<typeof useT>,
 ): string {
-  if (!catalog.ready) return "Set up the AMD NPU";
-  if (searching) return matches === 1 ? "1 match" : `${matches} matches`;
+  if (!catalog.ready) return t("chatPicker.setUpAmdNpu");
+  if (searching) {
+    return t(matches === 1 ? "chatPicker.npuOneMatch" : "chatPicker.npuManyMatches", {
+      count: matches,
+    });
+  }
   const count = catalog.models?.length;
-  return count ? `${count} available` : "";
+  return count ? t("chatPicker.npuAvailable", { count }) : "";
 }
 
 export function ListLabel({
@@ -602,6 +607,7 @@ export function ListLabel({
   onToggle?: () => void;
   divider?: boolean;
 }) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -634,7 +640,7 @@ export function ListLabel({
             <button
               type="button"
               onClick={onToggle}
-              aria-label={collapsed ? "Expand section" : "Collapse section"}
+              aria-label={collapsed ? t("chatPicker.expand") : t("chatPicker.collapse")}
               className="-mr-0.5 shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground max-md:-my-1.5 max-md:p-2.5"
             >
               {collapsed ? (
@@ -656,13 +662,13 @@ const compactBytes = (bytes: number) => formatBytes(bytes, "");
 // Most distinguishing first, since only the first MAX_CAPABILITY_BADGES are drawn.
 const CAPABILITY_BADGES: {
   key: keyof ModelCapabilities;
-  title: string;
+  titleKey: TranslationKey;
   tone: string;
   Glyph: (props: { className: string }) => ReactNode;
 }[] = [
   {
     key: "videoGen",
-    title: "Generates video",
+    titleKey: "chatPicker.generatesVideo",
     tone: "text-[oklch(0.5_0.1_55)] dark:text-[oklch(0.78_0.09_60)]",
     Glyph: (props) => (
       <HugeiconsIcon icon={FlimSlateIcon} strokeWidth={1.8} {...props} />
@@ -670,7 +676,7 @@ const CAPABILITY_BADGES: {
   },
   {
     key: "imageGen",
-    title: "Generates images",
+    titleKey: "chatPicker.generatesImages",
     tone: "text-pink-700 dark:text-pink-300",
     Glyph: (props) => (
       <HugeiconsIcon icon={ImageIcon} strokeWidth={1.8} {...props} />
@@ -679,7 +685,7 @@ const CAPABILITY_BADGES: {
   {
     key: "audio",
     // Direction-neutral: `audio` covers ASR as well as synthesis.
-    title: "Audio",
+    titleKey: "chatPicker.audioCapability",
     tone: "text-[oklch(0.5_0.08_190)] dark:text-[oklch(0.78_0.08_190)]",
     Glyph: (props) => (
       <HugeiconsIcon icon={AiSpeechIcon} strokeWidth={1.8} {...props} />
@@ -741,39 +747,44 @@ function visibleCapabilityBadges(
 }
 
 function CapabilityIcons({ caps }: { caps: ModelCapabilities }) {
+  const t = useT();
   const scope = useContext(CapabilityScope);
   return (
     <>
-      {visibleCapabilityBadges(caps, scope).map(({ key, title, tone, Glyph }) => (
-        <span
-          key={key}
-          title={title}
-          aria-label={title}
-          className={cn(
-            "flex h-[calc(18px*var(--ui-space-scale,1))] shrink-0 items-center justify-center rounded-md border border-border px-1.5",
-            tone,
-          )}
-        >
-          <Glyph className="size-3" />
-        </span>
-      ))}
+      {visibleCapabilityBadges(caps, scope).map(({ key, titleKey, tone, Glyph }) => {
+        const title = t(titleKey);
+        return (
+          <span
+            key={key}
+            title={title}
+            aria-label={title}
+            className={cn(
+              "flex h-[calc(18px*var(--ui-space-scale,1))] shrink-0 items-center justify-center rounded-md border border-border px-1.5",
+              tone,
+            )}
+          >
+            <Glyph className="size-3" />
+          </span>
+        );
+      })}
     </>
   );
 }
 
 function VisionBadge() {
+  const t = useT();
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild={true}>
         <span
-          aria-label="Vision"
+          aria-label={t("chatPicker.vision")}
           className="flex h-[calc(18px*var(--ui-space-scale,1))] shrink-0 items-center justify-center rounded-md border border-border px-1.5 text-indigo-700 dark:text-indigo-300"
         >
           <HugeiconsIcon icon={ViewIcon} className="size-3" strokeWidth={1.8} />
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="tooltip-compact">
-        This model can process image inputs
+        {t("chatPicker.modelProcessesImageInputs")}
       </TooltipContent>
     </Tooltip>
   );
@@ -820,11 +831,12 @@ function FormatTag({ tone, label }: { tone: FormatTone; label: string }) {
 
 /** "Already on disk" for Hub rows, whose download arrow would read as "click to fetch". */
 function DownloadedBadge() {
+  const t = useT();
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild={true}>
         <span
-          aria-label="On device"
+          aria-label={t("chatPicker.onDevice")}
           className="flex h-[calc(18px*var(--ui-space-scale,1))] w-[calc(14px*var(--ui-space-scale,1))] shrink-0 items-center justify-center"
         >
           <span
@@ -834,7 +846,7 @@ function DownloadedBadge() {
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" className="tooltip-compact">
-        On device
+        {t("chatPicker.onDevice")}
       </TooltipContent>
     </Tooltip>
   );
@@ -842,11 +854,12 @@ function DownloadedBadge() {
 
 /** Incomplete download: the row selects with isDownloaded: false so a click opens the download. */
 function PartialBadge({ resumable }: { resumable?: boolean }) {
+  const t = useT();
   return (
     <Tooltip delayDuration={0}>
       <TooltipTrigger asChild={true}>
         <span
-          aria-label="Partial download"
+          aria-label={t("chatPicker.partial")}
           className="flex h-[calc(18px*var(--ui-space-scale,1))] w-[calc(14px*var(--ui-space-scale,1))] shrink-0 items-center justify-center"
         >
           <span
@@ -857,8 +870,8 @@ function PartialBadge({ resumable }: { resumable?: boolean }) {
       </TooltipTrigger>
       <TooltipContent side="top" className="tooltip-compact">
         {resumable
-          ? "Partial download. Select to resume it, or delete it."
-          : "Partial download. Select to continue it, or delete it."}
+          ? t("chatPicker.partialDownloadResume")
+          : t("chatPicker.partialDownloadContinue")}
       </TooltipContent>
     </Tooltip>
   );
@@ -1041,12 +1054,15 @@ export function GgufDownloadFootprintExplanation({
   checkpointBytes: number;
   companionBytes: number;
 }) {
+  const t = useT();
   return (
     <>
-      <span className="font-medium">Full required size</span>
+      <span className="font-medium">{t("chatPicker.fullRequiredSize")}</span>
       <span className="ml-1 text-muted-foreground">
-        {formatFootprintBytes(checkpointBytes)} model +{" "}
-        {formatFootprintBytes(companionBytes)} required assets
+        {t("chatPicker.modelAndRequiredAssets", {
+          model: formatFootprintBytes(checkpointBytes),
+          assets: formatFootprintBytes(companionBytes),
+        })}
       </span>
     </>
   );
@@ -1173,6 +1189,9 @@ function ConnectedGroupHeading({
   onConfigure?: () => void;
   configureLabel?: string;
 }) {
+  const t = useT();
+  const resolvedConfigureLabel =
+    configureLabel ?? t("chatPicker.connectionSettings");
   return (
     // Matches ListLabel's pt-3 and gap-1.5 so headings align across tabs.
     <div className="group/heading flex items-center justify-between gap-1 px-2.5 pb-1 pt-3">
@@ -1187,7 +1206,7 @@ function ConnectedGroupHeading({
               <button
                 type="button"
                 onClick={onConfigure}
-                aria-label={configureLabel ?? "Connection settings"}
+                aria-label={resolvedConfigureLabel}
                 className={cn(
                   HEADING_ACTION_CLASS,
                   "opacity-0 group-hover/heading:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
@@ -1201,14 +1220,14 @@ function ConnectedGroupHeading({
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="tooltip-compact">
-              {configureLabel ?? "Connection settings"}
+              {resolvedConfigureLabel}
             </TooltipContent>
           </Tooltip>
         ) : null}
         <button
           type="button"
           onClick={onToggle}
-          aria-label={collapsed ? "Expand section" : "Collapse section"}
+          aria-label={collapsed ? t("chatPicker.expand") : t("chatPicker.collapse")}
           className={HEADING_ACTION_CLASS}
         >
           {collapsed ? (
@@ -1284,6 +1303,7 @@ export function ModelRow({
   memory?: ModelMemorySource;
   className?: string;
 }) {
+  const t = useT();
   const exceeds = isOverBudget(vramStatus);
   // With no GPU every load runs from RAM: `ram` keeps its warning but is not an overage to dim.
   const dimmed = exceeds && !(vramStatus === "ram" && !(gpuGb && gpuGb > 0));
@@ -1294,13 +1314,21 @@ export function ModelRow({
       ? exceeds
         // "memory", not "VRAM": a `partial` GGUF splits across VRAM and RAM.
         ? vramBudget
-          ? curatedBudgetText(vramEst, gpuGb, vramBudget)
-          : `Needs ~${formatGiB(vramEst)} memory (GPU: ${formatGiB(gpuGb)})`
+          ? curatedBudgetText(vramEst, gpuGb, vramBudget, t)
+          : t("chatPicker.memoryNeedsGpu", {
+              memory: formatGiB(vramEst),
+              gpu: formatGiB(gpuGb),
+            })
         : vramStatus === "offload"
-          ? `~${formatGiB(vramEst)} memory. Might be slower with RAM offloading.`
+          ? t("chatPicker.memoryOffloadMayBeSlower", {
+              memory: formatGiB(vramEst),
+            })
           : vramStatus === "tight" || vramStatus === "marginal"
-            ? `~${formatGiB(vramEst)} VRAM (tight fit on ${formatGiB(gpuGb)})`
-            : `~${formatGiB(vramEst)} VRAM`
+            ? t("chatPicker.tightVramFit", {
+                memory: formatGiB(vramEst),
+                gpu: formatGiB(gpuGb),
+              })
+            : t("chatPicker.vramEstimate", { memory: formatGiB(vramEst) })
       : null;
 
   const { owner, name } = splitRepoLabel(label);
@@ -1479,7 +1507,7 @@ export function ModelRow({
           {aligned && loaded && (
             <DotTag
               tone="success"
-              label="Loaded"
+              label={t("chatPicker.loaded")}
               className="ml-2 h-[calc(18px*var(--ui-space-scale,1))] shrink-0 gap-1 self-center rounded-md px-1.5"
               dotClassName="size-[calc(5px*var(--ui-space-scale,1))]"
             />
@@ -1535,7 +1563,7 @@ export function ModelRow({
               {loaded && (
                 <DotTag
                   tone="success"
-                  label="Loaded"
+                  label={t("chatPicker.loaded")}
                   className="h-[calc(18px*var(--ui-space-scale,1))] gap-1 rounded-md px-1.5"
                   dotClassName="size-[calc(5px*var(--ui-space-scale,1))]"
                 />
@@ -1707,12 +1735,13 @@ function ejectMenuItemsFor(
   actions: DeviceRowActionsBox,
   modelId: string,
   ejectable: boolean,
+  t: ReturnType<typeof useT>,
 ) {
   return ejectable
     ? [
         {
           key: "eject",
-          label: "Eject",
+          label: t("chatPicker.eject"),
           icon: (
             <HugeiconsIcon
               icon={RemoveCircleIcon}
@@ -1804,6 +1833,7 @@ const DownloadedModelDeviceRow = memo(function DownloadedModelDeviceRow({
   pinned: boolean;
   ejectable: boolean;
 }) {
+  const t = useT();
   // A partial pick must not claim downloaded, or the load fails on missing shards.
   const isPartial = c.partial === true;
   const gearMeta: ModelSelectorChangeMeta = {
@@ -1859,27 +1889,25 @@ const DownloadedModelDeviceRow = memo(function DownloadedModelDeviceRow({
       </div>
       <span className={isPartial ? ROW_ACTIONS_PINNED_CLASS : ROW_ACTIONS_CLASS}>
         <ModelRowMenu
-          ariaLabel={`More options for ${c.repo_id}`}
+          ariaLabel={t("chatPicker.moreOptionsFor", { name: c.repo_id })}
           cachePath={{ repoId: c.repo_id, path: c.cache_path }}
-          items={ejectMenuItemsFor(actions, c.repo_id, ejectable)}
+          items={ejectMenuItemsFor(actions, c.repo_id, ejectable, t)}
           runSettings={configTarget}
           pin={{
             pinned,
-            pinLabel: "Favorite",
-            unpinLabel: "Remove favorite",
+            pinLabel: t("chatPicker.favorite"),
+            unpinLabel: t("chatPicker.removeFavorite"),
             onToggle: () => actions.get().togglePinned(c.repo_id),
           }}
           del={{
-            title: "Delete cached model?",
+            title: t("chatPicker.deleteCached"),
             impact: { repoId: c.repo_id },
-            description: (
-              <>
-                This will remove{" "}
-                <span className="font-medium text-foreground">{c.repo_id}</span>{" "}
-                from disk. You can re-download it later.
-              </>
-            ),
-            successMessage: `Deleted ${c.repo_id}`,
+            description: t("chatPicker.deleteCachedModelDescription", {
+              name: c.repo_id,
+            }),
+            successMessage: t("chatPicker.deletedCachedModel", {
+              name: c.repo_id,
+            }),
             disabled: deleteDisabled,
             onConfirm: async () => {
               const a = actions.get();
@@ -1897,7 +1925,9 @@ const DownloadedModelDeviceRow = memo(function DownloadedModelDeviceRow({
         />
         {canConfigure && (
           <ModelLoadSettingsAction
-            ariaLabel={`Inference settings for ${c.repo_id}`}
+            ariaLabel={t("chatPicker.inferenceSettingsFor", {
+              name: c.repo_id,
+            })}
             onConfigure={() => actions.get().configure(c.repo_id, gearMeta)}
             savedFor={configTarget}
           />
@@ -2005,6 +2035,7 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
   updateDisabled: boolean;
   expander: DeviceRowExpanderProps;
 }) {
+  const t = useT();
   const callbacks = useDeviceExpanderCallbacks(actions, optionKey);
   const audioCardGb = useContext(AudioCppCard);
   const variant = sole.variant;
@@ -2086,7 +2117,9 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
         </div>
         <span className={ROW_ACTIONS_CLASS}>
           <ModelRowMenu
-            ariaLabel={`More options for ${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`}
+            ariaLabel={t("chatPicker.moreOptionsFor", {
+              name: `${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`,
+            })}
             cachePath={{
               repoId: c.repo_id,
               variant: variant.quant,
@@ -2098,10 +2131,14 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
             runSettings={configTarget}
             // The expander reads Hub-only state (updates, companions); a collapsed row never asks.
             items={[
-              ...(ejectMenuItemsFor(actions, c.repo_id, ejectable) ?? []),
+              ...(ejectMenuItemsFor(actions, c.repo_id, ejectable, t) ?? []),
               {
                 key: "quantizations",
-                label: expanderOpen ? "Hide quantizations" : "Show quantizations",
+                label: t(
+                  expanderOpen
+                    ? "chatPicker.hideQuantizations"
+                    : "chatPicker.showQuantizations",
+                ),
                 icon: (
                   <HugeiconsIcon
                     icon={
@@ -2119,12 +2156,12 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
             ]}
             pin={{
               pinned: isPinned,
-              pinLabel: "Favorite",
-              unpinLabel: "Remove favorite",
+              pinLabel: t("chatPicker.favorite"),
+              unpinLabel: t("chatPicker.removeFavorite"),
               onToggle: () => actions.get().togglePinned(c.repo_id, variant.quant),
             }}
             del={{
-              title: "Delete cached model?",
+              title: t("chatPicker.deleteCached"),
               impact: {
                 repoId: c.repo_id,
                 variant: variant.quant,
@@ -2133,16 +2170,12 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
                   variant.cache_path ??
                   (mediaPageForTask(c.task) ? c.cache_path : null),
               },
-              description: (
-                <>
-                  This will remove{" "}
-                  <span className="font-medium text-foreground">
-                    {onDeviceRepoLabel(c.repo_id)} ({variant.quant})
-                  </span>{" "}
-                  from disk. You can re-download it later.
-                </>
-              ),
-              successMessage: `Deleted ${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`,
+              description: t("chatPicker.deleteCachedModelDescription", {
+                name: `${onDeviceRepoLabel(c.repo_id)} (${variant.quant})`,
+              }),
+              successMessage: t("chatPicker.deletedCachedModel", {
+                name: `${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`,
+              }),
               disabled: deleteDisabled,
               onConfirm: async () => {
                 const hfToken = actions.get().hfToken;
@@ -2167,7 +2200,9 @@ const SoleQuantGgufDeviceRow = memo(function SoleQuantGgufDeviceRow({
           />
           {canConfigure && (
             <ModelLoadSettingsAction
-              ariaLabel={`Inference settings for ${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`}
+              ariaLabel={t("chatPicker.inferenceSettingsFor", {
+                name: `${onDeviceRepoLabel(c.repo_id)} ${variant.quant}`,
+              })}
               onConfigure={() => actions.get().configure(c.repo_id, selectMeta)}
               savedFor={configTarget}
             />
@@ -2218,6 +2253,7 @@ const DownloadedGgufDeviceRow = memo(function DownloadedGgufDeviceRow({
   updateDisabled: boolean;
   expander: DeviceRowExpanderProps;
 }) {
+  const t = useT();
   const callbacks = useDeviceExpanderCallbacks(actions, optionKey);
   // No clean quant, so nothing in the expander can carry the row's actions.
   const isPartialRepo = c.partial === true;
@@ -2254,23 +2290,20 @@ const DownloadedGgufDeviceRow = memo(function DownloadedGgufDeviceRow({
         {isPartialRepo ? (
           <span className={ROW_ACTIONS_PINNED_CLASS}>
             <ModelRowMenu
-              ariaLabel={`More options for ${onDeviceRepoLabel(c.repo_id)}`}
+              ariaLabel={t("chatPicker.moreOptionsFor", {
+                name: onDeviceRepoLabel(c.repo_id),
+              })}
               cachePath={{ repoId: c.repo_id, path: c.cache_path }}
               del={{
-                title: "Delete cached model?",
+                title: t("chatPicker.deleteCached"),
                 impact: { repoId: c.repo_id },
                 // Repo-wide delete, which may include a complete copy in another format.
-                description: (
-                  <>
-                    This will remove{" "}
-                    <span className="font-medium text-foreground">
-                      {onDeviceRepoLabel(c.repo_id)}
-                    </span>{" "}
-                    and everything downloaded under it from disk. You can
-                    download it again later.
-                  </>
-                ),
-                successMessage: `Deleted ${onDeviceRepoLabel(c.repo_id)}`,
+                description: t("chatPicker.deleteCachedModelWithFilesDescription", {
+                  name: onDeviceRepoLabel(c.repo_id),
+                }),
+                successMessage: t("chatPicker.deletedCachedModel", {
+                  name: onDeviceRepoLabel(c.repo_id),
+                }),
                 disabled: deleteDisabled,
                 onConfirm: async () => {
                   const hfToken = actions.get().hfToken;
@@ -2359,6 +2392,7 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
   loadedQuants: readonly string[];
   expander: DeviceRowExpanderProps;
 }) {
+  const t = useT();
   const callbacks = useDeviceExpanderCallbacks(actions, optionKey);
   // Honor the backend model_format hint (suffixless GGUF folders).
   const isGguf = localModelIsGguf(m);
@@ -2370,7 +2404,7 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
         <div className="min-w-0 flex-1">
           <ModelRow
             label={name}
-            meta={isGguf ? "GGUF" : "Local"}
+            meta={isGguf ? "GGUF" : t("chatPicker.localFormat")}
             tooltipText={localPathTooltip(name, m.path)}
             selected={isSelected}
             loaded={loaded}
@@ -2404,22 +2438,18 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
         </div>
         <span className={ROW_ACTIONS_CLASS}>
           <ModelRowMenu
-            ariaLabel={`More options for ${name}`}
+            ariaLabel={t("chatPicker.moreOptionsFor", { name })}
             // The local reveal route lists no hf_cache rows.
             onReveal={m.source === "hf_cache" ? undefined : () => revealLocalModel(m.path, m.id)}
             del={
               DELETABLE_LOCAL_SOURCES.has(m.source)
                 ? {
-                    title: "Delete local model?",
-                    description: (
-                      <>
-                        This will permanently remove{" "}
-                        <span className="font-medium text-foreground">{name}</span>{" "}
-                        from{" "}
-                        <span className="break-all font-mono text-xs">{m.path}</span>.
-                      </>
-                    ),
-                    successMessage: `Deleted ${name}`,
+                    title: t("chatPicker.deleteLocal"),
+                    description: t("chatPicker.deleteLocalModelDescription", {
+                      name,
+                      path: m.path,
+                    }),
+                    successMessage: t("chatPicker.deletedLocalModel", { name }),
                     disabled: deleteDisabled,
                     onConfirm: () => deleteLocalModel(m.path, m.id),
                     onDeleted: () => actions.get().refreshLocalModelsList(),
@@ -2429,7 +2459,7 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
           />
           {isDirectGguf && canConfigure && (
             <ModelLoadSettingsAction
-              ariaLabel={`Inference settings for ${name}`}
+              ariaLabel={t("chatPicker.inferenceSettingsFor", { name })}
               onConfigure={() =>
                 actions.get().configure(m.id, localDirectGgufMeta(m.task))
               }
@@ -2438,7 +2468,7 @@ const LocalModelDeviceRow = memo(function LocalModelDeviceRow({
           )}
           {!isGguf && canConfigure && (
             <ModelLoadSettingsAction
-              ariaLabel={`Inference settings for ${name}`}
+              ariaLabel={t("chatPicker.inferenceSettingsFor", { name })}
               onConfigure={() =>
                 actions
                   .get()
@@ -2743,18 +2773,19 @@ function GgufVariantExpander({
   allowPin?: boolean;
   onHasVision?: (hasVision: boolean) => void;
 }) {
+  const t = useT();
   const pinnedKeys = usePinnedModelsStore((s) => s.pinned);
   const togglePinnedQuant = usePinnedModelsStore((s) => s.togglePinned);
   const [variantsAreGguf, setVariantsAreGguf] = useState(true);
   const onUpdateVariant = variantsAreGguf ? variantActions?.onUpdate : undefined;
   const updateVariantTitle =
-    variantActions?.updateTitle ?? "Update cached model?";
+    variantActions?.updateTitle ?? t("chatPicker.updateCached");
   const renderUpdateVariantDescription =
     variantActions?.renderUpdateDescription;
   const updateDisabled = variantActions?.updateDisabled ?? false;
   const onDeleteVariant = variantsAreGguf ? variantActions?.onDelete : undefined;
   const deleteVariantTitle =
-    variantActions?.deleteTitle ?? "Delete cached model?";
+    variantActions?.deleteTitle ?? t("chatPicker.deleteCached");
   const renderDeleteVariantDescription =
     variantActions?.renderDeleteDescription;
   const getDeleteVariantSuccessMessage =
@@ -3121,7 +3152,7 @@ function GgufVariantExpander({
     [repoId, displayVariants],
   );
   const variantList = useRovingModelList({
-    label: `${repoId} quantizations`,
+    label: t("chatPicker.quantizationsFor", { name: repoId }),
     optionKeys: variantOptionKeys,
     onNavigatePastStart,
     onNavigatePastEnd,
@@ -3131,7 +3162,9 @@ function GgufVariantExpander({
     return (
       <div className="flex items-center gap-2 px-5 py-2">
         <Spinner className="size-3 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">Loading variants…</span>
+        <span className="text-xs text-muted-foreground">
+          {t("chatPicker.loadingVariants")}
+        </span>
       </div>
     );
   }
@@ -3145,7 +3178,7 @@ function GgufVariantExpander({
           onClick={() => setRefreshKey((key) => key + 1)}
           className="rounded-full border border-destructive/40 px-2 py-0.5 font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          Retry
+          {t("common.retry")}
         </button>
       </div>
     );
@@ -3255,30 +3288,30 @@ function GgufVariantExpander({
               </span>
               {unusableLocal ? (
                 <span className="ml-1.5 text-ui-9 font-sans font-medium text-amber-700 dark:text-amber-300">
-                  incomplete
+                  {t("chatPicker.incomplete")}
                 </span>
               ) : loadedQuants?.some((q) => ggufVariantsMatchForPicker(q, v.quant)) ? (
                 <span className="ml-1.5 text-ui-9 font-sans font-medium text-green-600/90 dark:text-green-400/80">
-                  loaded
+                  {t("chatPicker.loaded")}
                 </span>
               ) : v.downloaded ? (
                 <>
                   <span className="ml-1.5 text-ui-9 font-sans font-medium text-green-600/90 dark:text-green-400/80">
-                    downloaded
+                    {t("chatPicker.downloaded")}
                   </span>
                   {v.update_available ? (
                     <span className="ml-1.5 text-ui-9 font-sans font-medium text-amber-700 dark:text-amber-300">
-                      update available
+                      {t("chatPicker.updateAvailable")}
                     </span>
                   ) : null}
                 </>
               ) : v.partial === true ? (
                 <span className="ml-1.5 text-ui-9 font-sans font-medium text-amber-700 dark:text-amber-300">
-                  partial
+                  {t("chatPicker.partial")}
                 </span>
               ) : isRecommended ? (
                 <span className="ml-1.5 text-ui-9 font-sans font-medium text-primary">
-                  recommended
+                  {t("chatPicker.recommended")}
                 </span>
               ) : null}
             </span>
@@ -3343,14 +3376,18 @@ function GgufVariantExpander({
             {/* Every quant, downloaded or not: settings are set before the download starts. */}
             {!variantHasMenu(v) && (
               <SavedRunSettingsMenu
-                ariaLabel={`More options for ${repoId} ${v.quant}`}
+                ariaLabel={t("chatPicker.moreOptionsFor", {
+                  name: `${repoId} ${v.quant}`,
+                })}
                 runSettings={configTarget}
                 reserveSlot={reserveMenuSlot}
               />
             )}
             {variantHasMenu(v) && (
               <ModelRowMenu
-                ariaLabel={`More options for ${repoId} ${v.quant}`}
+                ariaLabel={t("chatPicker.moreOptionsFor", {
+                  name: `${repoId} ${v.quant}`,
+                })}
                 iconClassName="size-3"
                 runSettings={configTarget}
                 cachePath={
@@ -3362,8 +3399,8 @@ function GgufVariantExpander({
                   allowPin && v.downloaded
                     ? {
                         pinned: pinnedKeys.includes(pinKey(repoId, v.quant)),
-                        pinLabel: "Favorite",
-                        unpinLabel: "Remove favorite",
+                        pinLabel: t("chatPicker.favorite"),
+                        unpinLabel: t("chatPicker.removeFavorite"),
                         onToggle: () => togglePinnedQuant(repoId, v.quant),
                       }
                     : undefined
@@ -3374,15 +3411,10 @@ function GgufVariantExpander({
                         title: updateVariantTitle,
                         description: renderUpdateVariantDescription?.(
                           v.quant,
-                        ) ?? (
-                          <>
-                            This will update{" "}
-                            <span className="font-medium text-foreground">
-                              {repoId} ({v.quant})
-                            </span>
-                            {"."}
-                          </>
-                        ),
+                        ) ??
+                          t("chatPicker.updateCachedModelDescription", {
+                            name: `${repoId} (${v.quant})`,
+                          }),
                         repoId,
                         variant: v.quant,
                         disabled: updateDisabled,
@@ -3403,18 +3435,15 @@ function GgufVariantExpander({
                         },
                         description: renderDeleteVariantDescription?.(
                           v.quant,
-                        ) ?? (
-                          <>
-                            This will remove{" "}
-                            <span className="font-medium text-foreground">
-                              {repoId} ({v.quant})
-                            </span>{" "}
-                            from disk. You can re-download it later.
-                          </>
-                        ),
+                        ) ??
+                          t("chatPicker.deleteCachedModelDescription", {
+                            name: `${repoId} (${v.quant})`,
+                          }),
                         successMessage:
                           getDeleteVariantSuccessMessage?.(v.quant) ??
-                          `Deleted ${repoId} ${v.quant}`,
+                          t("chatPicker.deletedCachedModel", {
+                            name: `${repoId} ${v.quant}`,
+                          }),
                         disabled: deleteDisabled,
                         onConfirm: async () => {
                           await onDeleteVariant(v.quant, v.cache_ref ?? v.cache_path);
@@ -3432,7 +3461,9 @@ function GgufVariantExpander({
             )}
             {!unusableLocal && onConfigure && (
               <ModelLoadSettingsAction
-                ariaLabel={`Inference settings for ${repoId} ${v.quant}`}
+                ariaLabel={t("chatPicker.inferenceSettingsFor", {
+                  name: `${repoId} ${v.quant}`,
+                })}
                 className={cn(
                   "relative left-0.5",
                   // Always shown once on device; otherwise only on row hover or focus.
@@ -3618,28 +3649,15 @@ function canDeleteLoraModel(model: LoraModelOption): boolean {
 // the others are plain HF sort keys.
 type RecommendedSortKey = "fresh" | "trendingScore" | "lastModified";
 
-const RECOMMENDED_SORT_OPTIONS: HubOption<RecommendedSortKey>[] = [
-  { value: "fresh", label: "Latest" },
-  { value: "trendingScore", label: "Trending" },
-  { value: "lastModified", label: "Recent" },
-];
-
 type LocalSortKey = "recent" | "downloaded" | "size" | "name";
 
-const LOCAL_SORT_OPTIONS: HubOption<LocalSortKey>[] = [
-  { value: "recent", label: "Recent" },
-  { value: "size", label: "Size" },
-  { value: "name", label: "Name" },
-  { value: "downloaded", label: "Downloaded" },
+const FORMAT_FILTER_VALUES: FormatFilter[] = [
+  "all",
+  "gguf",
+  "mlx",
+  "safetensors",
+  "npu",
 ];
-
-const FORMAT_FILTER_LABELS: Record<FormatFilter, string> = {
-  all: "All",
-  gguf: "GGUF",
-  mlx: "MLX",
-  safetensors: "Safetensors",
-  npu: "NPU",
-};
 
 const VLLM_CHECKPOINT_QUANTS: ReadonlySet<string> = new Set([
   "compressed-tensors",
@@ -3653,45 +3671,12 @@ const FORMAT_FILTER_DOTS: Partial<Record<FormatFilter, string>> = {
   npu: "bg-format-npu",
 };
 
-const FORMAT_FILTER_OPTIONS: HubOption<FormatFilter>[] = (
-  Object.keys(FORMAT_FILTER_LABELS) as FormatFilter[]
-).map((value) => {
-  const dot = FORMAT_FILTER_DOTS[value];
-  return {
-    value,
-    label: dot ? (
-      <span className="flex items-center gap-2">
-        <span
-          className={cn("inline-block size-1.5 shrink-0 rounded-full", dot)}
-        />
-        {FORMAT_FILTER_LABELS[value]}
-      </span>
-    ) : (
-      FORMAT_FILTER_LABELS[value]
-    ),
-  };
-});
 // Connected has no size, download date or load history, so it sorts by what a hosted catalogue
 // does offer: the connection, or the name.
 type ConnectedSortKey = "provider" | "name";
 
-const CONNECTED_SORT_OPTIONS: HubOption<ConnectedSortKey>[] = [
-  { value: "provider", label: "Connection" },
-  { value: "name", label: "Name" },
-];
-
 // No Audio: connected models never take audio attachments.
 type ConnectedModalityFilter = "all" | "vision" | "imageGen";
-
-const CONNECTED_MODALITY_LABELS: Record<ConnectedModalityFilter, string> = {
-  all: "All",
-  vision: "Vision",
-  imageGen: "Image gen",
-};
-
-const CONNECTED_MODALITY_OPTIONS: HubOption<ConnectedModalityFilter>[] = (
-  Object.keys(CONNECTED_MODALITY_LABELS) as ConnectedModalityFilter[]
-).map((value) => ({ value, label: CONNECTED_MODALITY_LABELS[value] }));
 
 function sortCachedRepos<
   T extends { repo_id: string; size_bytes: number; last_modified?: number },
@@ -3898,6 +3883,34 @@ export function HubModelPicker({
   };
   cpuLoad?: boolean;
 }) {
+  const t = useT();
+  const recommendedSortOptions: HubOption<RecommendedSortKey>[] = [
+    { value: "fresh", label: t("chatPicker.sortLatest") },
+    { value: "trendingScore", label: t("chatPicker.sortTrending") },
+    { value: "lastModified", label: t("chatPicker.sortRecent") },
+  ];
+  const localSortOptions: HubOption<LocalSortKey>[] = [
+    { value: "recent", label: t("chatPicker.sortRecent") },
+    { value: "size", label: t("chatPicker.sortSize") },
+    { value: "name", label: t("chatPicker.sortName") },
+    { value: "downloaded", label: t("chatPicker.sortDownloaded") },
+  ];
+  const formatFilterLabels: Record<FormatFilter, string> = {
+    all: t("chatPicker.formatAll"),
+    gguf: t("chatPicker.ggufFormat"),
+    mlx: t("chatPicker.mlxFormat"),
+    safetensors: t("chatPicker.safetensorsFormat"),
+    npu: t("chatPicker.npuFormat"),
+  };
+  const connectedSortOptions: HubOption<ConnectedSortKey>[] = [
+    { value: "provider", label: t("chatPicker.sortConnection") },
+    { value: "name", label: t("chatPicker.sortName") },
+  ];
+  const connectedModalityOptions: HubOption<ConnectedModalityFilter>[] = [
+    { value: "all", label: t("chatPicker.formatAll") },
+    { value: "vision", label: t("chatPicker.vision") },
+    { value: "imageGen", label: t("chatPicker.imageGen") },
+  ];
   const gpu = useGpuInfo();
   const inferenceGpu = useInferenceGpuInfo();
   const audioCardGb = audioCppCardGb(gpu, cpuLoad);
@@ -4354,22 +4367,22 @@ export function HubModelPicker({
         setFolderInput("");
         setShowFolderInput(false);
         if (alreadyAdded) {
-          toast.info("Already in your folders", {
+          toast.info(t("chatPicker.folderAlreadyAdded"), {
             description: folderDisplayName(folder.path),
           });
         }
         onFoldersChange?.();
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Failed to add folder";
+        const message = e instanceof Error ? e.message : t("chatPicker.folderAccessFailed");
         setFolderError(message);
         if (fromBrowser) {
-          toast.error("Couldn't add folder", { description: message });
+          toast.error(t("chatPicker.addFolderFailed"), { description: message });
         }
       } finally {
         setFolderLoading(false);
       }
     },
-    [folderInput, folderLoading, onFoldersChange],
+    [folderInput, folderLoading, onFoldersChange, t],
   );
 
   const isOwner = useIsAccountOwner();
@@ -4389,15 +4402,15 @@ export function HubModelPicker({
       try {
         await removeScanFolderFromStore(folder.id);
         onFoldersChange?.();
-        toast.success("Folder removed", {
+        toast.success(t("chatPicker.folderRemoved"), {
           description: folderDisplayName(folder.path),
           action: {
-            label: "Undo",
+            label: t("chatPicker.undo"),
             onClick: () => {
               addScanFolderToStore(folder.path, Boolean(folder.recursive))
                 .then(() => onFoldersChange?.())
                 .catch((e) =>
-                  toast.error("Couldn't restore folder", {
+                  toast.error(t("chatPicker.folderRestoreFailed"), {
                     description: e instanceof Error ? e.message : undefined,
                   }),
                 );
@@ -4405,10 +4418,10 @@ export function HubModelPicker({
           },
         });
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Failed to remove folder");
+        toast.error(e instanceof Error ? e.message : t("chatPicker.folderRemoveFailed"));
       }
     },
-    [onFoldersChange],
+    [onFoldersChange, t],
   );
 
   const refreshCachedLists = useCallback(() => {
@@ -4430,15 +4443,15 @@ export function HubModelPicker({
             setUpdateConflictKey(jobKeyOf("model", repoId, variant));
           } else if (outcome === "busy") {
             // A sibling download blocks this update; say so instead of leaving the copy stale.
-            toast.info("A download for this model is already in progress", {
-              description: "Try updating again once it finishes.",
+            toast.info(t("chatPicker.downloadInProgress"), {
+              description: t("chatPicker.updateAfterDownload"),
             });
           } else if (outcome === "error") {
-            throw new Error("Failed to start update");
+            throw new Error(t("chatPicker.updateFailed"));
           }
         });
     },
-    [],
+    [t],
   );
 
   const updateGgufVariant = useCallback(
@@ -4657,13 +4670,24 @@ export function HubModelPicker({
     () => formatFilterValues({ npu: !!npuCatalog, mlx: isMac || !task }),
     [npuCatalog, isMac, task],
   );
-  const formatFilterOptions = useMemo(
-    () =>
-      FORMAT_FILTER_OPTIONS.filter((option) =>
-        offeredFormatFilters.includes(option.value),
-      ),
-    [offeredFormatFilters],
-  );
+  const formatFilterOptions: HubOption<FormatFilter>[] = FORMAT_FILTER_VALUES
+    .filter((value) => offeredFormatFilters.includes(value))
+    .map((value) => {
+      const dot = FORMAT_FILTER_DOTS[value];
+      return {
+        value,
+        label: dot ? (
+          <span className="flex items-center gap-2">
+            <span
+              className={cn("inline-block size-1.5 shrink-0 rounded-full", dot)}
+            />
+            {formatFilterLabels[value]}
+          </span>
+        ) : (
+          formatFilterLabels[value]
+        ),
+      };
+    });
   const formatFilter = coerceFormatFilter(
     chosenFormatFilter,
     offeredFormatFilters,
@@ -5877,11 +5901,11 @@ export function HubModelPicker({
   // Not navigator.clipboard: undefined in the desktop shell and over plain HTTP.
   const copyConnectedModelId = useCallback(async (providerModelId: string) => {
     if (await copyToClipboard(providerModelId)) {
-      toast.success(`Copied ${providerModelId}`);
+      toast.success(t("chatPicker.copiedModelId", { name: providerModelId }));
     } else {
-      toast.error("Could not copy the model ID");
+      toast.error(t("chatPicker.copyModelFailed"));
     }
-  }, []);
+  }, [t]);
 
   // Per-quant validation is needed because deleting one variant can leave a sibling cached.
   const pinnedQuantCandidates = useMemo(() => {
@@ -6648,7 +6672,7 @@ export function HubModelPicker({
     [hubOptionKeys, value],
   );
   const hubModelList = useRovingModelList({
-    label: "Hub models",
+    label: t("chatPicker.hubModels"),
     optionKeys: hubOptionKeys,
     selectedOptionKey: selectedHubOptionKey,
   });
@@ -6946,12 +6970,11 @@ export function HubModelPicker({
             aria-hidden={true}
             className="pointer-events-none size-3.5 rounded-full border-muted-foreground/70 [&_svg]:!size-2.5"
           />
-          Only show models that fit
+          {t("chatPicker.fitOnly")}
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom">
-        Hides models larger than this device's memory budget. Downloaded models
-        stay visible.
+        {t("chatPicker.fitDescription")}
       </TooltipContent>
     </Tooltip>
   );
@@ -6971,15 +6994,15 @@ export function HubModelPicker({
     section === "recommended" && audioTaskPicker ? null : section === "recommended" ? (
       <HubOptionMenu
         value={recommendedSort}
-        options={RECOMMENDED_SORT_OPTIONS}
+        options={recommendedSortOptions}
         onValueChange={setRecommendedSort}
-        ariaLabel="Sort Unsloth models"
+        ariaLabel={t("chatPicker.sortUnslothModels")}
         align="end"
         className={sortTriggerClassName}
         contentClassName={sortMenuContentClassName}
         composer={false}
         triggerContent={sortTriggerContent(
-          RECOMMENDED_SORT_OPTIONS.find((o) => o.value === recommendedSort)
+          recommendedSortOptions.find((o) => o.value === recommendedSort)
             ?.label ?? recommendedSort,
         )}
         footer={fitOnDeviceFooter}
@@ -6987,30 +7010,30 @@ export function HubModelPicker({
     ) : section === "downloaded" ? (
       <HubOptionMenu
         value={downloadedSort}
-        options={LOCAL_SORT_OPTIONS}
+        options={localSortOptions}
         onValueChange={setDownloadedSort}
-        ariaLabel="Sort downloaded models"
+        ariaLabel={t("chatPicker.sortDownloadedModels")}
         align="end"
         className={sortTriggerClassName}
         contentClassName={sortMenuContentClassName}
         composer={false}
         triggerContent={sortTriggerContent(
-          LOCAL_SORT_OPTIONS.find((o) => o.value === downloadedSort)?.label ??
+          localSortOptions.find((o) => o.value === downloadedSort)?.label ??
             downloadedSort,
         )}
       />
     ) : (
       <HubOptionMenu
         value={customSort}
-        options={LOCAL_SORT_OPTIONS}
+        options={localSortOptions}
         onValueChange={setCustomSort}
-        ariaLabel="Sort custom models"
+        ariaLabel={t("chatPicker.sortCustomModels")}
         align="end"
         className={sortTriggerClassName}
         contentClassName={sortMenuContentClassName}
         composer={false}
         triggerContent={sortTriggerContent(
-          LOCAL_SORT_OPTIONS.find((o) => o.value === customSort)?.label ??
+          localSortOptions.find((o) => o.value === customSort)?.label ??
             customSort,
         )}
       />
@@ -7051,7 +7074,7 @@ export function HubModelPicker({
         <div className="min-w-0 flex-1">{row}</div>
         <span className={ROW_ACTIONS_CLASS}>
           <ModelLoadSettingsAction
-            ariaLabel={`Inference settings for ${id}`}
+            ariaLabel={t("chatPicker.inferenceSettingsFor", { name: id })}
             onConfigure={() => onConfigure(configId, configMeta)}
             savedFor={modelConfigTarget(configId, configMeta)}
           />
@@ -7210,7 +7233,7 @@ export function HubModelPicker({
           </div>
           <span className={ROW_ACTIONS_VISIBLE_CLASS}>
             <ModelRowMenu
-              ariaLabel={`More options for ${entry.id}`}
+              ariaLabel={t("chatPicker.moreOptionsFor", { name: entry.id })}
               runSettings={configTarget}
               cachePath={
                 pinRepoId === null ? undefined : { repoId: pinRepoId, variant: quant ?? undefined }
@@ -7224,7 +7247,7 @@ export function HubModelPicker({
                   ? [
                       {
                         key: "eject",
-                        label: "Eject",
+                        label: t("chatPicker.eject"),
                         icon: (
                           <HugeiconsIcon
                             icon={RemoveCircleIcon}
@@ -7243,15 +7266,17 @@ export function HubModelPicker({
                   ? undefined
                   : {
                       pinned: pinnedSet.has(pinKey(pinRepoId, quant ?? undefined)),
-                      pinLabel: "Favorite",
-                      unpinLabel: "Remove favorite",
+                      pinLabel: t("chatPicker.favorite"),
+                      unpinLabel: t("chatPicker.removeFavorite"),
                       onToggle: () => togglePinned(pinRepoId, quant ?? undefined),
                     }
               }
             />
             {onConfigure && (
               <ModelLoadSettingsAction
-                ariaLabel={`Inference settings for ${entry.id}`}
+                ariaLabel={t("chatPicker.inferenceSettingsFor", {
+                  name: entry.id,
+                })}
                 onConfigure={() => onConfigure(...configureArgs)}
                 savedFor={configTarget}
               />
@@ -7349,17 +7374,17 @@ export function HubModelPicker({
         </div>
         <span className={ROW_ACTIONS_CLASS}>
           <ModelRowMenu
-            ariaLabel={`More options for ${model.name}`}
+            ariaLabel={t("chatPicker.moreOptionsFor", { name: model.name })}
             pin={{
               pinned: isPinned,
-              pinLabel: "Favorite",
-              unpinLabel: "Remove favorite",
+              pinLabel: t("chatPicker.favorite"),
+              unpinLabel: t("chatPicker.removeFavorite"),
               onToggle: () => togglePinnedConnected(model.id),
             }}
             items={[
               {
                 key: "info",
-                label: "Model info",
+                label: t("chatPicker.modelInfo"),
                 icon: (
                   <HugeiconsIcon
                     icon={InformationCircleIcon}
@@ -7380,7 +7405,7 @@ export function HubModelPicker({
               },
               {
                 key: "copy",
-                label: "Copy model ID",
+                label: t("chatPicker.copyModelId"),
                 icon: (
                   <HugeiconsIcon
                     icon={Copy01Icon}
@@ -7393,8 +7418,10 @@ export function HubModelPicker({
             ]}
           />
           <ModelLoadSettingsAction
-            ariaLabel={`Settings for ${model.name}`}
-            tooltip="Model settings"
+            ariaLabel={t("chatPicker.modelSettingsFor", {
+              name: model.name,
+            })}
+            tooltip={t("chatPicker.modelSettings")}
             onConfigure={() =>
               setSettingsModel({
                 model,
@@ -7509,33 +7536,31 @@ export function HubModelPicker({
         </div>
         <span className={ROW_ACTIONS_CLASS}>
           <ModelRowMenu
-            ariaLabel={`More options for ${entry.repoId} ${entry.quant}`}
+            ariaLabel={t("chatPicker.moreOptionsFor", {
+              name: `${entry.repoId} ${entry.quant}`,
+            })}
             cachePath={{ repoId: entry.repoId, variant: entry.quant }}
             runSettings={configTarget}
             pin={{
               pinned: true,
-              pinLabel: "Favorite",
-              unpinLabel: "Remove favorite",
+              pinLabel: t("chatPicker.favorite"),
+              unpinLabel: t("chatPicker.removeFavorite"),
               onToggle: () => togglePinned(entry.repoId, entry.quant),
             }}
             del={{
-              title: "Delete cached model?",
+              title: t("chatPicker.deleteCached"),
               // Shows why a still-needed companion base disables Delete.
               impact: {
                 repoId: entry.repoId,
                 variant: entry.quant,
                 cachePath: pinnedCopyPath,
               },
-              description: (
-                <>
-                  This will remove{" "}
-                  <span className="font-medium text-foreground">
-                    {entry.repoId} ({entry.quant})
-                  </span>{" "}
-                  from disk. You can re-download it later.
-                </>
-              ),
-              successMessage: `Deleted ${entry.repoId} ${entry.quant}`,
+              description: t("chatPicker.deleteCachedModelDescription", {
+                name: `${entry.repoId} (${entry.quant})`,
+              }),
+              successMessage: t("chatPicker.deletedCachedModel", {
+                name: `${entry.repoId} ${entry.quant}`,
+              }),
               disabled: deleteDisabled,
               onConfirm: async () => {
                 await deleteCachedModel(
@@ -7555,7 +7580,9 @@ export function HubModelPicker({
           />
           {onConfigure && (
             <ModelLoadSettingsAction
-              ariaLabel={`Inference settings for ${entry.repoId} ${entry.quant}`}
+              ariaLabel={t("chatPicker.inferenceSettingsFor", {
+                name: `${entry.repoId} ${entry.quant}`,
+              })}
               onConfigure={() => onConfigure(entry.repoId, configMeta)}
               savedFor={configTarget}
             />
@@ -7705,7 +7732,7 @@ export function HubModelPicker({
             hubUrl={isLocalPath ? undefined : hubRepoUrl(model.id)}
             meta={
               isLocalPath
-                ? (model.description ?? "Trained here")
+                ? (model.description ?? t("chatPicker.trainedHere"))
                 : `${model.isGguf === true ? "GGUF" : "Safetensors"}${model.deviceSize ? ` · ${model.deviceSize}` : ""}`
             }
             quantChip={model.deviceQuant}
@@ -7734,21 +7761,19 @@ export function HubModelPicker({
         {isAudioCppFolderId(model.id) ? (
           <span className={ROW_ACTIONS_CLASS}>
             <ModelRowMenu
-              ariaLabel={`More options for ${onDeviceRepoLabel(model.id)}`}
+              ariaLabel={t("chatPicker.moreOptionsFor", {
+                name: onDeviceRepoLabel(model.id),
+              })}
               cachePath={{ repoId: model.id }}
               del={{
-                title: "Delete cached model?",
+                title: t("chatPicker.deleteCached"),
                 impact: { repoId: model.id },
-                description: (
-                  <>
-                    This will remove{" "}
-                    <span className="font-medium text-foreground">
-                      {onDeviceRepoLabel(model.id)}
-                    </span>{" "}
-                    from disk. You can re-download it later.
-                  </>
-                ),
-                successMessage: `Deleted ${onDeviceRepoLabel(model.id)}`,
+                description: t("chatPicker.deleteCachedModelDescription", {
+                  name: onDeviceRepoLabel(model.id),
+                }),
+                successMessage: t("chatPicker.deletedCachedModel", {
+                  name: onDeviceRepoLabel(model.id),
+                }),
                 disabled: deleteDisabled,
                 onConfirm: async () => {
                   await deleteCachedModel(model.id, undefined, hfToken || undefined);
@@ -7777,7 +7802,7 @@ export function HubModelPicker({
     const reconnecting = model.id in npuCatalog.reconnecting;
     const name = npuDisplayName(model);
     const phase = npuCatalog.phases[model.id];
-    const details = npuRowDetails(model);
+    const details = npuRowDetails(model, t);
     const problem = model.local?.problem ?? null;
     const meta = {
       source: "local",
@@ -7788,10 +7813,10 @@ export function HubModelPicker({
     const row = (
       <ModelRow
         label={name}
-        tooltipText={npuRowTooltip(model) ?? undefined}
+        tooltipText={npuRowTooltip(model, t) ?? undefined}
         meta={
           downloading
-            ? `NPU · ${npuDownloadLabel(progress, reconnecting, phase)}`
+            ? `NPU · ${npuDownloadLabel(progress, reconnecting, phase, t)}`
             : details.join(" · ")
         }
         selected={isSelected}
@@ -7809,7 +7834,7 @@ export function HubModelPicker({
         onClick={() => {
           if (downloading) return;
           if (problem) {
-            toast.error("Can't load this model on the NPU", {
+            toast.error(t("chatPicker.npuCannotLoad"), {
               description: problem,
             });
             return;
@@ -7841,7 +7866,7 @@ export function HubModelPicker({
     const settings =
       onConfigure && model.downloaded && !downloading && !problem ? (
         <ModelLoadSettingsAction
-          ariaLabel={`Inference settings for ${name}`}
+          ariaLabel={t("chatPicker.inferenceSettingsFor", { name })}
           onConfigure={() => onConfigure(model.model_path, configMeta)}
           savedFor={modelConfigTarget(model.model_path, configMeta)}
         />
@@ -7857,10 +7882,10 @@ export function HubModelPicker({
           {settings}
           {onDevice && (
             <ModelDeleteAction
-              ariaLabel={`Delete ${name}`}
-              title={`Delete ${name}?`}
-              description={npuDeleteDescription(model)}
-              successMessage={`Deleted ${name}`}
+              ariaLabel={t("hubCatalogUi.npu.deleteNamed", { name })}
+              title={t("hubCatalogUi.npu.deleteTitle", { name })}
+              description={npuDeleteDescription(model, t)}
+              successMessage={t("hubCatalogUi.npu.deleted", { name })}
               disabled={isLoaded}
               onConfirm={() => npuCatalog.remove(model)}
             />
@@ -7884,10 +7909,10 @@ export function HubModelPicker({
       data-glass-float=""
       onClick={() => (ejectsAll ? onEjectAll?.() : onEject())}
       className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-popover px-3 py-2 text-ui-13 font-medium text-destructive shadow-[0_2px_8px_-2px_rgba(0,0,0,0.16)] transition-colors hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--popover))] dark:bg-sidebar-accent dark:shadow-none dark:hover:bg-[color-mix(in_srgb,var(--foreground)_8%,var(--sidebar-accent))]"
-      title={ejectsAll ? "Eject all models" : "Eject model"}
+      title={ejectsAll ? t("chatPicker.ejectAllModels") : t("chatPicker.ejectModel")}
     >
       <HugeiconsIcon icon={RemoveCircleIcon} className="size-3.5" />
-      {ejectsAll ? "Eject all" : "Eject model"}
+      {ejectsAll ? t("chatPicker.ejectAll") : t("chatPicker.ejectModel")}
     </button>
   ) : null;
 
@@ -7918,10 +7943,10 @@ export function HubModelPicker({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={
                 section === "downloaded"
-                  ? "Search local models"
+                  ? t("chatPicker.searchLocalModels")
                   : communityDiscoveryEnabled
-                    ? "Search models"
-                    : "Search Unsloth models"
+                    ? t("chatPicker.searchModels")
+                    : t("chatPicker.searchUnslothModels")
               }
               data-model-picker-search-input={true}
               className="field-soft h-(--picker-control-h) border-0 pl-8 pr-8 text-sm"
@@ -7936,17 +7961,17 @@ export function HubModelPicker({
                 <button
                   type="button"
                   onClick={onBrowseHub}
-                  aria-label="Search more models on the Hub"
+                  aria-label={t("chatPicker.searchMoreModelsOnHub")}
                   className="hub-tab-toggle-pill hub-pill-action flex h-(--picker-control-h) w-(--picker-control-w) shrink-0 items-center justify-center gap-[calc(5px*var(--ui-space-scale,1))] rounded-full border-0 text-xs text-foreground transition-colors"
                 >
                   <HugeiconsIcon
                     icon={DashboardCircleIcon}
                     className="size-4"
                   />
-                  Search Hub
+                  {t("chatPicker.searchHub")}
                 </button>
               </TooltipTrigger>
-              <TooltipContent>{browseHubHint ?? "Search all models"}</TooltipContent>
+              <TooltipContent>{browseHubHint ?? t("chatPicker.searchAllModels")}</TooltipContent>
             </Tooltip>
           ) : null}
         </div>
@@ -7962,9 +7987,9 @@ export function HubModelPicker({
             <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
               <HubOptionMenu
                 value={connectedModality}
-                options={CONNECTED_MODALITY_OPTIONS}
+                options={connectedModalityOptions}
                 onValueChange={setConnectedModality}
-                ariaLabel="Filter by modality"
+                ariaLabel={t("chatPicker.filterByModality")}
                 align="end"
                 className={sortTriggerClassName}
                 contentClassName={sortMenuContentClassName}
@@ -7972,15 +7997,15 @@ export function HubModelPicker({
               />
               <HubOptionMenu
                 value={connectedSort}
-                options={CONNECTED_SORT_OPTIONS}
+                options={connectedSortOptions}
                 onValueChange={setConnectedSort}
-                ariaLabel="Sort connected models"
+                ariaLabel={t("chatPicker.sortConnectedModels")}
                 align="end"
                 className={sortTriggerClassName}
                 contentClassName={sortMenuContentClassName}
                 composer={false}
                 triggerContent={sortTriggerContent(
-                  CONNECTED_SORT_OPTIONS.find(
+                  connectedSortOptions.find(
                     (option) => option.value === connectedSort,
                   )?.label ?? connectedSort,
                 )}
@@ -7992,7 +8017,7 @@ export function HubModelPicker({
                 value={formatFilter}
                 options={formatFilterOptions}
                 onValueChange={setFormatFilter}
-                ariaLabel="Filter by format"
+                ariaLabel={t("chatPicker.filterByFormat")}
                 align="end"
                 className={sortTriggerClassName}
                 contentClassName={sortMenuContentClassName}
@@ -8038,8 +8063,8 @@ export function HubModelPicker({
               connectedMatches.length === 0 ? (
                 <div className="px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
                   {externalModels.length === 0
-                    ? "No models from your connections. Set up in Settings then Connections."
-                    : "No models match your search."}
+                    ? t("chatPicker.noModelsFromConnections")
+                    : t("chatPicker.noModelsMatchSearch")}
                 </div>
               ) : (
                 <>
@@ -8049,7 +8074,7 @@ export function HubModelPicker({
                         icon={
                           <HugeiconsIcon icon={StarIcon} className="size-3.5" />
                         }
-                        label="Favorites"
+                        label={t("chatPicker.favorites")}
                         collapsed={pinnedConnectedCollapsed}
                         onToggle={() =>
                           setPinnedConnectedCollapsed((value) => !value)
@@ -8113,7 +8138,7 @@ export function HubModelPicker({
                   <div className="flex items-center gap-2 px-5 py-3">
                     <Spinner className="size-3 text-muted-foreground" />
                     <span className="text-xs text-muted-foreground">
-                      Loading models…
+          {t("chatPicker.loadingModels")}
                     </span>
                   </div>
                 ) : null}
@@ -8124,10 +8149,12 @@ export function HubModelPicker({
                 sortedCustomFolderModels.length === 0 ? (
                   <div className="px-2.5 py-2 text-xs text-muted-foreground">
                     {showHfSection
-                      ? "No matching models on device."
+                      ? t("chatPicker.noMatchingModelsOnDevice")
                       : formatFilter === "all"
-                        ? "No downloaded models yet. Search above or pick Recommended."
-                        : `No downloaded ${FORMAT_FILTER_LABELS[formatFilter]} models yet.`}
+                        ? t("chatPicker.noDownloadedModelsYet")
+                        : t("chatPicker.noDownloadedModelsForFormat", {
+                            format: formatFilterLabels[formatFilter],
+                          })}
                   </div>
                 ) : null}
 
@@ -8140,7 +8167,7 @@ export function HubModelPicker({
                       collapsed={pinnedCollapsed}
                       onToggle={() => setPinnedCollapsed((v) => !v)}
                     >
-                      Favorites
+                      {t("chatPicker.favorites")}
                     </ListLabel>
                     {!pinnedCollapsed &&
                       pinnedRows.map((row) =>
@@ -8189,7 +8216,7 @@ export function HubModelPicker({
                                 <button
                                   type="button"
                                   onClick={scrollToOtherModels}
-                                  aria-label="Go to other models"
+                                  aria-label={t("chatPicker.otherModels")}
                                   className="shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground"
                                 >
                                   <HugeiconsIcon
@@ -8202,7 +8229,7 @@ export function HubModelPicker({
                                 side="bottom"
                                 className="tooltip-compact"
                               >
-                                Other non-Unsloth models
+                                {t("chatPicker.otherNonUnslothModels")}
                               </TooltipContent>
                             </Tooltip>
                           ) : null}
@@ -8212,7 +8239,7 @@ export function HubModelPicker({
                                 <button
                                   type="button"
                                   onClick={scrollToFineTuned}
-                                  aria-label="Go to fine-tuned models"
+                                  aria-label={t("chatPicker.fineTunedModels")}
                                   className="shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground"
                                 >
                                   <HugeiconsIcon
@@ -8225,7 +8252,7 @@ export function HubModelPicker({
                                 side="bottom"
                                 className="tooltip-compact"
                               >
-                                Go to fine-tuned models
+                                {t("chatPicker.fineTunedModels")}
                               </TooltipContent>
                             </Tooltip>
                           )}
@@ -8234,7 +8261,7 @@ export function HubModelPicker({
                               <button
                                 type="button"
                                 onClick={scrollToCustomFolders}
-                                aria-label="Go to custom folders"
+                                aria-label={t("chatPicker.customFolders")}
                                 className="shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground"
                               >
                                 <HugeiconsIcon
@@ -8247,7 +8274,7 @@ export function HubModelPicker({
                               side="bottom"
                               className="tooltip-compact"
                             >
-                              Go to custom folders
+                              {t("chatPicker.customFolders")}
                             </TooltipContent>
                           </Tooltip>
                         </>
@@ -8276,7 +8303,7 @@ export function HubModelPicker({
                       collapsed={otherModelsCollapsed}
                       onToggle={() => setOtherModelsCollapsed((v) => !v)}
                     >
-                      Other models
+                      {t("chatPicker.otherSectionHeading")}
                     </ListLabel>
                     {!otherModelsCollapsed &&
                       otherCachedGguf.map(renderDownloadedGgufRow)}
@@ -8317,17 +8344,17 @@ export function HubModelPicker({
                     >
                       <span className="flex items-center gap-1.5 text-ui-10 font-semibold uppercase tracking-wider text-muted-foreground">
                         <HugeiconsIcon icon={TrainIcon} className="size-3.5" />
-                        Fine-tuned
+                        {t("chatPicker.fineTuned")}
                       </span>
                       <div className="ml-auto">
                         <button
                           type="button"
                           aria-label={
                             fineTunedCollapsed
-                              ? "Expand fine-tuned models"
-                              : "Collapse fine-tuned models"
+                              ? t("chatPicker.expandFineTunedModels")
+                              : t("chatPicker.collapseFineTunedModels")
                           }
-                          title={fineTunedCollapsed ? "Expand" : "Collapse"}
+                          title={fineTunedCollapsed ? t("chatPicker.expand") : t("chatPicker.collapse")}
                           onClick={() => setFineTunedCollapsed((v) => !v)}
                           className="-mr-0.5 shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground max-md:-my-1.5 max-md:p-2.5"
                         >
@@ -8367,25 +8394,25 @@ export function HubModelPicker({
                       <button
                         type="button"
                         onClick={() => void browseForFolder()}
-                        title="Browse folders on the server"
+                        title={t("chatPicker.browseServerFolders")}
                         className="flex items-center gap-1.5 text-ui-10 font-semibold uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
                       >
                         <HugeiconsIcon
                           icon={Folder02Icon}
                           className="size-3.5"
                         />
-                        Custom folders
+                        {t("chatPicker.customFoldersHeading")}
                       </button>
                       <div className="flex items-center gap-0.5">
                         <button
                           type="button"
                           aria-label={
                             showFolderInput
-                              ? "Cancel adding folder"
-                              : "Add scan folder by path"
+                              ? t("chatPicker.cancelAddingFolder")
+                              : t("chatPicker.addScanFolderByPath")
                           }
                           title={
-                            showFolderInput ? "Cancel" : "Add by typing a path"
+                            showFolderInput ? t("chatPicker.cancelAddingFolder") : t("chatPicker.addByTypingPath")
                           }
                           onClick={() => {
                             setShowFolderInput((open) => {
@@ -8405,8 +8432,8 @@ export function HubModelPicker({
                         </button>
                         <button
                           type="button"
-                          aria-label="Browse for a folder on the server"
-                          title="Browse folders on the server"
+                          aria-label={t("chatPicker.browseForServerFolder")}
+                          title={t("chatPicker.browseServerFolders")}
                           onClick={() => void browseForFolder()}
                           className="shrink-0 rounded p-0.5 text-muted-foreground/80 transition-colors hover:text-foreground"
                         >
@@ -8421,10 +8448,10 @@ export function HubModelPicker({
                           type="button"
                           aria-label={
                             customFoldersCollapsed
-                              ? "Expand custom folders"
-                              : "Collapse custom folders"
+                              ? t("chatPicker.expandCustomFolders")
+                              : t("chatPicker.collapseCustomFolders")
                           }
-                          title={customFoldersCollapsed ? "Expand" : "Collapse"}
+                          title={customFoldersCollapsed ? t("chatPicker.expand") : t("chatPicker.collapse")}
                           onClick={() => setCustomFoldersCollapsed((v) => !v)}
                           className="-mr-0.5 shrink-0 rounded p-1 text-muted-foreground/80 transition-colors hover:text-foreground max-md:-my-1.5 max-md:p-2.5"
                         >
@@ -8439,7 +8466,7 @@ export function HubModelPicker({
 
                     {!customFoldersCollapsed &&
                       scanFolders.map((f) => {
-                        const problem = scanFolderStatusCopy(f.status);
+                        const problem = scanFolderStatusCopy(f.status, t);
                         return (
                           <div
                             key={f.id}
@@ -8468,7 +8495,7 @@ export function HubModelPicker({
                             <button
                               type="button"
                               onClick={() => void handleRemoveFolder(f)}
-                              aria-label={`Remove folder ${f.path}`}
+                              aria-label={t("chatPicker.removeFolder", { path: f.path })}
                               className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive"
                             >
                               <HugeiconsIcon
@@ -8497,7 +8524,7 @@ export function HubModelPicker({
                                 type="button"
                                 onClick={() => void handleAddFolder(p)}
                                 disabled={folderLoading}
-                                title={`Add ${p}`}
+                                title={t("chatPicker.addFolderPath", { path: p })}
                                 className="rounded-full border border-dashed border-border px-2 py-0.5 font-mono text-ui-10 text-muted-foreground/80 transition-colors hover:border-[color-mix(in_oklab,var(--foreground)_calc(30%*var(--contrast-edge-gain,1)),transparent)] hover:bg-accent hover:text-foreground disabled:opacity-40"
                               >
                                 <span className="text-ui-11 font-semibold">
@@ -8536,7 +8563,7 @@ export function HubModelPicker({
                                 setFolderError(null);
                               }
                             }}
-                            placeholder="/path/to/models"
+                            placeholder={t("chatPicker.folderPathPlaceholder")}
                             className="h-6 min-w-0 flex-1 rounded border border-border bg-transparent px-1.5 font-mono text-ui-10 text-foreground outline-none placeholder:text-muted-foreground/80 focus:border-[color-mix(in_oklab,var(--foreground)_calc(20%*var(--contrast-edge-gain,1)),transparent)]"
                             disabled={folderLoading}
                             autoFocus={true}
@@ -8545,8 +8572,8 @@ export function HubModelPicker({
                             type="button"
                             onClick={() => void browseForFolder()}
                             disabled={folderLoading}
-                            aria-label="Browse for folder"
-                            title="Browse folders on the server"
+                            aria-label={t("chatPicker.browseForFolder")}
+                            title={t("chatPicker.browseServerFolders")}
                             className="flex h-6 shrink-0 items-center justify-center rounded border border-border px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
                           >
                             <HugeiconsIcon
@@ -8562,7 +8589,7 @@ export function HubModelPicker({
                             disabled={folderLoading || !folderInput.trim()}
                             className="h-6 shrink-0 rounded border border-border px-1.5 text-ui-10 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-40"
                           >
-                            Add
+                            {t("common.add")}
                           </button>
                         </div>
                         {folderError && (
@@ -8600,7 +8627,7 @@ export function HubModelPicker({
                     showHfSection &&
                     sortedCustomFolderModels.length === 0 ? (
                       <div className="px-2.5 py-2 text-xs text-muted-foreground">
-                        No matching models in custom folders.
+                        {t("chatPicker.noMatchingModelsInCustomFolders")}
                       </div>
                     ) : null}
                   </>
@@ -8633,7 +8660,7 @@ export function HubModelPicker({
                       collapsed={localDirCollapsed}
                       onToggle={() => setLocalDirCollapsed((v) => !v)}
                     >
-                      Local models
+                      {t("chatPicker.localModels")}
                     </ListLabel>
                     {!localDirCollapsed &&
                       sortedLocalDir.map((m) =>
@@ -8665,7 +8692,7 @@ export function HubModelPicker({
                       <div className="flex items-center gap-2 px-5 py-3">
                         <Spinner className="size-3 text-muted-foreground" />
                         <span className="text-xs text-muted-foreground">
-                          Loading models…
+                          {t("chatPicker.loadingModels")}
                         </span>
                       </div>
                     ) : recommendedRows.length + moreRows.length === 0 &&
@@ -8676,7 +8703,7 @@ export function HubModelPicker({
                       />
                     ) : recommendedRows.length + moreRows.length === 0 ? (
                       <div className="px-2.5 py-2 text-xs text-muted-foreground">
-                        No models found.
+                        {t("chatPicker.noModelsFound")}
                       </div>
                     ) : (
                       [...recommendedRows, ...moreRows].map((r, index) => {
@@ -8957,8 +8984,8 @@ export function HubModelPicker({
                       ) : (
                         <div className="px-2.5 py-2 text-xs text-muted-foreground">
                           {communityDiscoveryEnabled
-                            ? "No matching models."
-                            : "No matching Unsloth models."}
+                            ? t("chatPicker.noMatchingModels")
+                            : t("chatPicker.noMatchingUnslothModels")}
                         </div>
                       )
                     ) : (
@@ -9110,12 +9137,15 @@ export function HubModelPicker({
                   aria-hidden={true}
                   className="size-1.5 shrink-0 rounded-full bg-format-npu"
                 />
-                <span className="text-foreground">NPU models</span>
+                <span className="text-foreground">
+                  {t("chatPicker.npuModels")}
+                </span>
                 <span className="min-w-0 truncate text-muted-foreground">
                   {npuFooterHint(
                     npuCatalog,
                     showHfSection,
                     npuBrowseRows.length,
+                    t,
                   )}
                 </span>
                 <HugeiconsIcon
@@ -9208,6 +9238,7 @@ function FineTunedRows({
     systemRamAvailableGb: number;
   };
 }) {
+  const t = useT();
   const pinnedKeys = usePinnedModelsStore((s) => s.pinned);
   const togglePinned = usePinnedModelsStore((s) => s.togglePinned);
   const unpinRepo = usePinnedModelsStore((s) => s.unpinRepo);
@@ -9248,24 +9279,24 @@ function FineTunedRows({
         const tag = isLocal
           ? isLocalGgufDir || isLocalDirectGguf
             ? "GGUF"
-            : "Local"
+            : t("chatPicker.localFormat")
           : isGguf
             ? "GGUF"
             : isTrainingFull
-              ? "Full"
+              ? t("chatPicker.fullFormat")
               : isExported
                 ? isMerged
-                  ? "Merged"
+                  ? t("chatPicker.mergedFormat")
                   : "LoRA"
                 : "LoRA";
         const meta = isLocal
           ? isLocalGgufDir || isLocalDirectGguf
             ? "GGUF"
-            : "Local"
+            : t("chatPicker.localFormat")
           : isTrainingFull
-            ? "Full finetune"
+            ? t("chatPicker.fullFineTune")
             : isExported
-              ? `${tag} · Exported`
+              ? `${tag} · ${t("chatPicker.exported")}`
               : tag;
         return (
           <div key={adapter.id}>
@@ -9328,12 +9359,12 @@ function FineTunedRows({
               </div>
               <span className={ROW_ACTIONS_CLASS}>
                 <ModelRowMenu
-                  ariaLabel={`More options for ${adapter.name}`}
+                  ariaLabel={t("chatPicker.moreOptionsFor", { name: adapter.name })}
                   runSettings={configTarget}
                   pin={{
                     pinned: pinnedKeys.includes(pinKey(adapter.id)),
-                    pinLabel: "Favorite",
-                    unpinLabel: "Remove favorite",
+                    pinLabel: t("chatPicker.favorite"),
+                    unpinLabel: t("chatPicker.removeFavorite"),
                     onToggle: () => togglePinned(adapter.id),
                   }}
                   onReveal={
@@ -9348,17 +9379,13 @@ function FineTunedRows({
                   del={
                     canDelete
                       ? {
-                          title: "Delete fine-tuned model?",
-                          description: (
-                            <>
-                              This will remove{" "}
-                              <span className="font-medium text-foreground">
-                                {adapter.name}
-                              </span>{" "}
-                              from disk. This cannot be undone.
-                            </>
-                          ),
-                          successMessage: `Deleted ${adapter.name}`,
+                          title: t("chatPicker.deleteFineTuned"),
+                          description: t("chatPicker.deleteFineTunedDescription", {
+                            name: adapter.name,
+                          }),
+                          successMessage: t("chatPicker.deletedFineTunedModel", {
+                            name: adapter.name,
+                          }),
                           disabled: deleteDisabled,
                           onConfirm: async () => {
                             await deleteFineTunedModel({
@@ -9375,7 +9402,9 @@ function FineTunedRows({
                 />
                 {canConfigure && onConfigure && (
                   <ModelLoadSettingsAction
-                    ariaLabel={`Inference settings for ${adapter.name}`}
+                    ariaLabel={t("chatPicker.inferenceSettingsFor", {
+                      name: adapter.name,
+                    })}
                     onConfigure={() => onConfigure(adapter.id, selectionMeta)}
                     savedFor={configTarget}
                   />
@@ -9403,18 +9432,15 @@ function FineTunedRows({
                 budgetKnown={gpu.budgetKnown}
                 sourceOverride={isExportedGguf ? "exported" : undefined}
                 variantActions={{
-                  deleteTitle: "Delete exported GGUF variant?",
-                  renderDeleteDescription: (quant) => (
-                    <>
-                      This will remove{" "}
-                      <span className="font-medium text-foreground">
-                        {adapter.name} ({quant})
-                      </span>{" "}
-                      from disk. This cannot be undone.
-                    </>
-                  ),
+                  deleteTitle: t("chatPicker.deleteExportedVariant"),
+                  renderDeleteDescription: (quant) =>
+                    t("chatPicker.deleteFineTunedDescription", {
+                      name: `${adapter.name} (${quant})`,
+                    }),
                   getDeleteSuccessMessage: (quant) =>
-                    `Deleted ${adapter.name} ${quant}`,
+                    t("chatPicker.deletedFineTunedModel", {
+                      name: `${adapter.name} ${quant}`,
+                    }),
                   deleteDisabled: deleteDisabled,
                   onDelete: isExportedGguf
                     ? async (quant) => {

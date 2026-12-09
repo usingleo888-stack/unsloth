@@ -13,6 +13,7 @@ import {
   MODEL_LOAD_TOAST_CLASSNAMES,
 } from "@/features/chat/components/model-load-status";
 import { toast } from "@/lib/toast";
+import { useT } from "@/i18n";
 import { formatBytes } from "../lib/format";
 import { getAllActiveModelDownloads } from "./api";
 import { DOWNLOAD_KIND } from "./constants";
@@ -34,6 +35,7 @@ const VISIBLE_DISCOVERY_INTERVAL_MS = 1_500;
 
 /** Discover registry jobs globally; the regular manager owns polling and cancellation. */
 export function useTrainingDownloads(enabled: boolean): void {
+  const t = useT();
   useEffect(() => {
     if (!enabled) return;
     const session = () =>
@@ -64,16 +66,23 @@ export function useTrainingDownloads(enabled: boolean): void {
             <ModelLoadDescription
               title={
                 job.state === "cancelling"
-                  ? "Stopping training download…"
+                  ? t("hubCatalogUi.trainingDownloads.stopping")
                   : known
-                    ? `Downloading ${job.repoId.split("/").at(-1)}…`
-                    : `Preparing ${job.repoId.split("/").at(-1)} download…`
+                    ? t("hubCatalogUi.trainingDownloads.downloading", {
+                        name: job.repoId.split("/").at(-1),
+                      })
+                    : t("hubCatalogUi.trainingDownloads.preparing", {
+                        name: job.repoId.split("/").at(-1),
+                      })
               }
-              message="Preparing model files for training…"
+              message={t("hubCatalogUi.trainingDownloads.prepareFiles")}
               progressPercent={known ? job.fraction * 100 : null}
               progressLabel={
                 known
-                  ? `${formatBytes(job.downloadedBytes)} of ${formatBytes(job.expectedBytes)} · current files`
+                  ? t("hubCatalogUi.trainingDownloads.progressLabel", {
+                      downloaded: formatBytes(job.downloadedBytes),
+                      total: formatBytes(job.expectedBytes),
+                    })
                   : null
               }
             />
@@ -147,5 +156,5 @@ export function useTrainingDownloads(enabled: boolean): void {
       window.removeEventListener(AUTH_SESSION_STORED_EVENT, reset);
       window.removeEventListener("storage", storage);
     };
-  }, [enabled]);
+  }, [enabled, t]);
 }

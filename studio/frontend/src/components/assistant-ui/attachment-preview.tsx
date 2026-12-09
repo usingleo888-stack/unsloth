@@ -48,7 +48,7 @@ import {
   useLibraryFavorite,
   useLibraryFavoritesStore,
 } from "@/features/library";
-import { useT } from "@/i18n";
+import { translate, useT } from "@/i18n";
 import { MAX_HIGHLIGHT_CHARS } from "@/lib/markdown-plugins";
 import { urlToBlob } from "@/lib/native-files";
 import { asPng } from "@/lib/copy-to-clipboard";
@@ -199,7 +199,7 @@ const ImageGalleryDialog: FC<
         <img
           key={current.id}
           src={src}
-          alt={current.name || "Image attachment"}
+          alt={current.name || t("chatMessages.imageAttachment")}
           onError={() => setFailedId(current.id)}
           className="size-full object-contain shadow-[0_1px_10px_rgba(0,0,0,0.08)] dark:shadow-[0_1px_10px_rgba(0,0,0,0.3)]"
         />
@@ -230,11 +230,15 @@ const savedComposerImages = new WeakMap<File, Promise<string>>();
 
 const saveComposerImage = (image: GalleryImage): Promise<string> => {
   const file = image.file;
-  if (!file) return Promise.reject(new Error("This image has no file to save."));
+  if (!file) {
+    return Promise.reject(new Error(translate("assistantImage.noFileToSave")));
+  }
   let saved = savedComposerImages.get(file);
   if (!saved) {
     saved = uploadLibraryFiles({ files: [file] }, null).then(([id]) => {
-      if (!id) throw new Error("The Library didn't keep the file.");
+      if (!id) {
+        throw new Error(translate("assistantImage.libraryDidNotKeepFile"));
+      }
       return id;
     });
     savedComposerImages.set(file, saved);
@@ -484,18 +488,21 @@ const AttachmentTextDialog: FC<
   // A page's own HTML renders; text pulled out of a document never does.
   const webPage = Boolean(ready && !ready.label && !truncated && WEB_PAGE_NAME.test(source.name));
   const meta = useMemo(() => {
-    if (state.status === "error") return "This file could not be read";
-    if (!ready || !preview) return "Reading file";
+    if (state.status === "error") return t("attachmentPreview.couldNotRead");
+    if (!ready || !preview) return t("attachmentPreview.readingFile");
     // Count the capped text: splitting a sent attachment's full payload would stall the webview.
     const lines = countAttachmentTextLines(preview.text);
     return attachmentViewerMeta(
       source,
       source.file?.size,
-      `${lines} ${lines === 1 ? "line" : "lines"}`,
-      ready.label && `text extracted from ${ready.label}`,
-      truncated && "preview truncated",
+      t(lines === 1 ? "attachmentPreview.oneLine" : "attachmentPreview.lines", {
+        count: lines,
+      }),
+      ready.label &&
+        t("attachmentPreview.textExtractedFrom", { name: ready.label }),
+      truncated && t("attachmentPreview.truncated"),
     );
-  }, [state.status, ready, preview, source, truncated]);
+  }, [state.status, ready, preview, source, truncated, t]);
   const { file, text: sentText } = source;
   const load = file
     ? () => Promise.resolve<Blob>(file)
@@ -510,7 +517,9 @@ const AttachmentTextDialog: FC<
   if (!ready) {
     body =
       state.status === "error" ? (
-        <p className="m-auto text-sm text-muted-foreground">This file could not be read.</p>
+        <p className="m-auto text-sm text-muted-foreground">
+          {t("attachmentPreview.couldNotRead")}
+        </p>
       ) : (
         <Spinner className="m-auto size-6" />
       );
@@ -518,8 +527,8 @@ const AttachmentTextDialog: FC<
     body = (
       <p className="m-auto text-sm text-muted-foreground">
         {truncated
-          ? "No readable text in the part of this file the preview reads."
-          : "No readable text in this file."}
+          ? t("attachmentPreview.noReadableTextInPreview")
+          : t("attachmentPreview.noReadableText")}
       </p>
     );
   } else if (webPage && !showCode) {
